@@ -405,7 +405,7 @@ export default function RegistrationsPage() {
           <p className="text-orange-100">Live data from Google Sheets</p>
           <div className="mt-4">
             <a
-              href="https://docs.google.com/forms/d/1IuDBDQdH327HV1F9jee55fmzIjK2WQE8_xv_Bfssf3w/viewform"
+              href="https://docs.google.com/forms/d/e/1FAIpQLSduJMBHaKOGQPCUtZKvnyHEVzBUFmYklrSDqXMOuCHHrrRYgA/viewform"
               target="_blank"
               rel="noreferrer"
               className="inline-block px-5 py-2 rounded-md bg-cricket-gold text-black font-semibold shadow hover:opacity-90"
