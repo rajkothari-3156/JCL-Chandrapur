@@ -23,6 +23,7 @@ export default function RegistrationsPage() {
   const [cached, setCached] = useState<boolean | null>(null)
   const [appended, setAppended] = useState<number | null>(null)
   const [mapping, setMapping] = useState<any | null>(null)
+  const [stats2025, setStats2025] = useState<Record<string, any[]>>({})
   const [stats2024, setStats2024] = useState<Record<string, any[]>>({})
   const [stats2023, setStats2023] = useState<Record<string, any[]>>({})
   const [modalOpen, setModalOpen] = useState(false)
@@ -188,10 +189,15 @@ export default function RegistrationsPage() {
         const regKey23 = reg23Keys.find(k => normalizeName(k) === normSel)
         const regMapped23: string[] = regKey23 ? (regTo23[regKey23] || []) : []
         
+        const regTo25 = map.reg_to_2025 || {}
+        const regKey25 = Object.keys(regTo25).find(k => normalizeName(k) === normSel)
+        const names25 = [r.fullName, ...(regKey25 ? regTo25[regKey25] : [])].map(normalizeName)
         const names24 = [r.fullName, ...mapped24Candidates, ...regMapped24].map(normalizeName)
         const names23 = [r.fullName, ...mapped23Candidates, ...regMapped23].map(normalizeName)
         
-        // Get stats for 2024 and 2023
+        // Get stats for 2025, 2024 and 2023
+        const batting2025 = (loadedStats.stats2025.batting || []).find((s: any) => names25.includes(normalizeName(s.name || s.Name || '')))
+        const bowling2025 = (loadedStats.stats2025.bowling || []).find((s: any) => names25.includes(normalizeName(s.name || s.Name || '')))
         const batting2024 = (loadedStats.stats2024.batting || []).find((s: any) => names24.includes(normalizeName(s.name || s.Name || '')))
         const bowling2024 = (loadedStats.stats2024.bowling || []).find((s: any) => names24.includes(normalizeName(s.name || s.Name || '')))
         const fielding2024 = (loadedStats.stats2024.fielding || []).find((s: any) => names24.includes(normalizeName(s.name || s.Name || '')))
@@ -205,6 +211,8 @@ export default function RegistrationsPage() {
           'Name': r.fullName || '',
           'Age': r.age ?? '',
           'Playing Style': r.playingStyle ?? '',
+          'Total Runs (2025)': batting2025?.total_runs || '',
+          'Total Wickets (2025)': bowling2025?.total_wickets || '',
           'Total Runs (2024)': batting2024?.total_runs || '',
           'Total Wickets (2024)': bowling2024?.total_wickets || ''
         }
@@ -259,11 +267,23 @@ export default function RegistrationsPage() {
 
     // Load all stats categories
     const categories = ['batting', 'bowling', 'fielding', 'mvp'] as const
+    const loaded2025: Record<string, any[]> = { ...stats2025 }
     const loaded2024: Record<string, any[]> = { ...stats2024 }
     const loaded2023: Record<string, any[]> = { ...stats2023 }
 
     const loaders: Array<Promise<void>> = []
     for (const cat of categories) {
+      if (!loaded2025[cat]) {
+        loaders.push(
+          loadCsv(`/data/1755406_${cat}_leaderboard.csv`).then(rows => {
+            loaded2025[cat] = rows
+            setStats2025(prev => ({ ...prev, [cat]: rows }))
+          }).catch(() => {
+            loaded2025[cat] = []
+            setStats2025(prev => ({ ...prev, [cat]: [] }))
+          })
+        )
+      }
       if (!loaded2024[cat]) {
         loaders.push(
           loadCsv(`/data/1243558_${cat}_leaderboard.csv`).then(rows => {
@@ -292,6 +312,7 @@ export default function RegistrationsPage() {
 
     return {
       mapping: loadedMapping,
+      stats2025: loaded2025,
       stats2024: loaded2024,
       stats2023: loaded2023
     }
@@ -316,10 +337,17 @@ export default function RegistrationsPage() {
       const parsed = Papa.parse(text, { header: true, skipEmptyLines: true })
       return (parsed.data as any[])
     }
-    // Load all categories for 2024 (1243558) and 2023 (840910)
+    // Load all categories for 2025 (1755406), 2024 (1243558) and 2023 (840910)
     const loaders: Array<Promise<void>> = []
     const categories = ['batting', 'bowling', 'fielding', 'mvp'] as const
     for (const cat of categories) {
+      if (!stats2025[cat]) {
+        loaders.push(
+          loadCsv(`/data/1755406_${cat}_leaderboard.csv`).then(rows => {
+            setStats2025(prev => ({ ...prev, [cat]: rows }))
+          }).catch(() => setStats2025(prev => ({ ...prev, [cat]: [] })))
+        )
+      }
       if (!stats2024[cat]) {
         loaders.push(
           loadCsv(`/data/1243558_${cat}_leaderboard.csv`).then(rows => {
@@ -353,7 +381,7 @@ export default function RegistrationsPage() {
   }
 
   const matchedStats = useMemo(() => {
-    if (!selectedName) return { y2024: [], y2023: [] }
+    if (!selectedName) return { y2025: [], y2024: [], y2023: [] }
     const normSel = normalizeName(selectedName)
 
     // Derive candidate names from mapping if available
@@ -381,19 +409,23 @@ export default function RegistrationsPage() {
     const regKey23 = reg23Keys.find(k => normalizeName(k) === normSel)
     const regMapped23: string[] = regKey23 ? (regTo23[regKey23] || []) : []
 
+    const regTo25 = map.reg_to_2025 || {}
+    const regKey25 = Object.keys(regTo25).find(k => normalizeName(k) === normSel)
+    const names25 = [selectedName, ...(regKey25 ? regTo25[regKey25] : [])].map(normalizeName)
     const names24 = [selectedName, ...mapped24Candidates, ...regMapped24].map(normalizeName)
     const names23 = [selectedName, ...mapped23Candidates, ...regMapped23].map(normalizeName)
 
     const pick = (rows: any[] | undefined, names: string[]) => {
       if (!rows) return []
-      return rows.filter(r => names.includes(normalizeName(r.name || r.Name || '')))
+      return rows.filter(r => names.includes(normalizeName(r.name || r.Name || r['Player Name'] || '')))
     }
 
     return {
+      y2025: pick(stats2025[activeTab], names25),
       y2024: pick(stats2024[activeTab], names24),
       y2023: pick(stats2023[activeTab], names23),
     }
-  }, [selectedName, mapping, stats2024, stats2023, activeTab])
+  }, [selectedName, mapping, stats2025, stats2024, stats2023, activeTab])
 
   return (
     <>
@@ -573,6 +605,9 @@ export default function RegistrationsPage() {
                 ))}
               </div>
               <div className="flex flex-col md:flex-row -m-2">
+                <StatTable full title={`JCL 2025 — ${activeTab.toUpperCase()}`} rows={matchedStats.y2025} />
+              </div>
+              <div className="flex flex-col md:flex-row -m-2">
                 <StatTable title={`JCL 2024 — ${activeTab.toUpperCase()}`} rows={matchedStats.y2024} />
                 <StatTable title={`JCL 2023 — ${activeTab.toUpperCase()}`} rows={matchedStats.y2023} />
               </div>
@@ -585,9 +620,9 @@ export default function RegistrationsPage() {
   )
 }
 
-function StatTable({ title, rows }: { title: string; rows: any[] }) {
+function StatTable({ title, rows, full }: { title: string; rows: any[]; full?: boolean }) {
   return (
-    <div className="w-full md:w-1/2 p-2">
+    <div className={`w-full p-2 ${full ? '' : 'md:w-1/2'}`}>
       <div className="bg-orange-900/30 rounded-lg overflow-hidden shadow">
         <div className="bg-cricket-lightgreen text-white px-3 py-2 font-semibold">{title}</div>
         <div className="overflow-x-auto">
@@ -639,7 +674,7 @@ function Modal({ open, onClose, title, children }: { open: boolean; onClose: () 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative bg-green-950 border border-green-800 rounded-xl shadow-2xl max-w-5xl w-[95%] p-4">
+      <div className="relative bg-green-950 border border-green-800 rounded-xl shadow-2xl max-w-5xl w-[95%] max-h-[90vh] overflow-y-auto p-4">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-white text-xl font-bold">{title}</h2>
           <button onClick={onClose} className="text-green-200 hover:text-white">Close</button>

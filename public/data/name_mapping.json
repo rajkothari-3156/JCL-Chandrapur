@@ -419,7 +419,7 @@
     "Manav Banthia": [
       "Manav Banthia"
     ],
-    "Roshan Jain" : [
+    "Roshan Jain": [
       "Roshan Jain"
     ]
   },
@@ -484,7 +484,6 @@
     "Ritesh Pugliya",
     "Rohan Dinesh Banthia",
     "Rohit Bothra",
-    
     "Rupesh Dugad",
     "Rupesh Jain",
     "Sachin Jain",
@@ -506,5 +505,32 @@
     "Yash Mutha",
     "Yogesh Chordiya"
   ],
-  "generated_at": "2025-11-06T15:42:36.210Z"
+  "generated_at": "2025-11-06T15:42:36.210Z",
+  "source_2025": "1755406 leaderboards",
+  "reg_to_2025": {
+    "Nilesh Pugliya": [
+      "Nilesh Puglia"
+    ],
+    "Ritesh Ashok Sanghavi": [
+      "Ritesh Sanghavi"
+    ],
+    "Rohan Banthia": [
+      "Rohan Dinesh Banthia"
+    ],
+    "Shashank Jain": [
+      "Shashank Sanjay Jain"
+    ],
+    "Siddharth Chopda": [
+      "Siddarth Chopda"
+    ],
+    "Siddhu Puglia": [
+      "Sidhu Puglia"
+    ],
+    "Siddharth Jain": [
+      "Siddarth Jain"
+    ],
+    "Varun Chakresh Jain": [
+      "Varun Jain"
+    ]
+  }
 }

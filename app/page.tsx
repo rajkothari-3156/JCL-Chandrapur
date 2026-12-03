@@ -12,7 +12,7 @@ export default function Home() {
       icon: BarChart3,
       href: '/stats',
       color: 'from-blue-500 to-blue-700',
-      stats: ['2023 & 2024 Seasons', 'Top Performers', 'Live Rankings']
+      stats: ['2023–2025 Seasons', 'Top Performers', 'Live Rankings']
     },
     {
       title: 'Player Registrations',

@@ -101,6 +101,7 @@ export default function AuctionPage() {
 
   // aux data for showing previous seasons stats
   const [mapping, setMapping] = useState<any | null>(null)
+  const [stats2025, setStats2025] = useState<Record<string, any[]>>({})
   const [stats2024, setStats2024] = useState<Record<string, any[]>>({})
   const [stats2023, setStats2023] = useState<Record<string, any[]>>({})
 
@@ -167,6 +168,9 @@ export default function AuctionPage() {
     }
     const categories = ['batting','bowling','fielding'] as const
     for (const cat of categories) {
+      if (!stats2025[cat]) {
+        try { const rows = await loadCsv(`/data/1755406_${cat}_leaderboard.csv`); setStats2025(prev => ({ ...prev, [cat]: rows })) } catch { setStats2025(prev => ({ ...prev, [cat]: [] })) }
+      }
       if (!stats2024[cat]) {
         try { const rows = await loadCsv(`/data/1243558_${cat}_leaderboard.csv`); setStats2024(prev => ({ ...prev, [cat]: rows })) } catch { setStats2024(prev => ({ ...prev, [cat]: [] })) }
       }
@@ -179,7 +183,7 @@ export default function AuctionPage() {
   useEffect(() => { if (picked) { void ensureAuxData() } }, [picked])
 
   const matchedStats = useMemo(() => {
-    if (!picked) return { batting: { y2024: [], y2023: [] }, bowling: { y2024: [], y2023: [] }, fielding: { y2024: [], y2023: [] } }
+    if (!picked) return { batting: { y2025: [], y2024: [], y2023: [] }, bowling: { y2025: [], y2024: [], y2023: [] }, fielding: { y2025: [], y2024: [], y2023: [] } }
     const selectedName = picked.fullName
     const map = mapping || {}
     const m2423 = map.jcl_2024_to_2023 || {}
@@ -203,6 +207,9 @@ export default function AuctionPage() {
     const regMapped24: string[] = regKey24 ? (regTo24[regKey24] || []) : []
     const regMapped23: string[] = regKey23 ? (regTo23[regKey23] || []) : []
 
+    const regTo25 = map.reg_to_2025 || {}
+    const regKey25 = Object.keys(regTo25).find(k => norm(k) === normSel)
+    const names25 = [selectedName, ...(regKey25 ? regTo25[regKey25] : [])].map(norm)
     const names24 = [selectedName, ...mapped24From23, ...regMapped24].map(norm)
     const names23 = [selectedName, ...mapped23From24, ...regMapped23].map(norm)
 
@@ -211,11 +218,11 @@ export default function AuctionPage() {
       return rows.filter(r => names.includes(norm(r.name || r.Name || '')))
     }
     return {
-      batting: { y2024: pickRows(stats2024['batting'], names24), y2023: pickRows(stats2023['batting'], names23) },
-      bowling: { y2024: pickRows(stats2024['bowling'], names24), y2023: pickRows(stats2023['bowling'], names23) },
-      fielding: { y2024: pickRows(stats2024['fielding'], names24), y2023: pickRows(stats2023['fielding'], names23) },
+      batting: { y2025: pickRows(stats2025['batting'], names25), y2024: pickRows(stats2024['batting'], names24), y2023: pickRows(stats2023['batting'], names23) },
+      bowling: { y2025: pickRows(stats2025['bowling'], names25), y2024: pickRows(stats2024['bowling'], names24), y2023: pickRows(stats2023['bowling'], names23) },
+      fielding: { y2025: pickRows(stats2025['fielding'], names25), y2024: pickRows(stats2024['fielding'], names24), y2023: pickRows(stats2023['fielding'], names23) },
     }
-  }, [picked, mapping, stats2024, stats2023])
+  }, [picked, mapping, stats2025, stats2024, stats2023])
 
   const unsold = useMemo(() => {
     const soldMap = state?.sold || {}
@@ -668,16 +675,17 @@ export default function AuctionPage() {
               {/* Previous Seasons — Batting, Bowling, Fielding */}
               {(['batting','bowling','fielding'] as const).map((cat) => {
                 const label = cat.charAt(0).toUpperCase() + cat.slice(1)
+                const y2025 = (matchedStats as any)[cat]?.y2025 || []
                 const y2024 = (matchedStats as any)[cat]?.y2024 || []
                 const y2023 = (matchedStats as any)[cat]?.y2023 || []
-                const hasAny = (y2024.length > 0 || y2023.length > 0)
+                const hasAny = (y2025.length > 0 || y2024.length > 0 || y2023.length > 0)
                 if (!hasAny) return null
                 const keySets: Record<string, string[]> = {
                   batting: ['Sixes','Balls','Runs','Runs Scored','Total Runs','SR','Strike Rate'],
                   bowling: ['Wickets','Overs','Maidens','Economy','Avg','Average','Runs Given','Balls','Dot Balls','Best','5W'],
                   fielding: ['Catches','Run Outs','Stumpings','Dismissals','Innings','Matches'],
                 }
-                const renderCard = (yr: '2024'|'2023', rows: any[]) => {
+                const renderCard = (yr: '2025'|'2024'|'2023', rows: any[]) => {
                   if (!rows || rows.length === 0) return (
                     <div key={yr} className="rounded border border-green-800 bg-green-900/30 p-3"><div className="text-white font-semibold">{label} {yr}</div><div className="text-green-300 text-sm">No record</div></div>
                   )
@@ -772,7 +780,8 @@ export default function AuctionPage() {
                 }
                 return (
                   <div key={cat} className="mt-4">
-                    <div className="grid md:grid-cols-2 gap-3">
+                    <div className="grid md:grid-cols-3 gap-3">
+                      {renderCard('2025', y2025)}
                       {renderCard('2024', y2024)}
                       {renderCard('2023', y2023)}
                     </div>

@@ -12,7 +12,7 @@ import Navbar from '@/components/layout/Navbar'
 type LeaderboardType = 'batting' | 'bowling' | 'fielding' | 'mvp'
 
 export default function StatsPage() {
-  const [year, setYear] = useState<'2023' | '2024'>('2024')
+  const [year, setYear] = useState<'2023' | '2024' | '2025'>('2025')
   const [category, setCategory] = useState<LeaderboardType>('batting')
   const [data, setData] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -24,7 +24,7 @@ export default function StatsPage() {
 
   const loadData = async () => {
     setLoading(true)
-    const tournamentId = year === '2023' ? '840910' : '1243558'
+    const tournamentId = year === '2023' ? '840910' : year === '2024' ? '1243558' : '1755406'
     const filename = `${tournamentId}_${category}_leaderboard.csv`
     
     try {
@@ -70,7 +70,7 @@ export default function StatsPage() {
         </div>
 
         {/* Year Selector */}
-        <div className="flex justify-center gap-4 mb-6">
+        <div className="flex flex-wrap justify-center gap-4 mb-6">
           <button
             onClick={() => setYear('2023')}
             className={`px-8 py-3 rounded-lg font-semibold text-lg transition-all duration-200 ${
@@ -90,6 +90,16 @@ export default function StatsPage() {
             }`}
           >
             2024 Season
+          </button>
+          <button
+            onClick={() => setYear('2025')}
+            className={`px-8 py-3 rounded-lg font-semibold text-lg transition-all duration-200 ${
+              year === '2025'
+                ? 'bg-white text-cricket-green shadow-lg scale-105'
+                : 'bg-cricket-lightgreen text-white hover:bg-teal-700'
+            }`}
+          >
+            2025 Season
           </button>
         </div>
 

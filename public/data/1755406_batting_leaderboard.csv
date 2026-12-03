@@ -1,0 +1,91 @@
+player_id,name,team_id,team_name,total_match,innings,total_runs,highest_run,average,not_out,strike_rate,ball_faced,batting_hand,4s,6s,50s,100s
+24510219,Siddarth Jain,11745800,Parshv Panthers,5,5,161,57,40.25,1,161.00,100,-,2,17,1,0
+18468424,Nirav Bohra,11745812,KT Lions,4,4,158,59,52.67,1,235.82,67,RHB,1,22,1,0
+19506123,Ansh Tushar Doshi,11745772,Falcon Giants,5,5,143,57,47.67,2,174.39,82,RHB,1,18,2,0
+19507137,Shashank Sanjay Jain,11745800,Parshv Panthers,5,5,143,56,35.75,1,201.41,71,RHB,2,17,2,0
+19500313,Madhur Pugliya,11745825,Jain United,3,3,122,51,40.67,0,182.09,67,RHB,1,15,1,0
+19537792,Sidhu Puglia,11745792,Dhansiddh Earthmovers,3,3,117,68,117.00,2,254.35,46,RHB,3,15,1,0
+19500206,Aayush Nilesh Puglia,11745772,Falcon Giants,5,5,115,46,38.33,2,157.53,73,RHB,2,10,0,0
+19500516,Shreyans Kothari,11745772,Falcon Giants,5,4,113,60,56.50,2,182.26,62,RHB,1,14,1,0
+19501201,Jay Baid,11745781,Dominant Demons,3,3,106,54,53.00,1,192.73,55,RHB,0,16,1,0
+6439642,Tarun Jain,11745800,Parshv Panthers,5,4,91,32,45.50,2,193.62,47,-,2,8,0,0
+1649800,Akash Surana,11745817,Rajwada Royals,3,3,78,39,26.00,0,152.94,51,RHB,1,9,0,0
+19468485,Palash Singhvi,11745812,KT Lions,4,3,77,38,77.00,2,157.14,49,RHB,3,7,0,0
+4914226,Yogesh Chordiya,11745817,Rajwada Royals,3,3,74,31,37.00,1,168.18,44,RHB,0,9,0,0
+34993729,Rahul Gandhi,11745805,Chandralok Warriors,4,4,69,22,17.25,0,125.45,55,-,1,8,0,0
+2065452,Dr Pranay Gandhi,11745812,KT Lions,4,4,59,48,19.67,1,137.21,43,RHB,2,3,0,0
+30093714,Yash,11745792,Dhansiddh Earthmovers,3,3,45,31,15.00,0,132.35,34,RHB,1,5,0,0
+4672124,Dhawal Pankaj Jain,11745800,Parshv Panthers,5,5,42,31,10.50,1,182.61,23,RHB,1,5,0,0
+19529463,Sajan Jain,11745825,Jain United,3,3,36,20,18.00,1,138.46,26,RHB,1,3,0,0
+24510507,Ankush Jain,11745805,Chandralok Warriors,4,4,36,14,18.00,2,120.00,30,-,0,5,0,0
+19537796,A Puglia,11745772,Falcon Giants,3,2,35,19,17.50,0,129.63,27,RHB,0,3,0,0
+4136380,Sandip Jain,11745781,Dominant Demons,3,2,35,28,-,2,166.67,21,RHB,0,4,0,0
+19503043,Hiten Khatod,11745805,Chandralok Warriors,4,3,33,19,16.50,1,275.00,12,RHB,1,4,0,0
+34554511,Varun Jain,11745800,Parshv Panthers,5,4,31,13,7.75,0,119.23,26,-,0,3,0,0
+18803578,Khilesh Jain,11745792,Dhansiddh Earthmovers,3,3,28,25,28.00,2,200.00,14,RHB,1,3,0,0
+25749964,Priyanshu Khajanchi,11745805,Chandralok Warriors,4,4,26,20,8.67,1,72.22,36,RHB,0,2,0,0
+42960899,Aadi Doshi,11745805,Chandralok Warriors,4,4,26,12,6.50,0,86.67,30,RHB,2,2,0,0
+34990518,Yash Singhvi,11745817,Rajwada Royals,3,3,24,21,12.00,1,96.00,25,-,0,2,0,0
+25731077,Soham Khajanchi,11745817,Rajwada Royals,3,3,23,20,11.50,1,95.83,24,-,1,2,0,0
+19500771,Pratik Kothari,11745781,Dominant Demons,2,1,22,22,22.00,0,275.00,8,-,1,3,0,0
+4136467,Rupesh Jain,11745772,Falcon Giants,5,3,22,21,22.00,2,183.33,12,RHB,0,3,0,0
+9877497,Dr Yashkumar Jain,11745805,Chandralok Warriors,4,4,21,19,10.50,2,150.00,14,RHB,0,2,0,0
+19524579,Chetan Zambad,11745781,Dominant Demons,3,1,19,19,-,1,172.73,11,-,0,2,0,0
+19519863,Saurabh Jain,11745800,Parshv Panthers,3,2,19,14,-,2,146.15,13,RHB,0,2,0,0
+19500407,Ojas Pugliya,11745825,Jain United,3,3,19,14,6.33,0,82.61,23,RHB,2,0,0,0
+19526349,Rupesh Dugad,11745792,Dhansiddh Earthmovers,1,1,16,16,16.00,0,114.29,14,-,1,1,0,0
+19502485,Anand Talera,11745792,Dhansiddh Earthmovers,3,2,16,10,8.00,0,133.33,12,RHB,1,1,0,0
+19502707,Shreyas Surana,11745781,Dominant Demons,2,2,14,13,7.00,0,107.69,13,RHB,0,2,0,0
+45297559,Khush Chopda,11745772,Falcon Giants,5,1,11,11,-,1,122.22,9,-,0,1,0,0
+19519957,Shanti Dugad,11745812,KT Lions,4,2,11,10,5.50,0,100.00,11,RHB,0,1,0,0
+2069668,Dr Akash Gandhi,11745792,Dhansiddh Earthmovers,2,1,10,10,10.00,0,166.67,6,RHB,1,1,0,0
+19500483,Namanchandulal Bohra,11745812,KT Lions,4,2,10,8,10.00,1,166.67,6,RHB,0,1,0,0
+45346296,Kavya,11745805,Chandralok Warriors,4,3,10,6,5.00,1,166.67,6,-,0,1,0,0
+19501518,Tushar Mutha,11745781,Dominant Demons,3,1,9,9,9.00,0,112.50,8,-,0,1,0,0
+25756680,Nirmal Bhandari,11745792,Dhansiddh Earthmovers,1,1,8,8,-,1,133.33,6,-,0,0,0,0
+19519967,Mayur Bhandari,11745805,Chandralok Warriors,4,2,8,6,8.00,1,88.89,9,RHB,0,0,0,0
+19502387,Harsh daga,11745781,Dominant Demons,2,1,7,7,7.00,0,140.00,5,RHB,0,1,0,0
+7177448,Rushabh Gothi,11745781,Dominant Demons,3,2,7,7,3.50,0,70.00,10,RHB,0,1,0,0
+1740460,Pankaj Mutha,11745781,Dominant Demons,3,2,5,5,-,2,45.45,11,RHB,0,0,0,0
+19537862,Rajat Golechha,11745805,Chandralok Warriors,1,1,4,4,4.00,0,44.44,9,RHB,0,0,0,0
+25739934,Amit Baid,11745781,Dominant Demons,3,1,4,4,-,1,133.33,3,-,0,0,0,0
+19513542,Aalekh Gandhi,11745825,Jain United,3,3,4,4,1.33,0,40.00,10,RHB,0,0,0,0
+8840733,Denim Doshi,11745825,Jain United,3,1,3,3,3.00,0,100.00,3,RHB,0,0,0,0
+3551413,Bunty Jain,11745800,Parshv Panthers,5,2,3,2,-,2,150.00,2,RHB,0,0,0,0
+19514122,Nilesh Banwat,11745792,Dhansiddh Earthmovers,2,1,2,2,2.00,0,50.00,4,RHB,0,0,0,0
+7793447,Pratik Baid,11745792,Dhansiddh Earthmovers,3,1,2,2,2.00,0,66.67,3,-,0,0,0,0
+25743254,Adish Banthia,11745792,Dhansiddh Earthmovers,3,1,2,2,2.00,0,33.33,6,-,0,0,0,0
+45302756,Siddharth Kothari,11745825,Jain United,2,2,2,2,2.00,1,15.38,13,-,0,0,0,0
+19526990,Manav Banthia,11745772,Falcon Giants,5,2,2,2,2.00,1,66.67,3,LHB,0,0,0,0
+23693726,Mahavir Khajanchi,11745812,KT Lions,4,3,2,2,1.00,1,22.22,9,RHB,0,0,0,0
+17150580,Pratham Dugad,11745817,Rajwada Royals,3,1,1,1,-,1,33.33,3,-,0,0,0,0
+19519980,Roshan Kothari,11745792,Dhansiddh Earthmovers,3,1,1,1,-,1,33.33,3,RHB,0,0,0,0
+19505004,Siddarth Chopda,11745817,Rajwada Royals,3,1,1,1,-,1,16.67,6,RHB,0,0,0,0
+25730976,Aadesh Kothari,11745812,KT Lions,4,1,1,1,-,1,100.00,1,-,0,0,0,0
+22431815,Raj Kothari,11745781,Dominant Demons,2,2,1,1,0.50,0,25.00,4,-,0,0,0,0
+19513548,Hemant prasan bothra,11745812,KT Lions,1,1,0,0,-,0,0.00,4,RHB,0,0,0,0
+24510923,Ashwin Jain,11745805,Chandralok Warriors,1,1,0,0,-,0,0.00,1,-,0,0,0,0
+19508120,Tanish Rajesh Chordiya,11745781,Dominant Demons,1,1,0,0,-,0,0.00,1,-,0,0,0,0
+19537791,Rishab Saklecha,11745825,Jain United,1,1,0,0,-,1,0,0,RHB,0,0,0,0
+1847526,Ritesh Sanghavi,11745812,KT Lions,3,1,0,0,-,0,0.00,1,RHB,0,0,0,0
+19529455,Pranay Puglia,11745825,Jain United,3,1,0,0,-,0,0.00,2,RHB,0,0,0,0
+20931576,Naman Munot,11745825,Jain United,2,2,0,0,-,0,0.00,1,RHB,0,0,0,0
+8840700,Deepak Jain,11745825,Jain United,3,3,0,0,-,2,0.00,6,RHB,0,0,0,0
+19520050,Gautam Bhandari,11745805,Chandralok Warriors,1,0,0,0,-,0,0,0,RHB,0,0,0,0
+19513925,Rahul Kothari,11745825,Jain United,1,0,0,0,-,0,0,0,-,0,0,0,0
+19500746,Anmol Sunilkumar Khatod,11745792,Dhansiddh Earthmovers,1,0,0,0,-,0,0,0,RHB,0,0,0,0
+25741859,Nishant Lodha,11745817,Rajwada Royals,1,0,0,0,-,0,0,0,-,0,0,0,0
+25745246,Ashish Khajanchi,11745812,KT Lions,1,0,0,0,-,0,0,0,RHB,0,0,0,0
+19519979,Prashant Bhalgat,11745805,Chandralok Warriors,2,0,0,0,-,0,0,0,-,0,0,0,0
+20831699,Dev Jain,11745817,Rajwada Royals,2,0,0,0,-,0,0,0,LHB,0,0,0,0
+19524649,Piyush Jain,11745805,Chandralok Warriors,2,0,0,0,-,0,0,0,-,0,0,0,0
+19501585,Nilesh Puglia,11745817,Rajwada Royals,3,0,0,0,-,0,0,0,-,0,0,0,0
+19501771,Tejas Rajesh Jain,11745825,Jain United,3,0,0,0,-,0,0,0,LHB,0,0,0,0
+19503230,Chetan Nandkishor Munot,11745817,Rajwada Royals,3,0,0,0,-,0,0,0,RHB,0,0,0,0
+3568650,Vivek Jain,11745800,Parshv Panthers,3,0,0,0,-,0,0,0,RHB,0,0,0,0
+19537863,Umesh,11745772,Falcon Giants,3,0,0,0,-,0,0,0,RHB,0,0,0,0
+16029927,Prateek Jain,11745800,Parshv Panthers,4,0,0,0,-,0,0,0,-,0,0,0,0
+45344964,Saransh Baid,11745812,KT Lions,4,0,0,0,-,0,0,0,-,0,0,0,0
+25729904,Rohan Dinesh Banthia,11745772,Falcon Giants,5,0,0,0,-,0,0,0,-,0,0,0,0
+45077670,Devesh Jain,11745800,Parshv Panthers,5,0,0,0,-,0,0,0,-,0,0,0,0
+19524573,Rajesh Daga,11745772,Falcon Giants,5,0,0,0,-,0,0,0,RHB,0,0,0,0
