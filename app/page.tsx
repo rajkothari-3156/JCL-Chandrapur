@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Trophy, Brain, Users, Gavel, BarChart3, TrendingUp, Zap, ArrowRight } from 'lucide-react'
+import { Trophy, Users, Gavel, BarChart3, TrendingUp, Zap, ArrowRight } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
 
 export default function Home() {
@@ -13,14 +13,6 @@ export default function Home() {
       href: '/stats',
       color: 'from-blue-500 to-blue-700',
       stats: ['2023 & 2024 Seasons', 'Top Performers', 'Live Rankings']
-    },
-    {
-      title: 'Cricket Quizzes',
-      description: 'Test your cricket knowledge with weekly quizzes and compete on the leaderboard',
-      icon: Brain,
-      href: '/quizzes',
-      color: 'from-purple-500 to-purple-700',
-      stats: ['Weekly Challenges', 'Real-time Scoring', 'Leaderboards']
     },
     {
       title: 'Player Registrations',
@@ -68,7 +60,7 @@ export default function Home() {
               </h1>
               
               <p className="text-xl md:text-2xl text-green-100 max-w-3xl mx-auto leading-relaxed">
-                Your complete cricket management platform featuring live stats, interactive quizzes, 
+                Your complete cricket management platform featuring live stats, 
                 player registrations, and real-time auction systems
               </p>
             </div>
@@ -127,11 +119,10 @@ export default function Home() {
             </div>
 
             {/* Quick Stats Section */}
-            <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="mt-16 grid grid-cols-2 md:grid-cols-3 gap-4">
               {[
                 { label: 'Active Players', value: '50+', icon: Users },
                 { label: 'Total Matches', value: '15+', icon: Trophy },
-                { label: 'Quiz Participants', value: '50+', icon: Brain },
                 { label: 'Auction Teams', value: '8', icon: Gavel },
               ].map((stat, index) => {
                 const Icon = stat.icon

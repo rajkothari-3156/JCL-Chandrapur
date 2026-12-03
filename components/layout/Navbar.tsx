@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Trophy, Brain, Users, Gavel, BarChart3 } from 'lucide-react'
+import { Home, Trophy, Users, Gavel, BarChart3 } from 'lucide-react'
 
 export default function Navbar() {
   const pathname = usePathname()
@@ -10,7 +10,6 @@ export default function Navbar() {
   const navItems = [
     { href: '/', label: 'Home', icon: Home },
     { href: '/stats', label: 'Stats', icon: BarChart3 },
-    { href: '/quizzes', label: 'Quizzes', icon: Brain },
     { href: '/registrations', label: 'Players', icon: Users },
     { href: '/auction', label: 'Auction', icon: Gavel },
   ]
