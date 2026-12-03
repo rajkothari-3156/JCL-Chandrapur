@@ -19,10 +19,6 @@ type Registration = {
   playingStyle: string | null
   tshirtSize: string | null
   photoUrl: string | null
-  auctionGroup?: string | null
-  auctionAgeCategory?: string | null
-  auctionPoints?: number | null
-  auctionTeam?: string | null
   serialNumber?: number
 }
 

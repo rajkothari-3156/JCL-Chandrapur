@@ -1,68 +1,9 @@
 import { NextResponse } from 'next/server'
 import Papa from 'papaparse'
-import fs from 'node:fs/promises'
-import path from 'node:path'
 
 // Fetch registrations from either a published CSV or a private Google Sheet via Service Account
 // Simple in-memory cache (resets on server restart)
 let CACHE: { data: any[]; lastUpdated: number; totalRows: number } | null = null
-
-const ALIASES: Record<string, string> = {
-  'Pranay Pugliya': 'Pranay Pravin Pugliya',
-  'Rishabh Saklecha': 'Rishab Mahendra Saklecha',
-  'Harsh Choradiya': 'Harsh Chordia',
-}
-
-// Build a normalized name -> auction attributes map and enrich rows
-async function enrichWithAuction<T extends { fullName: string }>(rows: T[]) {
-  try {
-    const auctionCsvPath = path.join(process.cwd(), 'public', 'data', 'JCL 2k24 Final Players List For Owners - Auction sheet.csv')
-    const csvText = await fs.readFile(auctionCsvPath, 'utf8')
-    const parsed = Papa.parse(csvText, { header: true, skipEmptyLines: true })
-    const norm = (s: any) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()
-    const map = new Map<string, { auctionGroup: string | null; auctionAgeCategory: string | null; auctionPoints: number | null; auctionTeam: string | null }>()
-    for (const r of parsed.data as any[]) {
-      const fullName = r['Full Name'] ?? r['full name'] ?? r['Name'] ?? r['name']
-      if (!fullName) continue
-      const key = norm(fullName)
-      const group = r['Group'] ?? r['group'] ?? null
-      const ageCat = r['Age Category'] ?? r['age category'] ?? null
-      const pointsRaw = r['Points'] ?? r['points']
-      const team = r['Team'] ?? r['team'] ?? null
-      const points = pointsRaw === undefined || pointsRaw === null || String(pointsRaw).trim() === '' ? null : Number(String(pointsRaw).replace(/[^\d.-]/g, ''))
-      map.set(key, {
-        auctionGroup: group != null && group !== '' ? String(group) : null,
-        auctionAgeCategory: ageCat != null && ageCat !== '' ? String(ageCat) : null,
-        auctionPoints: Number.isFinite(points as number) ? (points as number) : null,
-        auctionTeam: team != null && team !== '' ? String(team) : null,
-      })
-    }
-
-    const aliasMap = new Map<string, string>(Object.entries(ALIASES).map(([k, v]) => [norm(k), norm(v)]))
-
-    return rows.map((row) => {
-      const key = norm(row.fullName)
-      const canonical = map.has(key) ? key : (aliasMap.get(key) || key)
-      const a = map.get(canonical)
-      return {
-        ...row,
-        auctionGroup: a?.auctionGroup ?? null,
-        auctionAgeCategory: a?.auctionAgeCategory ?? null,
-        auctionPoints: a?.auctionPoints ?? null,
-        auctionTeam: a?.auctionTeam ?? null,
-      }
-    })
-  } catch (e) {
-    // On any failure, just return original rows (no auction info)
-    return rows.map((row) => ({
-      ...row,
-      auctionGroup: null,
-      auctionAgeCategory: null,
-      auctionPoints: null,
-      auctionTeam: null,
-    }))
-  }
-}
 
 export async function GET(req: Request) {
   try {
@@ -78,7 +19,7 @@ export async function GET(req: Request) {
       }
 
       const data = await fetchFromCsv(csvUrl)
-      const enriched = await enrichWithAuction(data)
+      const enriched = data
       CACHE = { data: enriched, lastUpdated: Date.now(), totalRows: enriched.length }
       return NextResponse.json({ count: enriched.length, data: enriched })
     }
@@ -103,8 +44,8 @@ export async function GET(req: Request) {
       if (CACHE?.data && CACHE.totalRows >= 1) {
         const inc = await tryIncrementalAppend({ saEmail, saKey, sheetId, baseRange: range, startRow: CACHE.totalRows + 2 })
         if (inc?.appended && inc.rows && inc.rows.length > 0) {
-          // Append and re-enrich only the new rows, then merge
-          const appendedEnriched = await enrichWithAuction(inc.rows)
+          // Append only the new rows, then merge
+          const appendedEnriched = inc.rows
           CACHE.data = [...CACHE.data, ...appendedEnriched]
           CACHE.lastUpdated = Date.now()
           CACHE.totalRows += inc.rowsRawCount
@@ -114,7 +55,7 @@ export async function GET(req: Request) {
       }
 
       const data = await fetchFromPrivateSheet({ saEmail, saKey, sheetId, range })
-      const enriched = await enrichWithAuction(data)
+      const enriched = data
       CACHE = { data: enriched, lastUpdated: Date.now(), totalRows: enriched.length }
       return NextResponse.json({ count: enriched.length, data: enriched, cached: false })
     }

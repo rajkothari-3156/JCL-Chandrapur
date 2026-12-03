@@ -21,10 +21,6 @@ type Registration = {
   playingStyle: string | null
   tshirtSize: string | null
   photoUrl: string | null
-  auctionGroup?: string | null
-  auctionAgeCategory?: string | null
-  auctionPoints?: number | null
-  auctionTeam?: string | null
 }
 
 export default function AuctionTeamsPage() {
@@ -135,9 +131,6 @@ export default function AuctionTeamsPage() {
           'Contact': reg?.contact ?? '',
           'Playing Style': reg?.playingStyle ?? '',
           'T-shirt Size': reg?.tshirtSize ?? '',
-          '2024 Team': reg?.auctionTeam ?? '',
-          '2024 Points': reg?.auctionPoints ?? '',
-          '2024 Age Category': reg?.auctionAgeCategory ?? '',
           'Photo URL': reg?.photoUrl ?? '',
           'Retention Time': retention.time || ''
         })
@@ -159,9 +152,6 @@ export default function AuctionTeamsPage() {
           'Contact': reg?.contact ?? '',
           'Playing Style': reg?.playingStyle ?? '',
           'T-shirt Size': reg?.tshirtSize ?? '',
-          '2024 Team': reg?.auctionTeam ?? '',
-          '2024 Points': reg?.auctionPoints ?? '',
-          '2024 Age Category': reg?.auctionAgeCategory ?? '',
           'Photo URL': reg?.photoUrl ?? '',
           'Auction Time': player.time || ''
         })

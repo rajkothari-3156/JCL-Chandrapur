@@ -12,10 +12,6 @@ type Registration = {
   playingStyle: string | null
   tshirtSize: string | null
   photoUrl: string | null
-  auctionGroup?: string | null
-  auctionAgeCategory?: string | null
-  auctionPoints?: number | null
-  auctionTeam?: string | null
   serialNumber?: number
 }
 
@@ -209,8 +205,6 @@ export default function RegistrationsPage() {
           'Name': r.fullName || '',
           'Age': r.age ?? '',
           'Playing Style': r.playingStyle ?? '',
-          'Auction Team (2024)': r.auctionTeam || 'Did not play',
-          'Auction Points (2024)': r.auctionPoints ?? '',
           'Total Runs (2024)': batting2024?.total_runs || '',
           'Total Wickets (2024)': bowling2024?.total_wickets || ''
         }
@@ -472,8 +466,6 @@ export default function RegistrationsPage() {
                 <tr className="bg-cricket-lightgreen text-white">
                   <th className="px-3 py-2 text-left">#</th>
                   <th className="px-3 py-2 text-left">Name</th>
-                  <th className="px-3 py-2 text-left">Auction Team</th>
-                  <th className="px-3 py-2 text-left">Auction Points</th>
                   <th className="px-3 py-2 text-left">Age</th>
                   <th className="px-3 py-2 text-left">Contact</th>
                   <th className="px-3 py-2 text-left">Playing Style</th>
@@ -495,8 +487,6 @@ export default function RegistrationsPage() {
                         {r.fullName}
                       </button>
                     </td>
-                    <td className="px-3 py-2 text-orange-100">{r.auctionTeam ?? ''}</td>
-                    <td className="px-3 py-2 text-orange-100">{typeof r.auctionPoints === 'number' ? r.auctionPoints : ''}</td>
                     <td className="px-3 py-2 text-orange-100">{r.age ?? ''}</td>
                     <td className="px-3 py-2 text-orange-100">
                       {r.contact ? (

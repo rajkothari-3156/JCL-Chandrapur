@@ -11,10 +11,6 @@ type Registration = {
   playingStyle: string | null
   tshirtSize: string | null
   photoUrl: string | null
-  auctionGroup?: string | null
-  auctionAgeCategory?: string | null
-  auctionPoints?: number | null
-  auctionTeam?: string | null
   serialNumber?: number
 }
 
@@ -663,7 +659,6 @@ export default function AuctionPage() {
                       )
                     })()}
                     <div className="text-green-200 text-sm">Style: {picked?.playingStyle ?? ''}</div>
-                    <div className="text-green-200 text-sm">2024 Auction: {picked?.auctionTeam ?? '—'} {typeof picked?.auctionPoints === 'number' ? `• ${picked?.auctionPoints} pts` : ''}</div>
                   </div>
                 </div>
                 {/* pseudo graphic bar */}
