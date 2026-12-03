@@ -86,9 +86,10 @@ export async function GET(req: Request) {
     const saEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL
     const saKey = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
     const sheetId = process.env.GOOGLE_SHEET_ID
-    const range = process.env.GOOGLE_SHEET_RANGE || 'Registrations!A:Z'
+    const sheetGid = process.env.GOOGLE_SHEET_GID
 
     if (saEmail && saKey && sheetId) {
+      const range = await resolveRange({ saEmail, saKey, sheetId, gid: sheetGid, fallback: process.env.GOOGLE_SHEET_RANGE || 'Registrations!A:Z' })
       console.log('[registrations] Using Google Service Account mode', {
         emailPresent: Boolean(saEmail),
         keyPresent: Boolean(saKey),
@@ -181,6 +182,28 @@ async function fetchFromPrivateSheet({ saEmail, saKey, sheetId, range }: { saEma
     })
     throw new Error(`Google Sheets API error (${status}): ${message}${googleData ? ' | ' + JSON.stringify(googleData) : ''}`)
   }
+}
+
+// If GOOGLE_SHEET_GID is set, look up the tab title for that gid so the tab can be renamed freely
+let RESOLVED_RANGE: string | null = null
+async function resolveRange({ saEmail, saKey, sheetId, gid, fallback }: { saEmail: string; saKey: string; sheetId: string; gid?: string; fallback: string }) {
+  if (!gid) return fallback
+  if (RESOLVED_RANGE) return RESOLVED_RANGE
+  const { google } = await import('googleapis')
+  const auth = new google.auth.JWT({
+    email: saEmail,
+    key: saKey.replace(/\\n/g, '\n'),
+    scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
+  })
+  const sheets = google.sheets({ version: 'v4', auth })
+  const meta = await sheets.spreadsheets.get({ spreadsheetId: sheetId, fields: 'sheets.properties(sheetId,title)' })
+  const tab = meta.data.sheets?.find((s) => String(s.properties?.sheetId) === String(gid).trim())
+  if (!tab?.properties?.title) {
+    throw new Error(`No tab with gid ${gid} found in spreadsheet ${sheetId.slice(0, 6)}...`)
+  }
+  const cols = fallback.includes('!') ? fallback.split('!')[1] : 'A:Z'
+  RESOLVED_RANGE = `'${tab.properties.title.replace(/'/g, "''")}'!${cols}`
+  return RESOLVED_RANGE
 }
 
 let debugLogged = false
