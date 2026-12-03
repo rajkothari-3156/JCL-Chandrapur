@@ -20,8 +20,8 @@ export async function GET(req: Request) {
 
       const data = await fetchFromCsv(csvUrl)
       const enriched = data
-      CACHE = { data: enriched, lastUpdated: Date.now(), totalRows: enriched.length }
-      return NextResponse.json({ count: enriched.length, data: enriched })
+      CACHE = { data: dedupeLatest(enriched), lastUpdated: Date.now(), totalRows: enriched.length }
+      return NextResponse.json({ count: CACHE.data.length, data: CACHE.data })
     }
 
     const saEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
         if (inc?.appended && inc.rows && inc.rows.length > 0) {
           // Append only the new rows, then merge
           const appendedEnriched = inc.rows
-          CACHE.data = [...CACHE.data, ...appendedEnriched]
+          CACHE.data = dedupeLatest([...CACHE.data, ...appendedEnriched])
           CACHE.lastUpdated = Date.now()
           CACHE.totalRows += inc.rowsRawCount
           return NextResponse.json({ count: CACHE.data.length, data: CACHE.data, cached: false, appended: inc.rowsRawCount })
@@ -56,8 +56,8 @@ export async function GET(req: Request) {
 
       const data = await fetchFromPrivateSheet({ saEmail, saKey, sheetId, range })
       const enriched = data
-      CACHE = { data: enriched, lastUpdated: Date.now(), totalRows: enriched.length }
-      return NextResponse.json({ count: enriched.length, data: enriched, cached: false })
+      CACHE = { data: dedupeLatest(enriched), lastUpdated: Date.now(), totalRows: enriched.length }
+      return NextResponse.json({ count: CACHE.data.length, data: CACHE.data, cached: false })
     }
 
     return NextResponse.json(
@@ -245,4 +245,33 @@ async function tryIncrementalAppend({ saEmail, saKey, sheetId, baseRange, startR
     console.log('[registrations] Incremental append failed, will full refresh', e)
     return { appended: false }
   }
+}
+
+// Players sometimes submit the form more than once. Keep only the most recent
+// submission per player. A player is the same name (case-insensitive, extra spaces
+// ignored) and the same phone number, so two different people who share a name stay separate.
+// (totalRows in the cache still counts raw sheet rows, for incremental appends.)
+function parseTimestamp(ts: any): number {
+  if (!ts) return 0
+  const m = String(ts).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/)
+  if (m) {
+    const [, mo, d, y, h = '0', mi = '0', se = '0'] = m
+    return Date.UTC(+y, +mo - 1, +d, +h, +mi, +se)
+  }
+  const t = Date.parse(String(ts))
+  return Number.isFinite(t) ? t : 0
+}
+
+function dedupeLatest<T extends { fullName: any; timestamp: any; contact?: any }>(rows: T[]): T[] {
+  const key = (r: T) =>
+    String(r.fullName || '').toLowerCase().replace(/\s+/g, ' ').trim() + '|' + String(r.contact || '').replace(/\D/g, '').slice(-10)
+  const latest = new Map<string, { row: T; at: number; idx: number }>()
+  rows.forEach((row, idx) => {
+    const k = key(row)
+    const at = parseTimestamp(row.timestamp)
+    const prev = latest.get(k)
+    // later timestamp wins; on a tie, the row further down the sheet wins
+    if (!prev || at > prev.at || (at === prev.at && idx > prev.idx)) latest.set(k, { row, at, idx })
+  })
+  return Array.from(latest.values()).sort((a, b) => a.idx - b.idx).map((v) => v.row)
 }
