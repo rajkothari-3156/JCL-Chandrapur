@@ -26,9 +26,9 @@ export default function BattingLeaderboard({ data, search }: { data: BattingData
 
   return (
     <div className="overflow-x-auto">
-      <h2 className="text-2xl font-bold text-cricket-green mb-4">Batting Leaderboard</h2>
-      <table className="w-full text-sm">
-        <thead className="bg-cricket-green text-white">
+      <h2 className="section-title mb-4">Batting Leaderboard</h2>
+      <table className="table-base w-full">
+        <thead>
           <tr>
             <th className="p-3 text-left">Rank</th>
             <th className="p-3 text-left">Player</th>
@@ -49,19 +49,16 @@ export default function BattingLeaderboard({ data, search }: { data: BattingData
           {sortedData.map((player, index) => (
             <tr 
               key={player.player_id} 
-              className={`border-b hover:bg-orange-50 ${index < 3 ? 'bg-yellow-50' : ''}`}
+              className={index < 3 ? 'bg-gold/[0.06]' : ''}
             >
               <td className="p-3 font-semibold">
-                {index === 0 && '🥇'}
-                {index === 1 && '🥈'}
-                {index === 2 && '🥉'}
-                {index > 2 && index + 1}
+                <span className={`inline-grid h-7 w-7 place-items-center rounded-md text-xs font-bold ${index === 0 ? 'bg-gold text-ink' : index === 1 ? 'bg-slate-300 text-ink' : index === 2 ? 'bg-amber-700 text-white' : 'text-muted'}`}>{index + 1}</span>
               </td>
-              <td className="p-3 font-medium">{player.name}</td>
-              <td className="p-3 text-gray-600">{player.team_name}</td>
+              <td className="p-3 font-semibold">{player.name}</td>
+              <td className="p-3 text-muted">{player.team_name}</td>
               <td className="p-3 text-center">{player.total_match}</td>
               <td className="p-3 text-center">{player.innings}</td>
-              <td className="p-3 text-center font-bold text-cricket-green">{player.total_runs}</td>
+              <td className="p-3 text-center font-bold text-gold">{player.total_runs}</td>
               <td className="p-3 text-center">{player.highest_run}</td>
               <td className="p-3 text-center">{player.average}</td>
               <td className="p-3 text-center">{player.strike_rate}</td>

@@ -185,7 +185,7 @@ export default function AuctionTeamsPage() {
     const regIndex = new Map(regs.map(r => [norm(r.fullName), r]))
     
     doc.setFontSize(16)
-    doc.text('JCL Auction - Final Player & Team List', 14, 20)
+    doc.text('JCL 2026 Auction - Final Player & Team List', 14, 20)
     doc.setFontSize(10)
     doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 28)
     
@@ -249,22 +249,22 @@ export default function AuctionTeamsPage() {
     <main className="min-h-screen p-4 md:p-8">
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex items-center justify-between print:mb-2">
-          <h1 className="text-3xl md:text-4xl font-bold text-white drop-shadow-lg">Auction Teams</h1>
+          <h1 className="page-title">Auction Teams</h1>
           <div className="flex items-center gap-3 print:hidden">
-            <button onClick={exportCSV} className="px-3 py-1.5 rounded-md bg-cricket-gold text-black text-sm font-semibold">Export CSV</button>
-            <button onClick={downloadPlayerTeamPDF} className="px-3 py-1.5 rounded-md bg-green-600 text-white text-sm font-semibold">Download Player List PDF</button>
-            <button onClick={handlePrint} className="px-3 py-1.5 rounded-md border border-green-700 text-green-100 text-sm">Print View</button>
+            <button onClick={exportCSV} className="btn-primary text-sm">Export CSV</button>
+            <button onClick={downloadPlayerTeamPDF} className="btn-brand text-sm">Download Player List PDF</button>
+            <button onClick={handlePrint} className="px-3 py-1.5 rounded-md border border-line text-fg text-sm">Print View</button>
             <a className="text-cricket-gold hover:underline" href="/auction">Back to Auction</a>
           </div>
         </div>
 
-        {loading && <div className="text-green-100">Loading...</div>}
+        {loading && <div className="text-fg">Loading...</div>}
         {error && <div className="text-red-200">{error}</div>}
 
         {!loading && !error && (
           <>
-          <div className="bg-green-900/30 border border-green-800 rounded-lg p-4">
-            <div className="text-white font-semibold mb-2">Team Budgets</div>
+          <div className="card p-5">
+            <div className="font-display text-2xl tracking-display text-fg mb-3">Team Budgets</div>
             <div className="grid md:grid-cols-4 gap-3">
               {Object.entries(state?.summary || {}).map(([name, s]) => {
                 const regIndex = new Map(regs.map(r => [String(r.fullName || '').toLowerCase().replace(/\s+/g,' ').trim(), r]))
@@ -278,28 +278,28 @@ export default function AuctionTeamsPage() {
                 const remaining = s.budget - spent
                 const totalPlayers = s.count + (state?.retentions?.[name] || []).length
                 return (
-                  <div key={name} className="rounded border border-green-800 p-3 bg-green-900/40">
-                    <div className="text-white font-medium">{name}</div>
-                    <div className="text-green-200 text-sm">Budget: {s.budget}</div>
-                    <div className="text-green-200 text-sm">Spent: {spent}</div>
-                    <div className="text-green-200 text-sm">Remaining: {remaining}</div>
-                    <div className="text-green-200 text-sm">Players: {totalPlayers} ({(state?.retentions?.[name] || []).length} base + {s.count} auctioned)</div>
+                  <div key={name} className="rounded-lg border border-line p-3 bg-surface-2">
+                    <div className="text-fg font-medium">{name}</div>
+                    <div className="text-muted text-sm">Budget: {s.budget}</div>
+                    <div className="text-muted text-sm">Spent: {spent}</div>
+                    <div className="text-muted text-sm">Remaining: {remaining}</div>
+                    <div className="text-muted text-sm">Players: {totalPlayers} ({(state?.retentions?.[name] || []).length} base + {s.count} auctioned)</div>
                   </div>
                 )
               })}
             </div>
             <div className="mt-3 flex items-center gap-3">
-              <div className="text-green-200 text-sm">Unsold Queue: {(state?.unsold || []).filter(u=>!u.unassigned).length}</div>
-              <button onClick={clearUnsold} disabled={saving==='clearUnsold'} className="px-3 py-1.5 rounded-md border border-green-800 text-green-100 text-sm disabled:opacity-50">Clear Unsold</button>
+              <div className="text-muted text-sm">Unsold Queue: {(state?.unsold || []).filter(u=>!u.unassigned).length}</div>
+              <button onClick={clearUnsold} disabled={saving==='clearUnsold'} className="px-3 py-1.5 rounded-md border border-line text-fg text-sm disabled:opacity-50">Clear Unsold</button>
             </div>
           </div>
 
           <div className="grid md:grid-cols-2 gap-4">
             {Object.entries(state?.summary || {}).map(([name, s]) => (
-              <div key={name} className="rounded-lg border border-green-800 bg-green-900/30">
-                <div className="p-4 border-b border-green-800 flex items-center justify-between">
+              <div key={name} className="rounded-lg border border-line bg-surface-2">
+                <div className="p-4 border-b border-line flex items-center justify-between">
                   <div>
-                    <div className="text-white font-semibold text-lg">{name}</div>
+                    <div className="text-fg font-semibold text-lg">{name}</div>
                     {(() => {
                       const regIndex = new Map(regs.map(r => [String(r.fullName || '').toLowerCase().replace(/\s+/g,' ').trim(), r]))
                       const baseFee = (state?.retentions?.[name] || []).reduce((acc, r) => {
@@ -311,17 +311,17 @@ export default function AuctionTeamsPage() {
                       const spent = s.spent + baseFee
                       const remaining = s.budget - spent
                       return (
-                        <div className="text-green-200 text-sm">Budget: {s.budget} • Spent: {spent} • Remaining: {remaining} • Players: {s.count}</div>
+                        <div className="text-muted text-sm">Budget: {s.budget} • Spent: {spent} • Remaining: {remaining} • Players: {s.count}</div>
                       )
                     })()}
-                    <div className="text-green-300 text-xs mt-1">Owner: {state?.owners?.[name]?.name || '—'} {state?.owners?.[name] ? (state?.owners?.[name]?.playing ? '(Playing)' : '(Non-playing)') : ''}</div>
+                    <div className="text-muted text-xs mt-1">Owner: {state?.owners?.[name]?.name || '—'} {state?.owners?.[name] ? (state?.owners?.[name]?.playing ? '(Playing)' : '(Non-playing)') : ''}</div>
                   </div>
-                  <button onClick={load} className="px-3 py-1.5 rounded-md bg-cricket-gold text-black text-sm font-semibold">Refresh</button>
+                  <button onClick={load} className="btn-primary text-sm">Refresh</button>
                 </div>
                 <div className="p-4">
                   {(state?.retentions?.[name] || []).length > 0 && (
                     <div className="mb-3">
-                      <div className="text-white font-medium mb-2">Base Players (Retained)</div>
+                      <div className="text-fg font-medium mb-2">Base Players (Retained)</div>
                       <div className="grid gap-2">
                         {(state?.retentions?.[name] || []).map((r, i) => {
                           const regIndex = new Map(regs.map(rr => [String(rr.fullName || '').toLowerCase().replace(/\s+/g,' ').trim(), rr]))
@@ -329,9 +329,9 @@ export default function AuctionTeamsPage() {
                           const age = typeof reg?.age === 'number' ? reg.age : parseInt(String(reg?.age ?? ''), 10)
                           const baseFee = Number.isFinite(age) && (age as number) >= 35 ? 1000 : 2500
                           return (
-                            <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded border border-green-700 bg-green-900/20 px-3 py-2">
-                              <div className="text-green-100 truncate" title={r.fullName}>{r.fullName}</div>
-                              <div className="text-green-300 text-sm font-medium">{baseFee} pts (base)</div>
+                            <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+                              <div className="text-fg truncate" title={r.fullName}>{r.fullName}</div>
+                              <div className="text-muted text-sm font-medium">{baseFee} pts (base)</div>
                             </div>
                           )
                         })}
@@ -339,19 +339,19 @@ export default function AuctionTeamsPage() {
                     </div>
                   )}
                   {(state?.teams[name]?.players || []).length === 0 && (state?.retentions?.[name] || []).length === 0 && (
-                    <div className="text-green-300 text-sm">No players yet.</div>
+                    <div className="text-muted text-sm">No players yet.</div>
                   )}
                   {(state?.teams[name]?.players || []).length > 0 && (
                     <div className="mb-3">
-                      <div className="text-white font-medium mb-2">Auctioned Players</div>
+                      <div className="text-fg font-medium mb-2">Auctioned Players</div>
                       <div className="grid gap-2">
                         {(state?.teams[name]?.players || []).map((p, i) => (
-                          <div key={i} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 rounded border border-green-800 bg-green-900/40 px-3 py-2">
-                            <div className="text-green-100 truncate" title={p.fullName}>{p.fullName}</div>
+                          <div key={i} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2">
+                            <div className="text-fg truncate" title={p.fullName}>{p.fullName}</div>
                             <input
                               type="number"
                               defaultValue={p.points}
-                              className="w-24 rounded-md border border-green-800 bg-green-900/40 text-white px-2 py-1 text-sm"
+                              className="w-24 rounded-md border border-line bg-surface-2 text-fg px-2 py-1 text-sm"
                               onBlur={(e)=>{
                                 const val = parseInt(e.currentTarget.value||'0',10);
                                 if (!isNaN(val) && val !== p.points) updatePoints(name, p.fullName, val)
@@ -359,7 +359,7 @@ export default function AuctionTeamsPage() {
                             />
                             <button disabled={saving===`${name}:${p.fullName}`}
                               onClick={()=>updatePoints(name, p.fullName, parseInt((document.activeElement as HTMLInputElement)?.value || String(p.points), 10) || p.points)}
-                              className="px-2 py-1 rounded-md bg-cricket-gold text-black text-sm disabled:opacity-50">Save</button>
+                              className="rounded-md bg-gold px-3 py-1 text-sm font-semibold text-ink hover:bg-gold-strong disabled:opacity-50">Save</button>
                             <button disabled={saving===`del:${p.fullName}`}
                               onClick={()=>removePlayer(p.fullName)}
                               className="px-2 py-1 rounded-md border border-red-700 text-red-300 text-sm disabled:opacity-50">Delete</button>

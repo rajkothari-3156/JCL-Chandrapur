@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Papa from 'papaparse'
 import Navbar from '@/components/layout/Navbar'
+import PageHeader from '@/components/layout/PageHeader'
 
 type Registration = {
   fullName: string
@@ -449,39 +450,37 @@ export default function AuctionPage() {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen p-4 md:p-8">
-      <div className="max-w-6xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl md:text-4xl font-bold text-white drop-shadow-lg">JCL Player Auction</h1>
-        </div>
+      <main className="container-page py-10 md:py-14">
+      <div className="space-y-6">
+        <PageHeader eyebrow="JCL 2026 · Live" title="Player Auction" />
 
         {toast && (
-          <div className={`fixed top-4 right-4 z-50 rounded-md px-4 py-2 shadow-lg ${toast.type === 'success' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+          <div className={`fixed top-4 right-4 z-50 rounded-md px-4 py-2 shadow-lg ${toast.type === 'success' ? 'bg-brand-strong text-white' : 'bg-red-600 text-white'}`}>
             {toast.message}
           </div>
         )}
 
         {/* Admin login panel */}
         {!auth && (
-          <div className="bg-green-900/30 border border-green-800 rounded-lg p-4 max-w-md">
-            <div className="text-white font-semibold mb-3">Admin Login</div>
+          <div className="card max-w-md">
+            <div className="font-display text-3xl tracking-display text-fg mb-4">Admin login</div>
             <div className="space-y-3">
               <div>
-                <label className="block text-green-200 text-sm mb-1">Username</label>
+                <label className="block text-muted text-sm mb-1">Username</label>
                 <input
                   value={user}
                   onChange={(e) => setUser(e.target.value)}
-                  className="w-full rounded-md border border-green-800 bg-green-900/40 text-white px-3 py-2"
+                  className="w-full input"
                   placeholder="admin"
                 />
               </div>
               <div>
-                <label className="block text-green-200 text-sm mb-1">Password</label>
+                <label className="block text-muted text-sm mb-1">Password</label>
                 <input
                   type="password"
                   value={pass}
                   onChange={(e) => setPass(e.target.value)}
-                  className="w-full rounded-md border border-green-800 bg-green-900/40 text-white px-3 py-2"
+                  className="w-full input"
                   placeholder="Enter password"
                 />
               </div>
@@ -489,7 +488,7 @@ export default function AuctionPage() {
               <button
                 type="button"
                 onClick={handleLogin}
-                className="px-4 py-2 rounded-md bg-cricket-gold text-black font-semibold"
+                className="btn-primary"
               >
                 Login
               </button>
@@ -500,40 +499,40 @@ export default function AuctionPage() {
         {/* Main auction UI only visible after login */}
         {auth && (
           <>
-            {loading && <div className="text-green-100">Loading...</div>}
-            {error && <div className="text-red-200">{error}</div>}
+            {loading && <div className="py-8 text-center text-muted" role="status">Loading auction…</div>}
+            {error && <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-200" role="alert">{error}</div>}
 
             {!loading && !error && (
               <>
-            <div className="flex flex-wrap gap-2 mb-3">
-              <button type="button" onClick={() => setActiveTab('init')} className={`px-3 py-1.5 rounded-md text-sm font-semibold border ${activeTab==='init' ? 'bg-cricket-gold text-black border-cricket-gold' : 'bg-green-900/40 text-green-100 border-green-800'}`}>Initialize Teams</button>
-              <button type="button" onClick={() => setActiveTab('owners')} className={`px-3 py-1.5 rounded-md text-sm font-semibold border ${activeTab==='owners' ? 'bg-cricket-gold text-black border-cricket-gold' : 'bg-green-900/40 text-green-100 border-green-800'}`}>Owners & Retentions</button>
-              <button type="button" onClick={() => setActiveTab('auction')} className={`px-3 py-1.5 rounded-md text-sm font-semibold border ${activeTab==='auction' ? 'bg-cricket-gold text-black border-cricket-gold' : 'bg-green-900/40 text-green-100 border-green-800'}`}>Player Auction</button>
-              <button type="button" onClick={() => setActiveTab('budgets')} className={`px-3 py-1.5 rounded-md text-sm font-semibold border ${activeTab==='budgets' ? 'bg-cricket-gold text-black border-cricket-gold' : 'bg-green-900/40 text-green-100 border-green-800'}`}>Team Budgets</button>
+            <div className="flex flex-wrap items-center gap-2 mb-3 rounded-xl border border-line bg-surface/60 p-2">
+              <button type="button" onClick={() => setActiveTab('init')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='init' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Initialize Teams</button>
+              <button type="button" onClick={() => setActiveTab('owners')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='owners' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Owners & Retentions</button>
+              <button type="button" onClick={() => setActiveTab('auction')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='auction' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Player Auction</button>
+              <button type="button" onClick={() => setActiveTab('budgets')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='budgets' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Team Budgets</button>
               <div className="ml-auto flex gap-2">
-                <button type="button" onClick={() => window.location.href = '/auction/team-numbers'} className="px-3 py-1.5 rounded-md text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700">Team Numbers</button>
-                <button type="button" onClick={() => window.location.href = '/auction/colors'} className="px-3 py-1.5 rounded-md text-sm font-semibold bg-purple-600 text-white hover:bg-purple-700">Colour Auction</button>
-                <button type="button" onClick={() => window.location.href = '/auction/practice-schedule'} className="px-3 py-1.5 rounded-md text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Practice Schedule</button>
+                <button type="button" onClick={() => window.location.href = '/auction/team-numbers'} className="btn-secondary text-sm">Team Numbers</button>
+                <button type="button" onClick={() => window.location.href = '/auction/colors'} className="btn-secondary text-sm">Colour Auction</button>
+                <button type="button" onClick={() => window.location.href = '/auction/practice-schedule'} className="btn-secondary text-sm">Practice Schedule</button>
               </div>
             </div>
             {activeTab==='init' && (
-            <div className="bg-green-900/30 border border-green-800 rounded-lg p-4">
-              <div className="text-white font-semibold mb-2">Initialize Teams</div>
+            <div className="card p-5">
+              <div className="font-display text-2xl tracking-display text-fg mb-3">Initialize Teams</div>
               <div className="grid md:grid-cols-[1fr_auto_auto] gap-3 items-end">
                 <div>
-                  <label className="block text-green-200 text-sm mb-1">Team Names (comma separated)</label>
-                  <input value={teamsInput} onChange={(e)=>setTeamsInput(e.target.value)} className="w-full rounded-md border border-green-800 bg-green-900/40 text-white px-3 py-2" />
+                  <label className="block text-muted text-sm mb-1">Team Names (comma separated)</label>
+                  <input value={teamsInput} onChange={(e)=>setTeamsInput(e.target.value)} className="w-full input" />
                 </div>
                 <div>
-                  <label className="block text-green-200 text-sm mb-1">Budget per Team</label>
-                  <input type="number" value={budgetInput} onChange={(e)=>setBudgetInput(parseInt(e.target.value||'0',10))} onWheel={(e)=>e.currentTarget.blur()} className="w-40 rounded-md border border-green-800 bg-green-900/40 text-white px-3 py-2" />
+                  <label className="block text-muted text-sm mb-1">Budget per Team</label>
+                  <input type="number" value={budgetInput} onChange={(e)=>setBudgetInput(parseInt(e.target.value||'0',10))} onWheel={(e)=>e.currentTarget.blur()} className="input w-40" />
                 </div>
-                <button onClick={ensureTeams} className="px-4 py-2 rounded-md bg-cricket-gold text-black font-semibold">Save</button>
+                <button onClick={ensureTeams} className="btn-primary">Save</button>
               </div>
-              <div className="mt-4 pt-4 border-t border-green-800">
-                <div className="text-white font-semibold mb-2">Danger Zone</div>
+              <div className="mt-4 pt-4 border-t border-line">
+                <div className="font-display text-2xl tracking-display text-fg mb-3">Danger Zone</div>
                 <div className="flex items-center gap-3">
-                  <div className="text-green-200 text-sm flex-1">Reset all auction data (teams, owners, retentions, sales). This cannot be undone.</div>
+                  <div className="text-muted text-sm flex-1">Reset all auction data (teams, owners, retentions, sales). This cannot be undone.</div>
                   <button onClick={async () => {
                     const password = prompt('Enter admin password to reset all data:')
                     if (!password) return
@@ -552,7 +551,7 @@ export default function AuctionPage() {
                     } catch (e: any) {
                       notify(e?.message || 'Failed to reset', 'error')
                     }
-                  }} className="px-4 py-2 rounded-md bg-red-600 text-white font-semibold hover:bg-red-700">Reset All Data</button>
+                  }} className="btn-danger">Reset All Data</button>
                 </div>
               </div>
             </div>
@@ -560,56 +559,56 @@ export default function AuctionPage() {
 
             {/* Owners & Retentions */}
             {activeTab==='owners' && (
-            <div className="bg-green-900/30 border border-green-800 rounded-lg p-4">
-              <div className="text-white font-semibold mb-2">Owners & Retentions</div>
+            <div className="card p-5">
+              <div className="font-display text-2xl tracking-display text-fg mb-3">Owners & Retentions</div>
               <div className="grid md:grid-cols-2 gap-4">
-                <div className="rounded border border-green-800 p-3 bg-green-900/40">
-                  <div className="text-green-100 font-medium mb-2">Set Owner</div>
+                <div className="rounded-lg border border-line p-3 bg-surface-2">
+                  <div className="text-fg font-medium mb-2">Set Owner</div>
                   <div className="grid gap-2">
                     <div>
-                      <label className="block text-green-200 text-sm mb-1">Team</label>
-                      <select value={ownerTeam} onChange={(e)=>setOwnerTeam(e.target.value)} className="w-full rounded-md border border-green-800 bg-green-900/40 text-white px-3 py-2">
+                      <label className="block text-muted text-sm mb-1">Team</label>
+                      <select value={ownerTeam} onChange={(e)=>setOwnerTeam(e.target.value)} className="w-full input">
                         <option value="">Select team</option>
                         {Object.keys(state?.teams || {}).map(t => (<option key={t} value={t}>{t}</option>))}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-green-200 text-sm mb-1">Owner Name</label>
-                      <input list="ownerPlayers" value={ownerName} onChange={(e)=>setOwnerName(e.target.value)} className="w-full rounded-md border border-green-800 bg-green-900/40 text-white px-3 py-2" placeholder="Type to search or enter custom" />
+                      <label className="block text-muted text-sm mb-1">Owner Name</label>
+                      <input list="ownerPlayers" value={ownerName} onChange={(e)=>setOwnerName(e.target.value)} className="w-full input" placeholder="Type to search or enter custom" />
                       <datalist id="ownerPlayers">
                         {regs.map(r => (<option key={r.fullName} value={r.fullName} />))}
                       </datalist>
                     </div>
-                    <label className="inline-flex items-center gap-2 text-green-100">
+                    <label className="inline-flex items-center gap-2 text-fg">
                       <input type="checkbox" checked={ownerPlaying} onChange={(e)=>setOwnerPlaying(e.target.checked)} /> Owner is playing (auto-retain fills one age slot; max 2 slots per team)
                     </label>
-                    <button onClick={saveOwner} className="px-3 py-2 rounded-md bg-cricket-gold text-black font-semibold">Save Owner</button>
+                    <button onClick={saveOwner} className="btn-primary">Save Owner</button>
                   </div>
                 </div>
-                <div className="rounded border border-green-800 p-3 bg-green-900/40">
-                  <div className="text-green-100 font-medium mb-2">Retain Player</div>
+                <div className="rounded-lg border border-line p-3 bg-surface-2">
+                  <div className="text-fg font-medium mb-2">Retain Player</div>
                   <div className="grid md:grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-green-200 text-sm mb-1">Team</label>
-                      <select value={retainTeam} onChange={(e)=>setRetainTeam(e.target.value)} className="w-full rounded-md border border-green-800 bg-green-900/40 text-white px-3 py-2">
+                      <label className="block text-muted text-sm mb-1">Team</label>
+                      <select value={retainTeam} onChange={(e)=>setRetainTeam(e.target.value)} className="w-full input">
                         <option value="">Select team</option>
                         {Object.keys(state?.teams || {}).map(t => (<option key={t} value={t}>{t}</option>))}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-green-200 text-sm mb-1">Player</label>
-                      <input list="retainPlayers" value={retainPlayer} onChange={(e)=>setRetainPlayer(e.target.value)} className="w-full rounded-md border border-green-800 bg-green-900/40 text-white px-3 py-2" placeholder="Type to search" />
+                      <label className="block text-muted text-sm mb-1">Player</label>
+                      <input list="retainPlayers" value={retainPlayer} onChange={(e)=>setRetainPlayer(e.target.value)} className="w-full input" placeholder="Type to search" />
                       <datalist id="retainPlayers">
                         {regs.map(r => (<option key={r.fullName} value={r.fullName} />))}
                       </datalist>
                     </div>
-                    <button onClick={retain} className="px-3 py-2 rounded-md bg-cricket-gold text-black font-semibold md:col-span-2">Save Retention</button>
+                    <button onClick={retain} className="btn-primary md:col-span-2">Save Retention</button>
                   </div>
                   <div className="mt-3 grid md:grid-cols-2 gap-3">
                     {Object.entries(state?.retentions || {}).map(([team, arr]) => (
-                      <div key={team} className="rounded border border-green-800 p-2">
+                      <div key={team} className="rounded-lg border border-line p-2">
                         <div className="text-white font-medium">{team} — Retained ({arr.length}/2)</div>
-                        <ul className="text-green-200 text-sm list-disc pl-5">
+                        <ul className="text-muted text-sm list-disc pl-5">
                           {arr.map((r, i) => (<li key={i}>{r.fullName}</li>))}
                         </ul>
                       </div>
@@ -621,19 +620,19 @@ export default function AuctionPage() {
             )}
 
             {activeTab==='auction' && (
-            <div className="bg-green-900/30 border border-green-800 rounded-lg p-4">
+            <div className="card p-5">
               <div className="flex items-center gap-3 mb-3">
-                <button onClick={startRandomPick} disabled={pickedAnimating || !!picked} className="px-4 py-2 rounded-md bg-cricket-gold text-black font-semibold disabled:opacity-50">Random Pick</button>
-                <label className="inline-flex items-center gap-2 text-green-100">
+                <button onClick={startRandomPick} disabled={pickedAnimating || !!picked} className="btn-primary">Random Pick</button>
+                <label className="inline-flex items-center gap-2 text-fg">
                   <input type="checkbox" checked={useUnsoldPool} onChange={(e)=>setUseUnsoldPool(e.target.checked)} /> Use Unsold Queue ({unsoldQueue.length})
                 </label>
-                <div className="text-green-200 text-sm">Available: {useUnsoldPool ? unsoldQueue.length : unsold.length}</div>
-                {actionMsg && <div className="text-green-100 text-sm">{actionMsg}</div>}
+                <div className="text-muted text-sm">Available: {useUnsoldPool ? unsoldQueue.length : unsold.length}</div>
+                {actionMsg && <div className="text-fg text-sm">{actionMsg}</div>}
               </div>
 
-              <div className={`relative overflow-hidden rounded-lg border border-green-800 ${pickedAnimating ? 'animate-pulse' : ''}`}>
+              <div className={`relative overflow-hidden rounded-lg border border-line ${pickedAnimating ? 'animate-pulse' : ''}`}>
                 <div className="p-4 grid md:grid-cols-[160px_1fr] gap-4 items-center">
-                  <div className="w-full h-40 bg-green-950/50 flex items-center justify-center rounded">
+                  <div className="w-full h-40 bg-surface flex items-center justify-center rounded-lg border border-line">
                     {picked && !pickedAnimating && picked.photoUrl ? (
                       <button
                         type="button"
@@ -649,7 +648,7 @@ export default function AuctionPage() {
                         <img src={driveThumbUrl(picked.photoUrl)} alt={picked.fullName} onLoad={() => setImgLoaded(true)} className={`max-h-40 object-contain transition-opacity duration-500 ease-out ${imgLoaded ? 'opacity-100' : 'opacity-0'}`} />
                       </button>
                     ) : (
-                      <div className="text-green-300 text-sm">{pickedAnimating ? 'Selecting player...' : 'No Photo'}</div>
+                      <div className="text-muted text-sm">{pickedAnimating ? 'Selecting player...' : 'No Photo'}</div>
                     )}
                   </div>
                   <div className="space-y-1">
@@ -659,13 +658,13 @@ export default function AuctionPage() {
                       const is35Plus = Number.isFinite(n) && (n as number) >= 35
                       return (
                         <>
-                          <div className={`text-xl font-bold ${is35Plus ? 'text-orange-400' : 'text-white'}`}>{picked ? picked.fullName : '—'}</div>
-                          <div className={`text-sm ${is35Plus ? 'text-orange-300' : 'text-green-200'}`}>Serial #: {picked?.serialNumber ?? '—'}</div>
-                          <div className={`text-sm ${is35Plus ? 'text-orange-300' : 'text-green-200'}`}>Age: {picked?.age ?? ''} {Number.isFinite(n) ? `• ${(n as number) >= 35 ? '35+' : 'Below 35'}` : ''}</div>
+                          <div className={`font-display text-5xl leading-none tracking-display ${is35Plus ? 'text-gold' : 'text-fg'}`}>{picked ? picked.fullName : '—'}</div>
+                          <div className={`text-sm ${is35Plus ? 'text-muted' : 'text-muted'}`}>Serial #: {picked?.serialNumber ?? '—'}</div>
+                          <div className={`text-sm ${is35Plus ? 'text-muted' : 'text-muted'}`}>Age: {picked?.age ?? ''} {Number.isFinite(n) ? `• ${(n as number) >= 35 ? '35+' : 'Below 35'}` : ''}</div>
                         </>
                       )
                     })()}
-                    <div className="text-green-200 text-sm">Style: {picked?.playingStyle ?? ''}</div>
+                    <div className="text-muted text-sm">Style: {picked?.playingStyle ?? ''}</div>
                   </div>
                 </div>
                 {/* pseudo graphic bar */}
@@ -687,7 +686,7 @@ export default function AuctionPage() {
                 }
                 const renderCard = (yr: '2025'|'2024'|'2023', rows: any[]) => {
                   if (!rows || rows.length === 0) return (
-                    <div key={yr} className="rounded border border-green-800 bg-green-900/30 p-3"><div className="text-white font-semibold">{label} {yr}</div><div className="text-green-300 text-sm">No record</div></div>
+                    <div key={yr} className="rounded-lg border border-line bg-surface-2 p-3"><div className="font-display text-xl tracking-display text-gold">{label} {yr}</div><div className="text-muted text-sm">No record</div></div>
                   )
                   const r = rows[0] as any
                   let items: Array<{ k: string; v: any }>
@@ -768,11 +767,11 @@ export default function AuctionPage() {
                     items = keySets[cat].map(k => ({ k, v: r[k] ?? r[k.toLowerCase?.()] ?? r[String(k).toLowerCase()] })).filter(x => x.v !== undefined && x.v !== null && String(x.v) !== '')
                   }
                   return (
-                    <div key={yr} className="rounded border border-green-800 bg-green-900/30 p-3">
-                      <div className="text-white font-semibold mb-1">{label} {yr}</div>
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-green-100 text-sm">
+                    <div key={yr} className="rounded-lg border border-line bg-surface-2 p-3">
+                      <div className="font-display text-xl tracking-display text-gold mb-1">{label} {yr}</div>
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-fg text-sm">
                         {items.slice(0, 10).map((it, i) => (
-                          <div key={i} className="flex justify-between gap-2"><span className="text-green-300">{it.k}</span><span>{String(it.v)}</span></div>
+                          <div key={i} className="flex justify-between gap-2"><span className="text-muted">{it.k}</span><span>{String(it.v)}</span></div>
                         ))}
                       </div>
                     </div>
@@ -791,8 +790,8 @@ export default function AuctionPage() {
 
               <div className="mt-4 grid md:grid-cols-[1fr_auto_auto_auto_auto] gap-3 items-end">
                 <div>
-                  <label className="block text-green-200 text-sm mb-1">Team</label>
-                  <select value={sellTeam} onChange={(e)=>setSellTeam(e.target.value)} className="w-full rounded-md border border-green-800 bg-green-900/40 text-white px-3 py-2">
+                  <label className="block text-muted text-sm mb-1">Team</label>
+                  <select value={sellTeam} onChange={(e)=>setSellTeam(e.target.value)} className="w-full input">
                     <option value="">Select team</option>
                     {Object.keys(state?.teams || {}).map(t => (
                       <option key={t} value={t}>{t}</option>
@@ -800,8 +799,8 @@ export default function AuctionPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-green-200 text-sm mb-1">Points</label>
-                  <input type="number" value={sellPoints} onChange={(e)=>setSellPoints(e.target.value === '' ? '' : parseInt(e.target.value,10))} onWheel={(e)=>e.currentTarget.blur()} className="w-40 rounded-md border border-green-800 bg-green-900/40 text-white px-3 py-2" />
+                  <label className="block text-muted text-sm mb-1">Points</label>
+                  <input type="number" value={sellPoints} onChange={(e)=>setSellPoints(e.target.value === '' ? '' : parseInt(e.target.value,10))} onWheel={(e)=>e.currentTarget.blur()} className="input w-40" />
                   {sellTeam && sellPoints !== '' && (() => {
                     const summary = (state?.summary as any)?.[sellTeam]
                     if (!summary) return null
@@ -826,20 +825,20 @@ export default function AuctionPage() {
                     
                     const canAfford = reserveNeeded <= reserveRemaining && floatingNeeded <= floatingRemaining
                     return (
-                      <div className={`text-xs mt-1 ${canAfford ? 'text-green-300' : 'text-red-300'}`}>
+                      <div className={`text-xs mt-1 ${canAfford ? 'text-muted' : 'text-red-300'}`}>
                         {canAfford ? '✓ Affordable' : '✗ Insufficient wallet'}
                       </div>
                     )
                   })()}
                 </div>
-                <button onClick={sellPicked} disabled={!picked || !sellTeam || sellPoints === ''} className="px-4 py-2 rounded-md bg-cricket-gold text-black font-semibold disabled:opacity-50">Save Sale</button>
-                <button onClick={markUnsold} disabled={!picked} className="px-4 py-2 rounded-md border border-yellow-600 text-yellow-300 disabled:opacity-50">Mark Unsold</button>
+                <button onClick={sellPicked} disabled={!picked || !sellTeam || sellPoints === ''} className="btn-primary">Save Sale</button>
+                <button onClick={markUnsold} disabled={!picked} className="btn border border-gold/60 text-gold hover:bg-gold/10">Mark Unsold</button>
                 {(() => {
                   const key = norm(picked?.fullName || '')
                   const entry = (state?.unsold || []).find(u => norm(u.fullName) === key)
                   const canMarkUnassigned = !!picked && entry && !entry.unassigned && Math.max(1, Number(entry.rounds || 1)) >= 2
                   return (
-                    <button onClick={markUnassigned} disabled={!canMarkUnassigned} className="px-4 py-2 rounded-md border border-red-800 text-red-300 disabled:opacity-50">Mark Unassigned</button>
+                    <button onClick={markUnassigned} disabled={!canMarkUnassigned} className="btn border border-red-500/50 text-red-300 hover:bg-red-500/10">Mark Unassigned</button>
                   )
                 })()}
               </div>
@@ -847,10 +846,10 @@ export default function AuctionPage() {
             )}
 
             {activeTab==='budgets' && (
-            <div className="bg-green-900/30 border border-green-800 rounded-lg p-4">
-              <div className="text-white font-semibold mb-2">Team Budgets</div>
-              <div className="mb-4 p-3 bg-blue-900/20 border border-blue-800 rounded-lg">
-                <div className="text-blue-200 text-sm">
+            <div className="card p-5">
+              <div className="font-display text-2xl tracking-display text-fg mb-3">Team Budgets</div>
+              <div className="mb-4 p-3 bg-brand/10 border border-brand/30 rounded-lg">
+                <div className="text-brand-soft text-sm">
                   <strong>Wallet Structure:</strong> Each team's budget is divided into Reserve Wallet (900 pts for 2 retentions, 1000 pts for 1 retention, 1100 pts for 0 retentions) and Floating Wallet (remaining budget). 
                   <strong>Purchase Rule:</strong> 100 points deducted from Reserve, remainder from Floating per player.
                 </div>
@@ -870,22 +869,22 @@ export default function AuctionPage() {
                   const retentionCount = (state?.retentions?.[name] || []).length
                   const totalPlayers = summary.count + retentionCount
                   return (
-                    <div key={name} className="rounded border border-green-800 p-3 bg-green-900/40">
-                      <div className="text-white font-medium mb-2">{name}</div>
-                      <div className="text-green-200 text-sm">Budget: {summary.budget}</div>
-                      <div className="text-green-200 text-sm">Base Fee: {baseFee}</div>
-                      <div className="text-green-200 text-sm">Spent: {spent}</div>
-                      <div className="text-green-200 text-sm">Remaining: {remaining}</div>
-                      <div className="text-green-200 text-sm">Players: {totalPlayers}</div>
+                    <div key={name} className="rounded-lg border border-line p-3 bg-surface-2">
+                      <div className="font-display text-2xl tracking-display text-fg mb-2">{name}</div>
+                      <div className="text-muted text-sm">Budget: {summary.budget}</div>
+                      <div className="text-muted text-sm">Base Fee: {baseFee}</div>
+                      <div className="text-muted text-sm">Spent: {spent}</div>
+                      <div className="text-muted text-sm">Remaining: {remaining}</div>
+                      <div className="text-muted text-sm">Players: {totalPlayers}</div>
                     </div>
                   )
                 })}
               </div>
               <div className="mt-3 flex items-center gap-3">
-                <div className="text-green-200 text-sm">Unsold Queue: {unsoldQueue.length}</div>
-                <div className="text-green-200 text-sm">Unassigned: {(state?.unsold || []).filter(u => u.unassigned).length}</div>
-                <button onClick={clearUnsold} className="px-3 py-1.5 rounded-md border border-green-800 text-green-100 text-sm">Clear Unsold</button>
-                <button onClick={restoreUnassigned} className="px-3 py-1.5 rounded-md border border-blue-800 text-blue-100 text-sm">Restore Unassigned</button>
+                <div className="text-muted text-sm">Unsold Queue: {unsoldQueue.length}</div>
+                <div className="text-muted text-sm">Unassigned: {(state?.unsold || []).filter(u => u.unassigned).length}</div>
+                <button onClick={clearUnsold} className="btn-secondary text-sm">Clear Unsold</button>
+                <button onClick={restoreUnassigned} className="btn-secondary text-sm">Restore Unassigned</button>
                 <button onClick={() => {
                   const printWindow = window.open('', '_blank')
                   if (!printWindow) { notify('Please allow popups to download PDF', 'error'); return }
@@ -895,7 +894,7 @@ export default function AuctionPage() {
                     <!DOCTYPE html>
                     <html>
                     <head>
-                      <title>JCL 2025 Teams & Players</title>
+                      <title>JCL 2026 Teams & Players</title>
                       <style>
                         body { font-family: Arial, sans-serif; padding: 20px; }
                         h1 { text-align: center; color: #2d5016; margin-bottom: 30px; }
@@ -913,7 +912,7 @@ export default function AuctionPage() {
                       </style>
                     </head>
                     <body>
-                      <h1>JCL 2025 - Teams & Players</h1>
+                      <h1>JCL 2026 - Teams & Players</h1>
                   `
                   
                   Object.entries(state?.teams || {}).forEach(([teamName, teamData]) => {
@@ -946,15 +945,15 @@ export default function AuctionPage() {
                   printWindow.document.close()
                   printWindow.focus()
                   setTimeout(() => printWindow.print(), 250)
-                }} className="px-3 py-1.5 rounded-md bg-blue-600 text-white text-sm font-semibold">Download Teams PDF</button>
+                }} className="btn-secondary text-sm">Download Teams PDF</button>
               </div>
 
               <div className="mt-6 grid md:grid-cols-2 gap-4">
                 {Object.entries(state?.summary || {}).map(([name, s]) => (
-                  <div key={name} className="rounded-lg border border-green-800 bg-green-900/30">
-                    <div className="p-4 border-b border-green-800 flex items-center justify-between">
+                  <div key={name} className="rounded-lg border border-line bg-surface-2">
+                    <div className="p-4 border-b border-line flex items-center justify-between">
                       <div>
-                        <div className="text-white font-semibold text-lg">{name}</div>
+                        <div className="font-display text-3xl tracking-display text-fg">{name}</div>
                         {(() => {
                           const regIndex = new Map(regs.map(r => [norm(r.fullName), r]))
                           const baseFee = (state?.retentions?.[name] || []).reduce((acc, r) => {
@@ -968,19 +967,19 @@ export default function AuctionPage() {
                           const summary = s as any
                           return (
                             <>
-                              <div className="text-green-200 text-sm">Budget: {summary.budget} • Spent: {spent} • Remaining: {remaining} • Players: {summary.count}</div>
-                              <div className="text-yellow-300 text-xs mt-1">Reserve: {summary.reserveRemaining || 0}/{summary.reserveWallet || 0} • Floating: {summary.floatingRemaining || 0}/{summary.floatingWallet || 0}</div>
+                              <div className="text-muted text-sm">Budget: {summary.budget} • Spent: {spent} • Remaining: {remaining} • Players: {summary.count}</div>
+                              <div className="text-gold text-xs mt-1">Reserve: {summary.reserveRemaining || 0}/{summary.reserveWallet || 0} • Floating: {summary.floatingRemaining || 0}/{summary.floatingWallet || 0}</div>
                             </>
                           )
                         })()}
-                        <div className="text-green-300 text-xs mt-1">Owner: {state?.owners?.[name]?.name || '—'} {state?.owners?.[name] ? (state?.owners?.[name]?.playing ? '(Playing)' : '(Non-playing)') : ''}</div>
+                        <div className="text-muted text-xs mt-1">Owner: {state?.owners?.[name]?.name || '—'} {state?.owners?.[name] ? (state?.owners?.[name]?.playing ? '(Playing)' : '(Non-playing)') : ''}</div>
                       </div>
-                      <button onClick={() => loadAll()} className="px-3 py-1.5 rounded-md bg-cricket-gold text-black text-sm font-semibold">Refresh</button>
+                      <button onClick={() => loadAll()} className="btn-primary text-sm">Refresh</button>
                     </div>
                     <div className="p-4">
                       {(state?.retentions?.[name] || []).length > 0 && (
                         <div className="mb-3">
-                          <div className="text-white font-medium mb-2">Base Players (Retained)</div>
+                          <div className="text-xs font-semibold uppercase tracking-wider text-muted mb-2">Base Players (Retained)</div>
                           <div className="grid gap-2">
                             {(state?.retentions?.[name] || []).map((r, i) => {
                               const regIndex = new Map(regs.map(rr => [norm(rr.fullName), rr]))
@@ -988,9 +987,9 @@ export default function AuctionPage() {
                               const age = typeof reg?.age === 'number' ? reg.age : parseInt(String(reg?.age ?? ''), 10)
                               const baseFee = Number.isFinite(age) && (age as number) >= 35 ? 1000 : 2500
                               return (
-                                <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded border border-green-700 bg-green-900/20 px-3 py-2">
-                                  <div className="text-green-100 truncate" title={r.fullName}>{r.fullName}</div>
-                                  <div className="text-green-300 text-sm font-medium">{baseFee} pts (base)</div>
+                                <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+                                  <div className="text-fg truncate" title={r.fullName}>{r.fullName}</div>
+                                  <div className="text-muted text-sm font-medium">{baseFee} pts (base)</div>
                                 </div>
                               )
                             })}
@@ -998,18 +997,18 @@ export default function AuctionPage() {
                         </div>
                       )}
                       {(state?.teams[name]?.players || []).length === 0 && (state?.retentions?.[name] || []).length === 0 && (
-                        <div className="text-green-300 text-sm">No players yet.</div>
+                        <div className="text-muted text-sm">No players yet.</div>
                       )}
                       {(state?.teams[name]?.players || []).length > 0 && (
                         <div className="mb-3">
-                          <div className="text-white font-medium mb-2">Auctioned Players</div>
+                          <div className="text-xs font-semibold uppercase tracking-wider text-muted mb-2">Auctioned Players</div>
                           <div className="grid gap-2">
                             {(state?.teams[name]?.players || []).map((p, i) => {
                               const key = `${name}-${p.fullName}`
                               const currentValue = editingPoints[key] !== undefined ? editingPoints[key] : p.points
                               return (
-                                <div key={i} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 rounded border border-green-800 bg-green-900/40 px-3 py-2">
-                                  <div className="text-green-100 truncate" title={p.fullName}>{p.fullName}</div>
+                                <div key={i} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2">
+                                  <div className="text-fg truncate" title={p.fullName}>{p.fullName}</div>
                                   <input
                                     type="number"
                                     value={currentValue}
@@ -1018,7 +1017,7 @@ export default function AuctionPage() {
                                       setEditingPoints(prev => ({...prev, [key]: val}))
                                     }}
                                     onWheel={(e)=>e.currentTarget.blur()}
-                                    className="w-24 rounded-md border border-green-800 bg-green-900/40 text-white px-2 py-1 text-sm"
+                                    className="input w-24 px-2 py-1 text-sm"
                                   />
                                   <button onClick={()=>{
                                     updatePoints(name, p.fullName, currentValue)
@@ -1027,8 +1026,8 @@ export default function AuctionPage() {
                                       delete newState[key]
                                       return newState
                                     })
-                                  }} className="px-2 py-1 rounded-md bg-cricket-gold text-black text-sm">Save</button>
-                                  <button onClick={()=>removePlayer(p.fullName)} className="px-2 py-1 rounded-md border border-red-700 text-red-300 text-sm">Delete</button>
+                                  }} className="rounded-md bg-gold px-3 py-1 text-sm font-semibold text-ink hover:bg-gold-strong">Save</button>
+                                  <button onClick={()=>removePlayer(p.fullName)} className="rounded-md border border-red-500/50 px-3 py-1 text-sm text-red-300 hover:bg-red-500/10">Delete</button>
                                 </div>
                               )
                             })}
@@ -1048,16 +1047,16 @@ export default function AuctionPage() {
       </div>
 
       {photoOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/90 backdrop-blur-sm">
           <div className="relative max-w-4xl w-full p-4">
             <button
               type="button"
-              className="absolute -top-2 -right-2 bg-white/90 text-black rounded-full px-3 py-1 text-sm font-semibold shadow"
+              className="absolute -top-2 -right-2 btn-primary rounded-full text-sm"
               onClick={() => setPhotoOpen(false)}
             >
               Close
             </button>
-            <div className="bg-green-950 rounded-lg p-2 flex items-center justify-center max-h-[80vh]">
+            <div className="bg-surface rounded-lg p-2 flex items-center justify-center max-h-[80vh]">
               <img
                 src={photoSrc}
                 alt={photoAlt}

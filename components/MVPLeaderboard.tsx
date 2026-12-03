@@ -20,9 +20,9 @@ export default function MVPLeaderboard({ data, search }: { data: MVPData[]; sear
 
   return (
     <div className="overflow-x-auto">
-      <h2 className="text-2xl font-bold text-cricket-green mb-4">MVP Leaderboard</h2>
-      <table className="w-full text-sm">
-        <thead className="bg-cricket-green text-white">
+      <h2 className="section-title mb-4">MVP Leaderboard</h2>
+      <table className="table-base w-full">
+        <thead>
           <tr>
             <th className="p-3 text-left">Rank</th>
             <th className="p-3 text-left">Player</th>
@@ -39,22 +39,19 @@ export default function MVPLeaderboard({ data, search }: { data: MVPData[]; sear
           {sortedData.map((player, index) => (
             <tr 
               key={index} 
-              className={`border-b hover:bg-orange-50 ${index < 3 ? 'bg-yellow-50' : ''}`}
+              className={index < 3 ? 'bg-gold/[0.06]' : ''}
             >
               <td className="p-3 font-semibold">
-                {index === 0 && '🥇'}
-                {index === 1 && '🥈'}
-                {index === 2 && '🥉'}
-                {index > 2 && index + 1}
+                <span className={`inline-grid h-7 w-7 place-items-center rounded-md text-xs font-bold ${index === 0 ? 'bg-gold text-ink' : index === 1 ? 'bg-slate-300 text-ink' : index === 2 ? 'bg-amber-700 text-white' : 'text-muted'}`}>{index + 1}</span>
               </td>
-              <td className="p-3 font-medium">{player['Player Name']}</td>
-              <td className="p-3 text-gray-600">{player['Team Name']}</td>
-              <td className="p-3 text-gray-600 text-xs">{player['Player Role'] || '-'}</td>
+              <td className="p-3 font-semibold">{player['Player Name']}</td>
+              <td className="p-3 text-muted">{player['Team Name']}</td>
+              <td className="p-3 text-muted text-xs">{player['Player Role'] || '-'}</td>
               <td className="p-3 text-center">{player.Matches}</td>
               <td className="p-3 text-center">{parseFloat(player.Batting).toFixed(2)}</td>
               <td className="p-3 text-center">{parseFloat(player.Bowling).toFixed(2)}</td>
               <td className="p-3 text-center">{parseFloat(player.Fielding).toFixed(2)}</td>
-              <td className="p-3 text-center font-bold text-cricket-green">{parseFloat(player.Total).toFixed(2)}</td>
+              <td className="p-3 text-center font-bold text-gold">{parseFloat(player.Total).toFixed(2)}</td>
             </tr>
           ))}
         </tbody>

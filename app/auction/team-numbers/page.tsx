@@ -245,18 +245,18 @@ export default function TeamNumbersPage() {
 
   if (!auth) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-950 via-green-900 to-black flex items-center justify-center p-4">
-        <div className="bg-green-900/50 border-2 border-cricket-gold rounded-xl p-8 max-w-md w-full">
-          <h1 className="text-3xl font-bold text-cricket-gold mb-6 text-center">Team Numbers Admin</h1>
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="card border-gold/40 p-8 max-w-md w-full">
+          <h1 className="font-display text-4xl tracking-display text-gold mb-6 text-center">Team Numbers Admin</h1>
           <form onSubmit={handleLogin} className="space-y-4">
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password"
-              className="w-full px-4 py-2 rounded-lg bg-green-950 border border-green-700 text-white"
+              className="w-full px-4 py-2 rounded-lg bg-surface border border-line text-fg"
             />
-            <button type="submit" className="w-full px-4 py-2 rounded-lg bg-cricket-gold text-black font-semibold">
+            <button type="submit" className="w-full px-4 py-2 rounded-lg bg-gold text-ink font-semibold hover:bg-gold-strong">
               Login
             </button>
           </form>
@@ -268,9 +268,9 @@ export default function TeamNumbersPage() {
   const hasAssignments = state?.teamNumbers && Object.keys(state.teamNumbers).length > 0
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-950 via-green-900 to-black p-6">
+    <div className="min-h-screen p-6">
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg ${toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'} text-white font-semibold`}>
+        <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg ${toast.type === 'success' ? 'bg-brand-strong' : 'bg-red-600'} text-fg font-semibold`}>
           {toast.message}
         </div>
       )}
@@ -279,12 +279,12 @@ export default function TeamNumbersPage() {
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
             <Hash className="w-10 h-10 text-cricket-gold" />
-            <h1 className="text-4xl font-bold text-cricket-gold">Team Numbers & Schedule</h1>
+            <h1 className="page-title text-gold">Team Numbers & Schedule</h1>
           </div>
           <div className="flex gap-3">
             <button
               onClick={handleDownloadPDF}
-              className="px-4 py-3 rounded-lg bg-purple-600 text-white font-semibold hover:bg-purple-700 transition flex items-center gap-2"
+              className="px-4 py-3 rounded-lg bg-surface-2 border border-line text-fg font-semibold hover:bg-surface-3 transition flex items-center gap-2"
             >
               <Download className="w-5 h-5" />
               Download PDF
@@ -292,7 +292,7 @@ export default function TeamNumbersPage() {
             <button
               onClick={handleRandomAssignment}
               disabled={animating}
-              className="px-6 py-3 rounded-lg bg-cricket-gold text-black font-bold hover:bg-yellow-500 transition disabled:opacity-50 flex items-center gap-2"
+              className="px-6 py-3 rounded-lg bg-gold text-ink font-bold hover:bg-gold-strong transition disabled:opacity-50 flex items-center gap-2"
             >
               <Shuffle className="w-5 h-5" />
               {animating ? 'Assigning...' : hasAssignments ? 'Reassign Numbers' : 'Assign Numbers'}
@@ -300,7 +300,7 @@ export default function TeamNumbersPage() {
             {hasAssignments && (
               <button
                 onClick={handleReset}
-                className="px-4 py-3 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 transition"
+                className="px-4 py-3 rounded-lg bg-red-600 text-fg font-semibold hover:bg-red-700 transition"
               >
                 Reset
               </button>
@@ -314,8 +314,8 @@ export default function TeamNumbersPage() {
             onClick={() => setActiveTab('numbers')}
             className={`px-6 py-3 rounded-lg font-semibold transition flex items-center gap-2 ${
               activeTab === 'numbers' 
-                ? 'bg-cricket-gold text-black' 
-                : 'bg-green-900/30 text-green-200 hover:bg-green-900/50'
+                ? 'bg-gold text-ink hover:bg-gold-strong' 
+                : 'bg-surface-2 text-muted hover:bg-surface-3'
             }`}
           >
             <Hash className="w-5 h-5" />
@@ -325,8 +325,8 @@ export default function TeamNumbersPage() {
             onClick={() => setActiveTab('practice')}
             className={`px-6 py-3 rounded-lg font-semibold transition flex items-center gap-2 ${
               activeTab === 'practice' 
-                ? 'bg-cricket-gold text-black' 
-                : 'bg-green-900/30 text-green-200 hover:bg-green-900/50'
+                ? 'bg-gold text-ink hover:bg-gold-strong' 
+                : 'bg-surface-2 text-muted hover:bg-surface-3'
             }`}
           >
             <Calendar className="w-5 h-5" />
@@ -336,8 +336,8 @@ export default function TeamNumbersPage() {
             onClick={() => setActiveTab('groupstage')}
             className={`px-6 py-3 rounded-lg font-semibold transition flex items-center gap-2 ${
               activeTab === 'groupstage' 
-                ? 'bg-cricket-gold text-black' 
-                : 'bg-green-900/30 text-green-200 hover:bg-green-900/50'
+                ? 'bg-gold text-ink hover:bg-gold-strong' 
+                : 'bg-surface-2 text-muted hover:bg-surface-3'
             }`}
           >
             <Trophy className="w-5 h-5" />
@@ -347,10 +347,10 @@ export default function TeamNumbersPage() {
 
         <div ref={printRef}>
         {!hasAssignments ? (
-          <div className="bg-green-900/30 border border-green-800 rounded-lg p-12 text-center">
-            <Hash className="w-16 h-16 text-green-600 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-white mb-2">No Team Numbers Assigned</h2>
-            <p className="text-green-300 mb-6">Click "Assign Numbers" to randomly assign team numbers 1-8</p>
+          <div className="bg-surface-2 border border-line rounded-lg p-12 text-center">
+            <Hash className="w-16 h-16 text-brand mx-auto mb-4" />
+            <h2 className="font-display text-3xl tracking-display text-fg mb-2">No Team Numbers Assigned</h2>
+            <p className="text-muted mb-6">Click "Assign Numbers" to randomly assign team numbers 1-8</p>
           </div>
         ) : (
           <>
@@ -360,7 +360,7 @@ export default function TeamNumbersPage() {
             <div className="bg-blue-900/30 border-2 border-blue-600 rounded-xl p-6">
               <div className="flex items-center gap-3 mb-6">
                 <Trophy className="w-8 h-8 text-blue-400" />
-                <h2 className="text-3xl font-bold text-white">Group A</h2>
+                <h2 className="font-display text-4xl tracking-display text-fg">Group A</h2>
               </div>
               <div className="space-y-3">
                 {state?.groupA.map((team, idx) => (
@@ -370,10 +370,10 @@ export default function TeamNumbersPage() {
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center">
-                        <span className="text-white text-xl font-bold">{state.teamNumbers[team]}</span>
+                        <span className="text-fg text-xl font-bold">{state.teamNumbers[team]}</span>
                       </div>
                       <div>
-                        <div className="text-white font-bold text-lg">{team}</div>
+                        <div className="text-fg font-bold text-lg">{team}</div>
                         <div className="text-blue-300 text-sm">Team #{state.teamNumbers[team]}</div>
                       </div>
                     </div>
@@ -383,24 +383,24 @@ export default function TeamNumbersPage() {
             </div>
 
             {/* Group B */}
-            <div className="bg-orange-900/30 border-2 border-orange-600 rounded-xl p-6">
+            <div className="bg-surface-2 border-2 border-orange-600 rounded-xl p-6">
               <div className="flex items-center gap-3 mb-6">
-                <Trophy className="w-8 h-8 text-orange-400" />
-                <h2 className="text-3xl font-bold text-white">Group B</h2>
+                <Trophy className="w-8 h-8 text-gold" />
+                <h2 className="font-display text-4xl tracking-display text-fg">Group B</h2>
               </div>
               <div className="space-y-3">
                 {state?.groupB.map((team, idx) => (
                   <div
                     key={team}
-                    className={`bg-orange-950/50 border border-orange-700 rounded-lg p-4 flex items-center justify-between ${animating ? 'animate-pulse' : ''}`}
+                    className={`bg-surface border border-line rounded-lg p-4 flex items-center justify-between ${animating ? 'animate-pulse' : ''}`}
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 bg-orange-600 rounded-full flex items-center justify-center">
-                        <span className="text-white text-xl font-bold">{state.teamNumbers[team]}</span>
+                        <span className="text-fg text-xl font-bold">{state.teamNumbers[team]}</span>
                       </div>
                       <div>
-                        <div className="text-white font-bold text-lg">{team}</div>
-                        <div className="text-orange-300 text-sm">Team #{state.teamNumbers[team]}</div>
+                        <div className="text-fg font-bold text-lg">{team}</div>
+                        <div className="text-muted text-sm">Team #{state.teamNumbers[team]}</div>
                       </div>
                     </div>
                   </div>
@@ -414,21 +414,21 @@ export default function TeamNumbersPage() {
           {activeTab === 'practice' && (
             <div>
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold text-white">Practice Match Schedule</h2>
+                <h2 className="font-display text-3xl tracking-display text-fg">Practice Match Schedule</h2>
                 <button
                   onClick={handleGeneratePracticeSchedule}
                   disabled={generatingPractice}
-                  className="px-4 py-2 rounded-lg bg-cricket-gold text-black font-semibold hover:bg-yellow-500 transition disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-gold text-ink font-semibold hover:bg-gold-strong transition disabled:opacity-50"
                 >
                   {generatingPractice ? 'Generating...' : practiceSchedule?.matches.length ? 'Regenerate' : 'Generate Schedule'}
                 </button>
               </div>
 
               {!practiceSchedule?.matches.length ? (
-                <div className="bg-green-900/30 border border-green-800 rounded-lg p-12 text-center">
-                  <Calendar className="w-16 h-16 text-green-600 mx-auto mb-4" />
-                  <h3 className="text-xl font-bold text-white mb-2">No Practice Schedule</h3>
-                  <p className="text-green-300">Generate practice matches for teams</p>
+                <div className="bg-surface-2 border border-line rounded-lg p-12 text-center">
+                  <Calendar className="w-16 h-16 text-brand mx-auto mb-4" />
+                  <h3 className="text-xl font-bold text-fg mb-2">No Practice Schedule</h3>
+                  <p className="text-muted">Generate practice matches for teams</p>
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -436,14 +436,14 @@ export default function TeamNumbersPage() {
                     const dayMatches = practiceSchedule.matches.filter(m => m.date === date)
                     if (!dayMatches.length) return null
                     return (
-                      <div key={date} className="bg-green-900/30 border border-green-800 rounded-lg p-6">
+                      <div key={date} className="bg-surface-2 border border-line rounded-lg p-6">
                         <h3 className="text-xl font-bold text-cricket-gold mb-4">Day {idx + 1} - {dayMatches[0]?.day} ({date})</h3>
                         <div className="grid gap-3">
                           {dayMatches.map((match, i) => (
-                            <div key={match.id} className="bg-green-950/50 border border-green-700 rounded-lg p-4 flex justify-between items-center">
+                            <div key={match.id} className="bg-surface border border-line rounded-lg p-4 flex justify-between items-center">
                               <div className="flex items-center gap-4">
-                                <div className="text-white font-bold">Match {i + 1}</div>
-                                <div className="text-green-200">
+                                <div className="text-fg font-bold">Match {i + 1}</div>
+                                <div className="text-muted">
                                   <span className="font-semibold">{match.teamA}</span>
                                   <span className="mx-2 text-cricket-gold">vs</span>
                                   <span className="font-semibold">{match.teamB}</span>
@@ -466,29 +466,29 @@ export default function TeamNumbersPage() {
             <div>
               <div className="flex justify-between items-center mb-6">
                 <div>
-                  <h2 className="text-2xl font-bold text-white">Group Stage Match Schedule</h2>
-                  <p className="text-green-300 text-sm mt-1">All matches start at 6:30 PM • Sequential order on single turf</p>
+                  <h2 className="font-display text-3xl tracking-display text-fg">Group Stage Match Schedule</h2>
+                  <p className="text-muted text-sm mt-1">All matches start at 6:30 PM • Sequential order on single turf</p>
                 </div>
                 <button
                   onClick={handleGenerateGroupStageSchedule}
                   disabled={generatingGroupStage}
-                  className="px-4 py-2 rounded-lg bg-cricket-gold text-black font-semibold hover:bg-yellow-500 transition disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-gold text-ink font-semibold hover:bg-gold-strong transition disabled:opacity-50"
                 >
                   {generatingGroupStage ? 'Generating...' : groupStageSchedule?.matches.length ? 'Regenerate' : 'Generate Schedule'}
                 </button>
               </div>
 
               {!groupStageSchedule?.matches.length ? (
-                <div className="bg-green-900/30 border border-green-800 rounded-lg p-12 text-center">
-                  <Trophy className="w-16 h-16 text-green-600 mx-auto mb-4" />
-                  <h3 className="text-xl font-bold text-white mb-2">No Group Stage Schedule</h3>
-                  <p className="text-green-300">Generate group stage matches</p>
+                <div className="bg-surface-2 border border-line rounded-lg p-12 text-center">
+                  <Trophy className="w-16 h-16 text-brand mx-auto mb-4" />
+                  <h3 className="text-xl font-bold text-fg mb-2">No Group Stage Schedule</h3>
+                  <p className="text-muted">Generate group stage matches</p>
                 </div>
               ) : (
                 <div className="space-y-6">
                   {/* Group A Matches */}
                   <div className="bg-blue-900/30 border-2 border-blue-600 rounded-xl p-6">
-                    <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
+                    <h3 className="font-display text-3xl tracking-display text-fg mb-4 flex items-center gap-2">
                       <Trophy className="w-6 h-6 text-blue-400" />
                       Group A Matches
                     </h3>
@@ -499,7 +499,7 @@ export default function TeamNumbersPage() {
                           <div key={match.id} className="bg-blue-950/50 border border-blue-700 rounded-lg p-4">
                             <div className="flex justify-between items-center">
                               <div className="flex items-center gap-4">
-                                <div className="text-white font-bold">Match {match.matchNumber || i + 1}</div>
+                                <div className="text-fg font-bold">Match {match.matchNumber || i + 1}</div>
                                 <div className="text-blue-200">
                                   <span className="font-semibold">{match.teamA}</span>
                                   <span className="mx-2 text-cricket-gold">vs</span>
@@ -516,27 +516,27 @@ export default function TeamNumbersPage() {
                   </div>
 
                   {/* Group B Matches */}
-                  <div className="bg-orange-900/30 border-2 border-orange-600 rounded-xl p-6">
-                    <h3 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
-                      <Trophy className="w-6 h-6 text-orange-400" />
+                  <div className="bg-surface-2 border-2 border-orange-600 rounded-xl p-6">
+                    <h3 className="font-display text-3xl tracking-display text-fg mb-4 flex items-center gap-2">
+                      <Trophy className="w-6 h-6 text-gold" />
                       Group B Matches
                     </h3>
                     <div className="grid gap-3">
                       {groupStageSchedule.matches
                         .filter(m => groupStageSchedule.groupB.includes(m.teamA) && groupStageSchedule.groupB.includes(m.teamB))
                         .map((match, i) => (
-                          <div key={match.id} className="bg-orange-950/50 border border-orange-700 rounded-lg p-4">
+                          <div key={match.id} className="bg-surface border border-line rounded-lg p-4">
                             <div className="flex justify-between items-center">
                               <div className="flex items-center gap-4">
-                                <div className="text-white font-bold">Match {match.matchNumber || i + 1}</div>
-                                <div className="text-orange-200">
+                                <div className="text-fg font-bold">Match {match.matchNumber || i + 1}</div>
+                                <div className="text-muted">
                                   <span className="font-semibold">{match.teamA}</span>
                                   <span className="mx-2 text-cricket-gold">vs</span>
                                   <span className="font-semibold">{match.teamB}</span>
                                 </div>
                               </div>
                               <div className="text-right">
-                                <div className="text-orange-300 text-sm">{match.day}, {match.date}</div>
+                                <div className="text-muted text-sm">{match.day}, {match.date}</div>
                               </div>
                             </div>
                           </div>

@@ -8,6 +8,8 @@ import BowlingLeaderboard from '@/components/BowlingLeaderboard'
 import FieldingLeaderboard from '@/components/FieldingLeaderboard'
 import MVPLeaderboard from '@/components/MVPLeaderboard'
 import Navbar from '@/components/layout/Navbar'
+import Footer from '@/components/layout/Footer'
+import PageHeader from '@/components/layout/PageHeader'
 
 type LeaderboardType = 'batting' | 'bowling' | 'fielding' | 'mvp'
 
@@ -56,91 +58,75 @@ export default function StatsPage() {
     { id: 'mvp' as LeaderboardType, name: 'MVP', icon: Award },
   ]
 
+  const years = ['2025', '2024', '2023'] as const
+
   return (
     <>
       <Navbar />
-      <main className="min-h-screen p-4 md:p-8">
-        <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-2 drop-shadow-lg">
-            Jain Cricket League Leaderboard
-          </h1>
-          <p className="text-xl text-orange-100">Player Performance Statistics</p>
-        </div>
+      <main className="container-page py-10 md:py-14">
+        <PageHeader
+          eyebrow="JCL 2026 · Past seasons"
+          title="Leaderboards"
+          subtitle="Batting, bowling, fielding and MVP rankings from every JCL season."
+        />
 
-        {/* Year Selector */}
-        <div className="flex flex-wrap justify-center gap-4 mb-6">
-          <button
-            onClick={() => setYear('2023')}
-            className={`px-8 py-3 rounded-lg font-semibold text-lg transition-all duration-200 ${
-              year === '2023'
-                ? 'bg-white text-cricket-green shadow-lg scale-105'
-                : 'bg-cricket-lightgreen text-white hover:bg-teal-700'
-            }`}
-          >
-            2023 Season
-          </button>
-          <button
-            onClick={() => setYear('2024')}
-            className={`px-8 py-3 rounded-lg font-semibold text-lg transition-all duration-200 ${
-              year === '2024'
-                ? 'bg-white text-cricket-green shadow-lg scale-105'
-                : 'bg-cricket-lightgreen text-white hover:bg-teal-700'
-            }`}
-          >
-            2024 Season
-          </button>
-          <button
-            onClick={() => setYear('2025')}
-            className={`px-8 py-3 rounded-lg font-semibold text-lg transition-all duration-200 ${
-              year === '2025'
-                ? 'bg-white text-cricket-green shadow-lg scale-105'
-                : 'bg-cricket-lightgreen text-white hover:bg-teal-700'
-            }`}
-          >
-            2025 Season
-          </button>
-        </div>
-
-        {/* Category Tabs */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          {categories.map((cat) => {
-            const Icon = cat.icon
-            return (
+        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          {/* Season selector */}
+          <div role="tablist" aria-label="Season" className="inline-flex rounded-xl border border-line bg-surface p-1">
+            {years.map((y) => (
               <button
-                key={cat.id}
-                onClick={() => setCategory(cat.id)}
-                className={`p-4 rounded-lg font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
-                  category === cat.id
-                    ? 'bg-white text-cricket-green shadow-lg scale-105'
-                    : 'bg-white/20 text-white hover:bg-white/30'
+                key={y}
+                role="tab"
+                aria-selected={year === y}
+                onClick={() => setYear(y)}
+                className={`min-h-[44px] rounded-lg px-5 font-display text-xl tracking-display transition-colors duration-200 ${
+                  year === y ? 'bg-gold text-ink' : 'text-muted hover:text-fg'
                 }`}
               >
-                <Icon size={20} />
-                {cat.name}
+                {y}
               </button>
-            )
-          })}
+            ))}
+          </div>
+
+          {/* Category tabs */}
+          <div role="tablist" aria-label="Category" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {categories.map((cat) => {
+              const Icon = cat.icon
+              const active = category === cat.id
+              return (
+                <button
+                  key={cat.id}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setCategory(cat.id)}
+                  className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg border px-4 font-semibold transition-colors duration-200 ${
+                    active ? 'border-brand bg-brand/15 text-brand-soft' : 'border-line bg-surface text-muted hover:text-fg'
+                  }`}
+                >
+                  <Icon size={18} aria-hidden />
+                  {cat.name}
+                </button>
+              )
+            })}
+          </div>
         </div>
 
-        {/* Search */}
-        <div className="mb-6">
+        <label className="mb-6 block max-w-md">
+          <span className="sr-only">Search player</span>
           <input
-            type="text"
+            type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search player by name..."
-            className="w-full md:w-1/2 px-4 py-3 rounded-lg outline-none border border-white/40 bg-white/90 focus:border-cricket-lightgreen shadow"
+            placeholder="Search player by name…"
+            className="input"
           />
-        </div>
+        </label>
 
-        {/* Leaderboard Content */}
-        <div className="card">
+        <div className="card p-4 md:p-6">
           {loading ? (
-            <div className="text-center py-12">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-cricket-green"></div>
-              <p className="mt-4 text-gray-600">Loading leaderboard...</p>
+            <div className="py-12 text-center" role="status">
+              <div className="inline-block h-10 w-10 animate-spin rounded-full border-2 border-line border-t-gold" />
+              <p className="mt-4 text-muted">Loading leaderboard…</p>
             </div>
           ) : (
             <>
@@ -151,8 +137,8 @@ export default function StatsPage() {
             </>
           )}
         </div>
-      </div>
-    </main>
+      </main>
+      <Footer />
     </>
   )
 }

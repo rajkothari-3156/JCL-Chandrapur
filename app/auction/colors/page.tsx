@@ -205,18 +205,18 @@ export default function ColorAuctionPage() {
 
   if (!auth) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-950 via-green-900 to-black flex items-center justify-center p-4">
-        <div className="bg-green-900/50 border-2 border-cricket-gold rounded-xl p-8 max-w-md w-full">
-          <h1 className="text-3xl font-bold text-cricket-gold mb-6 text-center">Color Auction Admin</h1>
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="card border-gold/40 p-8 max-w-md w-full">
+          <h1 className="font-display text-4xl tracking-display text-gold mb-6 text-center">Color Auction Admin</h1>
           <form onSubmit={handleLogin} className="space-y-4">
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password"
-              className="w-full px-4 py-2 rounded-lg bg-green-950 border border-green-700 text-white"
+              className="w-full px-4 py-2 rounded-lg bg-surface border border-line text-fg"
             />
-            <button type="submit" className="w-full px-4 py-2 rounded-lg bg-cricket-gold text-black font-semibold">
+            <button type="submit" className="w-full px-4 py-2 rounded-lg bg-gold text-ink font-semibold hover:bg-gold-strong">
               Login
             </button>
           </form>
@@ -232,9 +232,9 @@ export default function ColorAuctionPage() {
   ) || []
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-950 via-green-900 to-black p-6">
+    <div className="min-h-screen p-6">
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg ${toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'} text-white font-semibold`}>
+        <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg ${toast.type === 'success' ? 'bg-brand-strong' : 'bg-red-600'} text-fg font-semibold`}>
           {toast.message}
         </div>
       )}
@@ -243,11 +243,11 @@ export default function ColorAuctionPage() {
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
             <Palette className="w-10 h-10 text-cricket-gold" />
-            <h1 className="text-4xl font-bold text-cricket-gold">Color Auction</h1>
+            <h1 className="page-title text-gold">Color Auction</h1>
           </div>
           <button
             onClick={handleReset}
-            className="px-4 py-2 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 transition"
+            className="px-4 py-2 rounded-lg bg-red-600 text-fg font-semibold hover:bg-red-700 transition"
           >
             Reset Auction
           </button>
@@ -255,31 +255,31 @@ export default function ColorAuctionPage() {
 
         {/* Stats */}
         <div className="grid grid-cols-3 gap-4 mb-8">
-          <div className="bg-green-900/30 border border-green-800 rounded-lg p-4">
-            <div className="text-green-300 text-sm mb-1">Total Colors</div>
-            <div className="text-white text-3xl font-bold">{AVAILABLE_COLORS.length}</div>
+          <div className="card p-5">
+            <div className="text-muted text-sm mb-1">Total Colors</div>
+            <div className="font-display text-5xl leading-none tracking-display text-fg">{AVAILABLE_COLORS.length}</div>
           </div>
-          <div className="bg-blue-900/30 border border-blue-800 rounded-lg p-4">
-            <div className="text-blue-300 text-sm mb-1">Sold Colors</div>
-            <div className="text-white text-3xl font-bold">{soldColors.length}</div>
+          <div className="bg-brand/10 border border-brand/30 rounded-lg p-4">
+            <div className="text-brand-soft text-sm mb-1">Sold Colors</div>
+            <div className="font-display text-5xl leading-none tracking-display text-fg">{soldColors.length}</div>
           </div>
-          <div className="bg-orange-900/30 border border-orange-800 rounded-lg p-4">
-            <div className="text-orange-300 text-sm mb-1">Available Colors</div>
-            <div className="text-white text-3xl font-bold">{unsoldColors.length}</div>
+          <div className="card p-5">
+            <div className="text-muted text-sm mb-1">Available Colors</div>
+            <div className="font-display text-5xl leading-none tracking-display text-fg">{unsoldColors.length}</div>
           </div>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6">
           {/* Bidding Section */}
-          <div className="bg-green-900/30 border border-green-800 rounded-lg p-6">
-            <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
+          <div className="bg-surface-2 border border-line rounded-lg p-6">
+            <h2 className="font-display text-3xl tracking-display text-fg mb-4 flex items-center gap-2">
               <Trophy className="w-6 h-6 text-cricket-gold" />
               Place Bid
             </h2>
 
             <div className="space-y-4">
               <div>
-                <label className="text-green-200 text-sm mb-2 block">Select Color</label>
+                <label className="text-muted text-sm mb-2 block">Select Color</label>
                 <div className="grid grid-cols-3 gap-2 max-h-96 overflow-y-auto">
                   {AVAILABLE_COLORS.map(color => {
                     const isSold = !!state?.colors[color.name]
@@ -293,7 +293,7 @@ export default function ColorAuctionPage() {
                             ? 'border-cricket-gold scale-105'
                             : isSold
                             ? 'border-gray-600 opacity-40 cursor-not-allowed'
-                            : 'border-green-700 hover:border-green-500'
+                            : 'border-line hover:border-brand'
                         }`}
                         style={{ backgroundColor: color.hex }}
                       >
@@ -312,11 +312,11 @@ export default function ColorAuctionPage() {
               </div>
 
               <div>
-                <label className="text-green-200 text-sm mb-2 block">Team Owner</label>
+                <label className="text-muted text-sm mb-2 block">Team Owner</label>
                 <select
                   value={bidOwner}
                   onChange={(e) => setBidOwner(e.target.value)}
-                  className="w-full px-4 py-2 rounded-lg bg-green-950 border border-green-700 text-white"
+                  className="w-full px-4 py-2 rounded-lg bg-surface border border-line text-fg"
                 >
                   <option value="">Select Team Owner</option>
                   {state?.owners.map(owner => (
@@ -328,20 +328,20 @@ export default function ColorAuctionPage() {
               </div>
 
               <div>
-                <label className="text-green-200 text-sm mb-2 block">Bid Amount</label>
+                <label className="text-muted text-sm mb-2 block">Bid Amount</label>
                 <input
                   type="number"
                   value={bidAmount}
                   onChange={(e) => setBidAmount(e.target.value ? Number(e.target.value) : '')}
                   placeholder="Enter bid amount"
-                  className="w-full px-4 py-2 rounded-lg bg-green-950 border border-green-700 text-white"
+                  className="w-full px-4 py-2 rounded-lg bg-surface border border-line text-fg"
                 />
               </div>
 
               <button
                 onClick={handleBid}
                 disabled={!selectedColor || !bidOwner || !bidAmount}
-                className="w-full px-4 py-3 rounded-lg bg-cricket-gold text-black font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-yellow-500 transition"
+                className="w-full px-4 py-3 rounded-lg bg-gold text-ink font-bold hover:bg-gold-strong text-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-yellow-500 transition"
               >
                 Confirm Bid
               </button>
@@ -349,21 +349,21 @@ export default function ColorAuctionPage() {
           </div>
 
           {/* Random Pick Section */}
-          <div className="bg-purple-900/30 border border-purple-800 rounded-lg p-6">
-            <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
-              <Shuffle className="w-6 h-6 text-purple-400" />
+          <div className="bg-surface border border-line rounded-lg p-6">
+            <h2 className="font-display text-3xl tracking-display text-fg mb-4 flex items-center gap-2">
+              <Shuffle className="w-6 h-6 text-gold" />
               Random Pick
             </h2>
 
             <div className="space-y-4">
-              <div className="text-purple-200 text-sm">
+              <div className="text-muted text-sm">
                 Owners without color: <span className="font-bold">{ownersWithoutColor.length}</span>
               </div>
 
               {randomPickResult && (
                 <div className={`p-6 rounded-lg border-2 ${randomPickAnimating ? 'animate-pulse border-purple-500' : 'border-cricket-gold'}`}>
                   <div className="text-center">
-                    <div className="text-white text-xl mb-3">
+                    <div className="text-fg text-xl mb-3">
                       {randomPickAnimating ? 'Picking...' : 'Result'}
                     </div>
                     <div
@@ -377,7 +377,7 @@ export default function ColorAuctionPage() {
                         {randomPickResult.color}
                       </div>
                     </div>
-                    <div className="text-white text-xl font-bold">
+                    <div className="text-fg text-xl font-bold">
                       {randomPickResult.owner}
                     </div>
                   </div>
@@ -387,7 +387,7 @@ export default function ColorAuctionPage() {
               <button
                 onClick={handleRandomPick}
                 disabled={randomPickAnimating || !unsoldColors.length || !ownersWithoutColor.length}
-                className="w-full px-4 py-3 rounded-lg bg-purple-600 text-white font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-purple-700 transition"
+                className="w-full px-4 py-3 rounded-lg bg-surface-2 border border-line text-fg font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-3 transition"
               >
                 {randomPickAnimating ? 'Picking...' : 'Start Random Pick'}
               </button>
@@ -395,7 +395,7 @@ export default function ColorAuctionPage() {
               {randomPickResult && !randomPickAnimating && (
                 <button
                   onClick={confirmRandomPick}
-                  className="w-full px-4 py-3 rounded-lg bg-cricket-gold text-black font-bold text-lg hover:bg-yellow-500 transition"
+                  className="w-full px-4 py-3 rounded-lg bg-gold text-ink font-bold hover:bg-gold-strong text-lg hover:bg-yellow-500 transition"
                 >
                   Confirm Assignment
                 </button>
@@ -405,22 +405,22 @@ export default function ColorAuctionPage() {
         </div>
 
         {/* Sold Colors Table */}
-        <div className="mt-8 bg-green-900/30 border border-green-800 rounded-lg p-6">
-          <h2 className="text-2xl font-bold text-white mb-4">Sold Colors</h2>
+        <div className="mt-8 bg-surface-2 border border-line rounded-lg p-6">
+          <h2 className="font-display text-3xl tracking-display text-fg mb-4">Sold Colors</h2>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-green-700">
-                  <th className="text-left text-green-200 py-2 px-4">Color</th>
-                  <th className="text-left text-green-200 py-2 px-4">Team Name</th>
-                  <th className="text-left text-green-200 py-2 px-4">Owner</th>
-                  <th className="text-left text-green-200 py-2 px-4">Bid Amount</th>
+                <tr className="border-b border-line">
+                  <th className="text-left text-muted py-2 px-4">Color</th>
+                  <th className="text-left text-muted py-2 px-4">Team Name</th>
+                  <th className="text-left text-muted py-2 px-4">Owner</th>
+                  <th className="text-left text-muted py-2 px-4">Bid Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {soldColors.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="text-center text-green-300 py-8">
+                    <td colSpan={4} className="text-center text-muted py-8">
                       No colors sold yet
                     </td>
                   </tr>
@@ -429,18 +429,18 @@ export default function ColorAuctionPage() {
                     const colorInfo = AVAILABLE_COLORS.find(c => c.name === colorName)
                     const teamName = data?.owner ? state?.ownerTeams?.[data.owner] : null
                     return (
-                      <tr key={colorName} className="border-b border-green-800">
+                      <tr key={colorName} className="border-b border-line">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-3">
                             <div
                               className="w-12 h-12 rounded border-2 border-white"
                               style={{ backgroundColor: colorInfo?.hex }}
                             />
-                            <span className="text-white font-semibold">{colorName}</span>
+                            <span className="text-fg font-semibold">{colorName}</span>
                           </div>
                         </td>
-                        <td className="text-white font-semibold py-3 px-4">{teamName || '—'}</td>
-                        <td className="text-white py-3 px-4">{data?.owner}</td>
+                        <td className="text-fg font-semibold py-3 px-4">{teamName || '—'}</td>
+                        <td className="text-fg py-3 px-4">{data?.owner}</td>
                         <td className="text-cricket-gold font-bold py-3 px-4">
                           {data?.bidAmount === 0 ? 'Random Pick' : `₹${data?.bidAmount}`}
                         </td>

@@ -1,23 +1,23 @@
 import './globals.css'
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
+import { Bebas_Neue, Source_Sans_3 } from 'next/font/google'
 
+const display = Bebas_Neue({ subsets: ['latin'], weight: '400', variable: '--font-display', display: 'swap' })
+const body = Source_Sans_3({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-body', display: 'swap' })
 
 export const metadata: Metadata = {
-  title: 'JCL Chandrapur | Cricket League Management Platform',
-  description: 'Complete cricket management platform featuring live player statistics, player registrations, and real-time auction systems for JCL Chandrapur 2025',
+  title: 'JCL 2026 | Jain Cricket League Chandrapur',
+  description: 'Player statistics, registrations and the live auction for JCL 2026 — Jain Cricket League, Chandrapur.',
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export const viewport: Viewport = {
+  themeColor: '#0B1220',
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="bg-gradient-to-br from-cricket-green via-cricket-lightgreen to-cyan-950 min-h-screen">
-        {children}
-        
-      </body>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
+      <body className="min-h-screen">{children}</body>
     </html>
   )
 }

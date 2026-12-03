@@ -1,157 +1,122 @@
-'use client'
-
 import Link from 'next/link'
-import { Trophy, Users, Gavel, BarChart3, TrendingUp, Zap, ArrowRight } from 'lucide-react'
+import { Users, Gavel, BarChart3, ArrowRight, Trophy, CalendarDays } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
+import Footer from '@/components/layout/Footer'
+
+const REGISTER_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSduJMBHaKOGQPCUtZKvnyHEVzBUFmYklrSDqXMOuCHHrrRYgA/viewform'
+
+const features = [
+  {
+    title: 'Player Stats',
+    description: 'Batting, bowling, fielding and MVP leaderboards from every JCL season.',
+    icon: BarChart3,
+    href: '/stats',
+    tags: ['2023 – 2025', 'Leaderboards', 'MVP'],
+  },
+  {
+    title: 'Players',
+    description: 'Everyone registered for JCL 2026, with photos, playing styles and past form.',
+    icon: Users,
+    href: '/registrations',
+    tags: ['Profiles', 'Playing styles', 'Past seasons'],
+  },
+  {
+    title: 'Auction',
+    description: 'The live JCL 2026 player auction — teams, budgets and every pick as it happens.',
+    icon: Gavel,
+    href: '/auction',
+    tags: ['Live picks', 'Team budgets', 'Squads'],
+  },
+]
+
+const quickStats = [
+  { label: 'Seasons played', value: '3', icon: CalendarDays },
+  { label: 'Auction teams', value: '8', icon: Gavel },
+  { label: 'Edition', value: '4th', icon: Trophy },
+]
 
 export default function Home() {
-  const features = [
-    {
-      title: 'Player Statistics',
-      description: 'View comprehensive batting, bowling, fielding, and MVP stats from multiple seasons',
-      icon: BarChart3,
-      href: '/stats',
-      color: 'from-blue-500 to-blue-700',
-      stats: ['2023–2025 Seasons', 'Top Performers', 'Live Rankings']
-    },
-    {
-      title: 'Player Registrations',
-      description: 'Browse registered players, view profiles, and manage team rosters',
-      icon: Users,
-      href: '/registrations',
-      color: 'from-green-500 to-green-700',
-      stats: ['Player Profiles', 'Contact Info', 'Playing Styles']
-    },
-    {
-      title: 'Auction System',
-      description: 'Manage player auctions, team budgets, and track draft picks in real-time',
-      icon: Gavel,
-      href: '/auction',
-      color: 'from-orange-500 to-orange-700',
-      stats: ['Live Bidding', 'Team Budgets', 'Player Pool']
-    },
-  ]
-
   return (
     <>
       <Navbar />
-      
-      <main className="min-h-screen">
-        {/* Hero Section */}
-        <section className="relative py-20 px-4 overflow-hidden">
-          {/* Animated background elements */}
-          <div className="absolute inset-0 overflow-hidden">
-            <div className="absolute w-96 h-96 bg-yellow-400/10 rounded-full blur-3xl -top-48 -left-48 animate-pulse"></div>
-            <div className="absolute w-96 h-96 bg-green-400/10 rounded-full blur-3xl -bottom-48 -right-48 animate-pulse" style={{ animationDelay: '2s' }}></div>
+      <main>
+        {/* Hero */}
+        <section className="relative overflow-hidden border-b border-line">
+          <div aria-hidden className="pointer-events-none absolute inset-0">
+            <div className="absolute -right-24 top-10 h-72 w-72 rotate-12 rounded-3xl border-[24px] border-gold/10" />
+            <div className="absolute -left-16 bottom-0 h-56 w-56 -rotate-6 rounded-3xl bg-brand/10" />
           </div>
-
-          <div className="max-w-7xl mx-auto relative z-10">
-            <div className="text-center mb-16">
-              <div className="inline-flex items-center gap-2 bg-yellow-400/20 backdrop-blur-sm px-4 py-2 rounded-full border border-yellow-400/30 mb-6">
-                <Zap className="w-4 h-4 text-yellow-300" />
-                <span className="text-yellow-100 text-sm font-medium">JCL Chandrapur 2025</span>
-              </div>
-              
-              <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
-                Welcome to
-                <span className="block bg-gradient-to-r from-yellow-400 via-yellow-300 to-yellow-400 bg-clip-text text-transparent">
-                  Jain Cricket League
-                </span>
-              </h1>
-              
-              <p className="text-xl md:text-2xl text-green-100 max-w-3xl mx-auto leading-relaxed">
-                Your complete cricket management platform featuring live stats, 
-                player registrations, and real-time auction systems
-              </p>
-            </div>
-
-            {/* Feature Cards Grid */}
-            <div className="grid md:grid-cols-2 gap-6 lg:gap-8 mt-12">
-              {features.map((feature, index) => {
-                const Icon = feature.icon
-                return (
-                  <Link
-                    key={feature.href}
-                    href={feature.href}
-                    className="group relative bg-white/10 backdrop-blur-md rounded-2xl p-6 lg:p-8 border border-white/20 hover:border-white/40 transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl"
-                    style={{ animationDelay: `${index * 100}ms` }}
-                  >
-                    {/* Gradient overlay */}
-                    <div className={`absolute inset-0 bg-gradient-to-br ${feature.color} opacity-0 group-hover:opacity-10 rounded-2xl transition-opacity duration-300`}></div>
-                    
-                    <div className="relative z-10">
-                      {/* Icon */}
-                      <div className={`inline-flex p-4 rounded-xl bg-gradient-to-br ${feature.color} shadow-lg mb-4 group-hover:scale-110 transition-transform duration-300`}>
-                        <Icon className="w-8 h-8 text-white" />
-                      </div>
-
-                      {/* Title */}
-                      <h3 className="text-2xl font-bold text-white mb-3 group-hover:text-yellow-300 transition-colors">
-                        {feature.title}
-                      </h3>
-
-                      {/* Description */}
-                      <p className="text-green-100 mb-4 leading-relaxed">
-                        {feature.description}
-                      </p>
-
-                      {/* Stats */}
-                      <div className="flex flex-wrap gap-2 mb-4">
-                        {feature.stats.map((stat) => (
-                          <span
-                            key={stat}
-                            className="text-xs px-3 py-1 rounded-full bg-white/10 text-green-100 border border-white/20"
-                          >
-                            {stat}
-                          </span>
-                        ))}
-                      </div>
-
-                      {/* CTA */}
-                      <div className="flex items-center text-yellow-300 font-semibold group-hover:gap-2 transition-all">
-                        <span>Explore</span>
-                        <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                      </div>
-                    </div>
-                  </Link>
-                )
-              })}
-            </div>
-
-            {/* Quick Stats Section */}
-            <div className="mt-16 grid grid-cols-2 md:grid-cols-3 gap-4">
-              {[
-                { label: 'Active Players', value: '50+', icon: Users },
-                { label: 'Total Matches', value: '15+', icon: Trophy },
-                { label: 'Auction Teams', value: '8', icon: Gavel },
-              ].map((stat, index) => {
-                const Icon = stat.icon
-                return (
-                  <div
-                    key={stat.label}
-                    className="bg-white/10 backdrop-blur-md rounded-xl p-6 border border-white/20 text-center"
-                    style={{ animationDelay: `${index * 50}ms` }}
-                  >
-                    <Icon className="w-8 h-8 text-yellow-300 mx-auto mb-2" />
-                    <div className="text-3xl font-bold text-white mb-1">{stat.value}</div>
-                    <div className="text-sm text-green-100">{stat.label}</div>
-                  </div>
-                )
-              })}
+          <div className="container-page relative py-20 md:py-28">
+            <span className="eyebrow">Jain Cricket League · Chandrapur</span>
+            <h1 className="mt-6 font-display text-7xl leading-[0.9] tracking-display text-fg sm:text-8xl md:text-[10rem]">
+              JCL <span className="text-gold">2026</span>
+            </h1>
+            <p className="mt-6 max-w-2xl text-lg text-muted md:text-xl">
+              Registrations are open. Track every player, relive past seasons, and follow the auction live.
+            </p>
+            <div className="mt-10 flex flex-wrap gap-3">
+              <a href={REGISTER_URL} target="_blank" rel="noreferrer" className="btn-primary px-6 py-3 text-base">
+                Register for JCL 2026
+                <ArrowRight className="h-5 w-5" aria-hidden />
+              </a>
+              <Link href="/registrations" className="btn-secondary px-6 py-3 text-base">
+                See registered players
+              </Link>
             </div>
           </div>
         </section>
 
-
-        {/* Footer */}
-        <footer className="border-t border-green-800/50 bg-green-950/50 backdrop-blur-sm mt-20">
-          <div className="max-w-7xl mx-auto px-4 py-8 text-center">
-            <p className="text-green-200">
-              © 2025 JCL Chandrapur Cricket League. All rights reserved.
-            </p>
+        {/* Quick stats strip */}
+        <section className="border-b border-line bg-surface/60">
+          <div className="container-page grid grid-cols-3 divide-x divide-line">
+            {quickStats.map((s) => {
+              const Icon = s.icon
+              return (
+                <div key={s.label} className="flex flex-col items-center gap-1 py-6 text-center sm:flex-row sm:justify-center sm:gap-4">
+                  <Icon className="h-6 w-6 text-brand" aria-hidden />
+                  <div>
+                    <div className="font-display text-4xl leading-none tracking-display text-fg">{s.value}</div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-muted">{s.label}</div>
+                  </div>
+                </div>
+              )
+            })}
           </div>
-        </footer>
+        </section>
+
+        {/* Features */}
+        <section className="container-page py-16">
+          <h2 className="section-title mb-8">Explore</h2>
+          <div className="grid gap-5 md:grid-cols-3">
+            {features.map((f) => {
+              const Icon = f.icon
+              return (
+                <Link
+                  key={f.href}
+                  href={f.href}
+                  className="group card flex flex-col transition-colors duration-200 hover:border-brand/60 hover:bg-surface-2"
+                >
+                  <span className="mb-5 grid h-12 w-12 place-items-center rounded-xl bg-brand/15 text-brand">
+                    <Icon className="h-6 w-6" aria-hidden />
+                  </span>
+                  <h3 className="font-display text-3xl tracking-display text-fg">{f.title}</h3>
+                  <p className="mt-2 flex-1 text-muted">{f.description}</p>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {f.tags.map((t) => (
+                      <span key={t} className="chip">{t}</span>
+                    ))}
+                  </div>
+                  <span className="mt-6 inline-flex items-center gap-1 font-semibold text-gold">
+                    Open
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
+                  </span>
+                </Link>
+              )
+            })}
+          </div>
+        </section>
       </main>
+      <Footer />
     </>
   )
 }

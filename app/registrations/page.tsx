@@ -3,6 +3,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import Papa from 'papaparse'
 import Navbar from '@/components/layout/Navbar'
+import Footer from '@/components/layout/Footer'
+import PageHeader from '@/components/layout/PageHeader'
 
 type Registration = {
   timestamp: string | null
@@ -430,72 +432,77 @@ export default function RegistrationsPage() {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen p-4 md:p-8">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-5xl font-bold text-white mb-2 drop-shadow-lg">JCL Player Registrations</h1>
-          <p className="text-orange-100">Live data from Google Sheets</p>
-          <div className="mt-4">
+      <main className="container-page py-10 md:py-14">
+      <div>
+        <PageHeader
+          eyebrow="JCL 2026 · Registrations"
+          title="Players"
+          subtitle="Everyone registered for JCL 2026. Tap a name to see their past-season stats."
+          actions={
             <a
               href="https://docs.google.com/forms/d/e/1FAIpQLSduJMBHaKOGQPCUtZKvnyHEVzBUFmYklrSDqXMOuCHHrrRYgA/viewform"
               target="_blank"
               rel="noreferrer"
-              className="inline-block px-5 py-2 rounded-md bg-cricket-gold text-black font-semibold shadow hover:opacity-90"
+              className="btn-primary px-6 py-3 text-base"
             >
-              Register Now
+              Register now
             </a>
-          </div>
-        </div>
+          }
+        />
 
-        <div className="mb-4 flex items-center gap-3 flex-wrap">
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <label className="w-full md:w-80">
+          <span className="sr-only">Search players</span>
           <input
+            type="search"
             value={search}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
             placeholder="Search by name, style, size"
-            className="w-full md:w-80 rounded-md border border-orange-800 bg-orange-900/40 text-white placeholder-orange-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cricket-gold"
+            className="input"
           />
+          </label>
           <button
             onClick={handleRefresh}
             disabled={loading}
-            className="px-3 py-2 rounded-md bg-cricket-gold text-black font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-secondary"
           >
-            {loading ? 'Refreshing...' : 'Refresh'}
+            {loading ? 'Refreshing…' : 'Refresh'}
           </button>
           <button
             onClick={downloadCSV}
             disabled={loading || data.length === 0}
-            className="px-3 py-2 rounded-md bg-green-600 text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-brand"
           >
             Download CSV
           </button>
           <button
             onClick={downloadPDF}
             disabled={loading || data.length === 0}
-            className="px-3 py-2 rounded-md bg-blue-600 text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-secondary"
           >
-            Print/PDF
+            Print / PDF
           </button>
-          <span className="text-orange-100 text-sm">{filtered.length} of {data.length}</span>
+          <span className="chip">{filtered.length} of {data.length} players</span>
           {cached !== null && (
-            <span className="text-orange-200 text-xs">{cached ? 'served from cache' : 'fresh'}</span>
+            <span className="text-muted text-xs">{cached ? 'served from cache' : 'fresh'}</span>
           )}
           {appended !== null && appended > 0 && (
-            <span className="text-orange-200 text-xs">+{appended} new</span>
+            <span className="text-muted text-xs">+{appended} new</span>
           )}
         </div>
 
         {loading && (
-          <div className="text-center text-orange-100">Loading...</div>
+          <div className="py-12 text-center text-muted" role="status">Loading players…</div>
         )}
         {error && (
-          <div className="text-center text-red-200">{error}</div>
+          <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-center text-red-200" role="alert">{error}</div>
         )}
 
         {!loading && !error && (
-          <div className="overflow-x-auto rounded-lg shadow-lg">
-            <table className="min-w-full text-sm">
+          <div className="panel overflow-x-auto">
+            <table className="table-base">
               <thead>
-                <tr className="bg-cricket-lightgreen text-white">
+                <tr>
                   <th className="px-3 py-2 text-left">#</th>
                   <th className="px-3 py-2 text-left">Name</th>
                   <th className="px-3 py-2 text-left">Age</th>
@@ -508,26 +515,26 @@ export default function RegistrationsPage() {
               </thead>
               <tbody>
                 {filtered.map((r, i) => (
-                  <tr key={i} className={i % 2 ? 'bg-orange-900/30' : 'bg-orange-900/10'}>
-                    <td className="px-3 py-2 text-orange-100">{r.serialNumber}</td>
-                    <td className="px-3 py-2 text-orange-100 font-medium">
+                  <tr key={i}>
+                    <td className="px-3 py-2 text-fg">{r.serialNumber}</td>
+                    <td className="px-3 py-2 text-fg font-medium">
                       <button
-                        className="hover:underline text-cricket-gold"
+                        className="text-left font-semibold text-gold hover:underline"
                         onClick={() => onClickPlayer(r.fullName)}
                         title="View stats"
                       >
                         {r.fullName}
                       </button>
                     </td>
-                    <td className="px-3 py-2 text-orange-100">{r.age ?? ''}</td>
-                    <td className="px-3 py-2 text-orange-100">
+                    <td className="px-3 py-2 text-fg">{r.age ?? ''}</td>
+                    <td className="px-3 py-2 text-fg">
                       {r.contact ? (
-                        <a className="text-cricket-gold hover:underline" href={`tel:${r.contact}`}>{r.contact}</a>
+                        <a className="text-brand-soft hover:underline" href={`tel:${r.contact}`}>{r.contact}</a>
                       ) : ''}
                     </td>
-                    <td className="px-3 py-2 text-orange-100">{r.playingStyle ?? ''}</td>
-                    <td className="px-3 py-2 text-orange-100">{r.tshirtSize ?? ''}</td>
-                    <td className="px-3 py-2 text-orange-100">
+                    <td className="px-3 py-2 text-fg">{r.playingStyle ?? ''}</td>
+                    <td className="px-3 py-2 text-fg">{r.tshirtSize ?? ''}</td>
+                    <td className="px-3 py-2 text-fg">
                       {r.photoUrl ? (
                         <button
                           type="button"
@@ -550,7 +557,7 @@ export default function RegistrationsPage() {
                           <img
                             src={driveThumbUrl(r.photoUrl) || ''}
                             alt={r.fullName + ' photo'}
-                            className="h-12 w-12 object-cover rounded-md border border-orange-800/50 bg-orange-900/40"
+                            className="h-12 w-12 object-cover rounded-md border border-line bg-surface-2"
                             loading="lazy"
                             onError={(e) => {
                               const img = e.currentTarget as HTMLImageElement
@@ -564,7 +571,7 @@ export default function RegistrationsPage() {
                                 img.style.display = 'none'
                                 const parent = img.parentElement
                                 if (parent) {
-                                  parent.innerHTML = '<div class="h-12 w-12 flex items-center justify-center bg-orange-900/40 rounded-md border border-orange-800/50 text-orange-400 text-xs">No Photo</div>'
+                                  parent.innerHTML = '<div class="h-12 w-12 flex items-center justify-center bg-surface-2 rounded-md border border-line text-gold text-xs">No Photo</div>'
                                 }
                               }
                             }}
@@ -572,10 +579,10 @@ export default function RegistrationsPage() {
                           <span className="sr-only">Open photo</span>
                         </button>
                       ) : (
-                        <span className="text-xs text-gray-500" title={`No photo URL for ${r.fullName}`}>—</span>
+                        <span className="text-xs text-muted" title={`No photo URL for ${r.fullName}`}>—</span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-orange-100">{r.timestamp ?? ''}</td>
+                    <td className="px-3 py-2 text-fg">{r.timestamp ?? ''}</td>
                   </tr>
                 ))}
               </tbody>
@@ -584,9 +591,9 @@ export default function RegistrationsPage() {
         )}
 
         {/* Player stats modal */}
-        <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={selectedName ? `Stats: ${selectedName}` : 'Stats'}>
+        <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={selectedName || 'Stats'}>
           {modalLoading && (
-            <div className="text-orange-100 p-4">Loading stats...</div>
+            <div className="text-fg p-4">Loading stats...</div>
           )}
           {modalError && (
             <div className="text-red-200 p-4">{modalError}</div>
@@ -598,7 +605,7 @@ export default function RegistrationsPage() {
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`${activeTab === tab ? 'bg-cricket-gold text-black' : 'bg-orange-900/40 text-orange-100'} px-3 py-1.5 rounded-md border border-orange-800`}
+                    className={`${activeTab === tab ? 'bg-gold text-ink border-gold' : 'bg-surface-2 text-muted hover:text-fg border-line'} min-h-[40px] rounded-lg border px-4 text-sm font-semibold uppercase tracking-wider`}
                   >
                     {tab.toUpperCase()}
                   </button>
@@ -616,6 +623,7 @@ export default function RegistrationsPage() {
         </Modal>
       </div>
     </main>
+    <Footer />
     </>
   )
 }
@@ -623,12 +631,12 @@ export default function RegistrationsPage() {
 function StatTable({ title, rows, full }: { title: string; rows: any[]; full?: boolean }) {
   return (
     <div className={`w-full p-2 ${full ? '' : 'md:w-1/2'}`}>
-      <div className="bg-orange-900/30 rounded-lg overflow-hidden shadow">
-        <div className="bg-cricket-lightgreen text-white px-3 py-2 font-semibold">{title}</div>
+      <div className="panel overflow-hidden">
+        <div className="border-b border-line bg-surface-2 px-3 py-2 font-display text-xl tracking-display text-gold">{title}</div>
         <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
+          <table className="table-base">
             <thead>
-              <tr className="text-orange-200">
+              <tr>
                 {/* Build dynamic headers from the first row */}
                 {(() => {
                   if (!rows || rows.length === 0) return (
@@ -648,15 +656,15 @@ function StatTable({ title, rows, full }: { title: string; rows: any[]; full?: b
             </thead>
             <tbody>
               {rows.length === 0 && (
-                <tr><td colSpan={6} className="px-3 py-4 text-orange-300">No records</td></tr>
+                <tr><td colSpan={6} className="px-3 py-4 text-muted">No records</td></tr>
               )}
               {rows.map((row, i) => {
                 const exclude = new Set(['player_id','team_id','team_name'])
                 const keys = Object.keys(row).filter(k => !exclude.has(k))
                 return (
-                  <tr key={i} className={i % 2 ? 'bg-orange-900/30' : 'bg-orange-900/10'}>
+                  <tr key={i}>
                     {keys.map((k) => (
-                      <td key={k} className={`px-3 py-2 text-orange-100 ${k.toLowerCase() === 'name' ? '' : 'text-right'}`}>{row[k]}</td>
+                      <td key={k} className={`px-3 py-2 text-fg ${k.toLowerCase() === 'name' ? '' : 'text-right'}`}>{row[k]}</td>
                     ))}
                   </tr>
                 )
@@ -673,11 +681,11 @@ function Modal({ open, onClose, title, children }: { open: boolean; onClose: () 
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative bg-green-950 border border-green-800 rounded-xl shadow-2xl max-w-5xl w-[95%] max-h-[90vh] overflow-y-auto p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-white text-xl font-bold">{title}</h2>
-          <button onClick={onClose} className="text-green-200 hover:text-white">Close</button>
+      <div className="absolute inset-0 bg-ink/80 backdrop-blur-sm" onClick={onClose} />
+      <div role="dialog" aria-modal="true" aria-label={title} className="relative max-h-[90vh] w-[95%] max-w-5xl overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-2xl">
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 className="font-display text-3xl tracking-display text-fg">{title}</h2>
+          <button onClick={onClose} className="btn-secondary">Close</button>
         </div>
         {children}
       </div>

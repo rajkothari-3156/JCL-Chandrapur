@@ -2,46 +2,114 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-ink text-fg font-sans antialiased;
+    background-image:
+      radial-gradient(60rem 30rem at 10% -10%, rgba(20, 184, 166, 0.12), transparent 60%),
+      radial-gradient(50rem 25rem at 100% 0%, rgba(251, 191, 36, 0.06), transparent 60%);
+    background-attachment: fixed;
+  }
+  h1, h2, h3 {
+    @apply font-display tracking-display;
+  }
+  a, button, [role='button'], select, summary {
+    @apply cursor-pointer;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-gold ring-offset-2 ring-offset-ink;
+  }
+}
+
 @layer components {
+  .container-page {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
   .card {
-    @apply bg-white rounded-lg shadow-lg p-6;
+    @apply bg-surface border border-line rounded-2xl p-6 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset,0_10px_30px_-12px_rgba(0,0,0,0.6)];
   }
-  
+  .panel {
+    @apply bg-surface border border-line rounded-xl;
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-gold;
+  }
+  .page-title {
+    @apply font-display text-5xl md:text-7xl leading-none tracking-display text-fg;
+  }
+  .section-title {
+    @apply font-display text-3xl md:text-4xl leading-none tracking-display text-fg;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 min-h-[40px] font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
   .btn-primary {
-    @apply bg-cricket-green hover:bg-cricket-lightgreen text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+    @apply btn bg-gold text-ink hover:bg-gold-strong;
   }
-  
+  .btn-brand {
+    @apply btn bg-brand-strong text-white hover:bg-brand;
+  }
   .btn-secondary {
-    @apply bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+    @apply btn bg-surface-2 text-fg border border-line hover:bg-surface-3;
+  }
+  .btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-fg placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40;
+  }
+  .chip {
+    @apply inline-flex items-center rounded-full border border-line bg-surface-2 px-3 py-1 text-xs font-medium text-muted;
+  }
+  .table-base {
+    @apply min-w-full text-sm;
+  }
+  .table-base thead tr {
+    @apply bg-surface-2 text-left text-xs uppercase tracking-wider text-muted;
+  }
+  .table-base th {
+    @apply px-3 py-3 font-semibold;
+  }
+  .table-base td {
+    @apply px-3 py-2.5 text-fg;
+  }
+  .table-base tbody tr {
+    @apply border-t border-line/70 transition-colors hover:bg-surface-2/60;
   }
 }
 
 @layer utilities {
   @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
-  
   @keyframes scale-in {
-    from {
-      transform: scale(0.5);
-      opacity: 0;
-    }
-    to {
-      transform: scale(1);
-      opacity: 1;
-    }
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
   }
-  
   .animate-fade-in {
     animation: fade-in 0.3s ease-out;
   }
-  
   .animate-scale-in {
     animation: scale-in 0.5s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
   }
 }
