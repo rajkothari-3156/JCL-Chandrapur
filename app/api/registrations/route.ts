@@ -157,11 +157,19 @@ function normalizeRowFromObject(r: Record<string, any>) {
     }
     return fallback
   }
+  // Fallback: first non-empty column whose header contains any of the given words
+  const getLike = (words: string[]) => {
+    const match = Object.keys(r).find((h) => {
+      const lh = h.trim().toLowerCase()
+      return words.some((w) => lh.includes(w)) && String((r as any)[h] ?? '').trim() !== ''
+    })
+    return match ? (r as any)[match] : null
+  }
 
   const timestamp = get(['timestamp'])
   const fullName = get(['your full name', 'full name', 'name'])
   const age = get(['your age', 'age'])
-  const contact = get(['your contact no.', 'contact', 'phone', 'mobile'])
+  const contact = get(['your contact no.', 'contact', 'phone', 'mobile']) || getLike(['contact', 'mobile', 'phone', 'whatsapp', 'cell'])
   const playingStyle = get(['your playing style', 'playing style', 'style'])
   const tshirtSize = get(['your t-shirt size', 't-shirt size', 'tshirt size', 'size'])
   const photoUrl = get(['your photo', 'photo', 'image', 'photo url','column 6','your photo'])
