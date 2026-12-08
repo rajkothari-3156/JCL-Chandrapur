@@ -271,8 +271,13 @@ function parseTimestamp(ts: any): number {
 }
 
 function dedupeLatest<T extends { fullName: any; timestamp: any; contact?: any }>(rows: T[]): T[] {
-  const key = (r: T) =>
-    String(r.fullName || '').toLowerCase().replace(/\s+/g, ' ').trim() + '|' + String(r.contact || '').replace(/\D/g, '').slice(-10)
+  // Same phone + same first and last name = same player, so "Rohan Banthia" and
+  // "Rohan Dinesh Banthia" merge, while siblings sharing a phone stay separate.
+  const key = (r: T) => {
+    const words = String(r.fullName || '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean)
+    const name = words.length > 1 ? `${words[0]} ${words[words.length - 1]}` : words.join(' ')
+    return name + '|' + String(r.contact || '').replace(/\D/g, '').slice(-10)
+  }
   const latest = new Map<string, { row: T; at: number; idx: number }>()
   rows.forEach((row, idx) => {
     const k = key(row)
