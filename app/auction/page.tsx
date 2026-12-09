@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Papa from 'papaparse'
 import Navbar from '@/components/layout/Navbar'
 import PageHeader from '@/components/layout/PageHeader'
+import SendSoldCards from '@/components/auction/SendSoldCards'
 
 type Registration = {
   fullName: string
@@ -862,6 +863,8 @@ export default function AuctionPage() {
               </div>
             </div>
             )}
+
+            {activeTab==='auction' && state?.sold && <SendSoldCards sold={state.sold} regs={regs} />}
 
             {activeTab==='budgets' && (
             <div className="card p-5">
