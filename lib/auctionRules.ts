@@ -8,6 +8,9 @@ export type AgeSlot = 'below35' | '35plus'
 export type Retention = { fullName: string; time: string; category?: AgeSlot }
 export type AuctionSettings = { squadSize: number; feeBelow35: number; fee35: number; minBid: number }
 
+/** Every price (bids, predictions, fair prices) moves in steps of this. */
+export const PRICE_STEP = 100
+
 export const DEFAULT_SETTINGS: AuctionSettings = { squadSize: 11, feeBelow35: 2500, fee35: 1000, minBid: 100 }
 
 export const settingsOf = (state: any): AuctionSettings => ({ ...DEFAULT_SETTINGS, ...(state?.settings || {}) })

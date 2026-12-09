@@ -15,11 +15,11 @@ type Feed = {
     opensAt: number
     closesAt: number
     count: number
-    profile: null | { fullName: string; age: number | null; role: string | null; fairPrice: number; isNew: boolean; career: { matches: number; runs: number; wickets: number }; lastAuction: { year: number; team: string; price: number; retained?: boolean } | null }
+    profile: null | { fullName: string; age: number | null; role: string | null; isNew: boolean; career: { matches: number; runs: number; wickets: number }; lastAuction: { year: number; team: string; price: number; retained?: boolean } | null }
   }
-  teams: Array<{ name: string; remaining: number }>
+  teams: Array<{ name: string; remaining: number; maxBid?: number }>
   mine: null | { team: string; price: number }
-  last: null | { player: string; team: string; price: number; count: number; mine: number | null; crowd: { teams: Array<{ team: string; pct: number }>; avgPrice: number | null; rightTeam: number } }
+  last: null | { player: string; team: string; price: number; fairPrice: number | null; count: number; mine: number | null; crowd: { teams: Array<{ team: string; pct: number }>; avgPrice: number | null; rightTeam: number } }
   leaderboard: { top: Array<{ rank: number; name: string; points: number }>; me: { rank: number; points: number } | null; players: number }
 }
 
@@ -57,7 +57,7 @@ export default function PlayPage() {
     if (r && r.id !== roundSeen) {
       setRoundSeen(r.id)
       setTeam(feed?.mine?.team || '')
-      setPrice(feed?.mine?.price || r.profile?.fairPrice || 500)
+      setPrice(feed?.mine?.price || 500)
       setMsg(null)
     }
   }, [feed, roundSeen])
@@ -79,7 +79,8 @@ export default function PlayPage() {
     load()
   }
 
-  const maxPrice = useMemo(() => Math.max(1000, ...(feed?.teams || []).map((t) => t.remaining)), [feed?.teams])
+  // slider tops out at the richest team's max bid, in steps of 100
+  const maxPrice = useMemo(() => Math.floor(Math.max(1000, ...(feed?.teams || []).map((t) => t.maxBid ?? t.remaining)) / 100) * 100, [feed?.teams])
 
   return (
     <main className="min-h-screen bg-ink px-4 pb-16 pt-6 text-fg">
@@ -117,7 +118,7 @@ export default function PlayPage() {
                 </div>
                 {feed.round.profile && (
                   <div className="grid grid-cols-3 gap-2 text-center text-sm">
-                    <Mini label="AI fair price" value={feed.round.profile.fairPrice} gold />
+                    <Mini label="AI fair price" value="🔒" />
                     <Mini label={feed.round.profile.lastAuction ? `${feed.round.profile.lastAuction.retained ? 'Retained' : 'Sold'} ${feed.round.profile.lastAuction.year}` : 'Last sold'} value={feed.round.profile.lastAuction?.price ?? 'New'} />
                     <Mini label="JCL runs / wkts" value={feed.round.profile.isNew ? '—' : `${feed.round.profile.career.runs} / ${feed.round.profile.career.wickets}`} />
                   </div>
@@ -135,7 +136,7 @@ export default function PlayPage() {
                             className={`rounded-lg border px-3 py-3 text-left text-sm font-semibold transition ${team === t.name ? 'border-gold bg-gold/15 text-gold' : 'border-line bg-surface-2 hover:border-muted'}`}
                           >
                             {t.name}
-                            <div className="text-[11px] font-normal text-muted">{t.remaining} left</div>
+                            <div className="text-[11px] font-normal text-muted">max bid {t.maxBid ?? t.remaining}</div>
                           </button>
                         ))}
                       </div>
@@ -145,7 +146,7 @@ export default function PlayPage() {
                         <span className="text-sm font-semibold text-muted">For how much?</span>
                         <span className="font-display text-4xl text-gold">{price}</span>
                       </div>
-                      <input type="range" min={100} max={maxPrice} step={50} value={price} onChange={(e) => setPrice(Number(e.target.value))} className="w-full accent-[#FBBF24]" />
+                      <input type="range" min={100} max={maxPrice} step={100} value={price} onChange={(e) => setPrice(Number(e.target.value))} className="w-full accent-[#FBBF24]" />
                       <div className="mt-2 flex gap-2">
                         {[-500, -100, 100, 500].map((d) => (
                           <button key={d} onClick={() => setPrice((p) => Math.min(maxPrice, Math.max(100, p + d)))} className="flex-1 rounded-md border border-line py-1.5 text-sm hover:bg-surface-2">
@@ -186,6 +187,12 @@ export default function PlayPage() {
                 <div className="text-lg">
                   <b>{feed.last.player}</b> → <b className="text-brand-soft">{feed.last.team}</b> for <b className="text-gold">{feed.last.price}</b>
                 </div>
+                {feed.last.fairPrice != null && (
+                  <div className="text-sm text-muted">
+                    AI fair price was <b className="text-fg">{feed.last.fairPrice}</b>
+                    {feed.last.price < feed.last.fairPrice ? ' — a bargain!' : feed.last.price > feed.last.fairPrice ? ' — paid a premium.' : ' — spot on.'}
+                  </div>
+                )}
                 {feed.last.mine !== null && (
                   <div className="font-display text-3xl text-gold">+{feed.last.mine} points for you</div>
                 )}

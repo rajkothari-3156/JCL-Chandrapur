@@ -62,7 +62,7 @@ export default function AuctionOBSPage() {
   const [showSoldAnimation, setShowSoldAnimation] = useState(false)
   const [lastSoldPlayer, setLastSoldPlayer] = useState<{ name: string; team: string; points: number } | null>(null)
   const lastShownAnimationKeyRef = useRef<string>('')
-  const profiles = useProfiles()
+  const profiles = useProfiles(lastSoldPlayer ? `${lastSoldPlayer.name}|${lastSoldPlayer.team}|${lastSoldPlayer.points}` : null)
   const profileByKey = useMemo(() => new Map(profiles.map((p) => [p.key, p])), [profiles])
 
   const norm = (s: string) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()
@@ -159,7 +159,7 @@ export default function AuctionOBSPage() {
               </div>
               {(() => {
                 const prof = profileByKey.get(normName(lastSoldPlayer.name))
-                return prof ? (
+                return prof && prof.fairPrice != null ? (
                   <div className="mt-6">
                     <StealMeter verdict={verdict(lastSoldPlayer.points, prof.fairPrice)} price={lastSoldPlayer.points} fair={prof.fairPrice} />
                   </div>

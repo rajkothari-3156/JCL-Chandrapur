@@ -22,4 +22,6 @@ export const SEASON_TEAMS: Array<{ name: string; owner?: { name: string; playing
   { name: 'KT Lions', below35: 'Nirav Bohra', plus35: 'PRANAY GANDHI' },
   { name: 'Parshv Panthers', below35: 'Shashank Jain', plus35: 'Varun Chakresh Jain' },
   { name: 'KB Challengers', below35: 'Aayush Puglia', plus35: 'RAJIV KHAJANCHI' },
+  { name: 'Falcon Giants', below35: 'Manav Banthia', plus35: 'Ankush Puglia' },
+  { name: 'Team 8', owner: { name: 'Shanti Dugad', playing: true }, below35: 'Yogesh Chordiya', plus35: 'Shanti Dugad' },
 ]
