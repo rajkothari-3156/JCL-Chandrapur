@@ -452,7 +452,25 @@ export default function AuctionPage() {
       <Navbar />
       <main className="container-page py-10 md:py-14">
       <div className="space-y-6">
-        <PageHeader eyebrow="JCL 2026 · Live" title="Player Auction" />
+        <PageHeader
+          eyebrow="JCL 2026 · Live"
+          title="Player Auction"
+          actions={
+            <>
+              {[
+                ['/auction/intro', '▶ Intro'],
+                ['/auction/obs', 'Player + fair price'],
+                ['/auction/radar', 'Team radar'],
+                ['/auction/crowd', 'Crowd game + QR'],
+                ['/cards', 'Player cards'],
+              ].map(([href, label]) => (
+                <a key={href} href={href} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-lg border border-gold/60 bg-gold/10 px-4 py-2 font-semibold text-gold hover:bg-gold/20">
+                  {label}
+                </a>
+              ))}
+            </>
+          }
+        />
 
         {toast && (
           <div className={`fixed top-4 right-4 z-50 rounded-md px-4 py-2 shadow-lg ${toast.type === 'success' ? 'bg-brand-strong text-white' : 'bg-red-600 text-white'}`}>

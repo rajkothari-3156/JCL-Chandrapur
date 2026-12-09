@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { kv } from '@/lib/kv'
+import { scoreRound, unscoreRound } from '@/lib/predictions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -137,9 +138,12 @@ export async function POST(req: Request) {
       state.sold[key] = { team, points, time }
       // ensure unsold list removes this player if present
       state.unsold = (state.unsold || []).filter(u => normName(u.fullName) !== key)
+      // score the crowd's predictions for this round before the pick is cleared
+      const pickForScoring = state.currentPick
       // clear current pick after sale
       state.currentPick = null
       await writeState(state)
+      await scoreRound(pickForScoring, fullName, team, points)
       return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, regsForValidation) })
     }
 
@@ -152,6 +156,7 @@ export async function POST(req: Request) {
       state.teams[team].players = (state.teams[team].players || []).filter(p => normName(p.fullName) !== key)
       delete state.sold[key]
       await writeState(state)
+      await unscoreRound(fullName)
       const registrations = await fetchRegistrations()
       return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
     }
