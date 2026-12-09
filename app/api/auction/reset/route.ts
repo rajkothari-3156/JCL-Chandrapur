@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { checkPassword, requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
 
 export const runtime = 'nodejs'
@@ -14,6 +15,8 @@ const STATE_KEY = 'auction:state:v1'
  * Optional body: { confirm: true } - for safety
  */
 export async function POST(req: Request) {
+  const denied = requireAdmin(req)
+  if (denied) return denied
   try {
     const body = await req.json().catch(() => ({}))
     
@@ -23,6 +26,9 @@ export async function POST(req: Request) {
         error: 'Confirmation required. Send { "confirm": true } to reset auction data.',
         warning: 'This will delete all teams, owners, retentions, and auction data.'
       }, { status: 400 })
+    }
+    if (!checkPassword(body.password)) {
+      return NextResponse.json({ error: 'Incorrect password' }, { status: 401 })
     }
 
     // Clear the auction state

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { adminLogin, adminStatus } from '@/lib/adminClient'
 import { Calendar, Clock, Shuffle } from 'lucide-react'
 
 type Match = {
@@ -49,8 +50,8 @@ export default function PracticeSchedulePage() {
   }
 
   useEffect(() => {
-    const saved = localStorage.getItem('auction_admin')
-    if (saved === '1') setAuth(true)
+    localStorage.removeItem('auction_admin') // old browser-only login flag
+    adminStatus().then(setAuth)
   }, [])
 
   const loadState = async () => {
@@ -74,13 +75,14 @@ export default function PracticeSchedulePage() {
     if (auth) loadState()
   }, [auth])
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (password === 'jcl2025') {
+    const r = await adminLogin('admin', password)
+    if (r.ok) {
+      setPassword('')
       setAuth(true)
-      localStorage.setItem('auction_admin', '1')
     } else {
-      notify('Incorrect password', 'error')
+      notify(r.error || 'Incorrect password', 'error')
     }
   }
 

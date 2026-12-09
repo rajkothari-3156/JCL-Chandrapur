@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
 import { scoreRound, unscoreRound } from '@/lib/predictions'
 
@@ -112,6 +113,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const denied = requireAdmin(req)
+  if (denied) return denied
   try {
     const body = await req.json()
     const action = body?.action
