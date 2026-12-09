@@ -5,6 +5,7 @@ import Papa from 'papaparse'
 import Navbar from '@/components/layout/Navbar'
 import PageHeader from '@/components/layout/PageHeader'
 import SendSoldCards from '@/components/auction/SendSoldCards'
+import { adminLogin, adminStatus } from '@/lib/adminClient'
 
 type Registration = {
   fullName: string
@@ -108,8 +109,8 @@ export default function AuctionPage() {
   const [stats2023, setStats2023] = useState<Record<string, any[]>>({})
 
   useEffect(() => {
-    const saved = localStorage.getItem('auction_admin')
-    if (saved === '1') setAuth(true)
+    localStorage.removeItem('auction_admin') // old browser-only login flag
+    adminStatus().then(setAuth)
   }, [])
 
   const loadAll = async () => {
@@ -309,12 +310,13 @@ export default function AuctionPage() {
     }
   }, [picked?.photoUrl])
 
-  const handleLogin = () => {
-    if (user === 'admin' && pass === '8881212') {
-      localStorage.setItem('auction_admin', '1')
+  const handleLogin = async () => {
+    const r = await adminLogin(user, pass)
+    if (r.ok) {
+      setPass('')
       setAuth(true)
     } else {
-      setActionMsg('Invalid credentials')
+      setActionMsg(r.error || 'Invalid credentials')
     }
   }
 
@@ -555,13 +557,9 @@ export default function AuctionPage() {
                   <button onClick={async () => {
                     const password = prompt('Enter admin password to reset all data:')
                     if (!password) return
-                    if (password !== '8881212') {
-                      notify('Incorrect password', 'error')
-                      return
-                    }
                     if (!confirm('Are you sure you want to reset ALL auction data? This will delete all teams, owners, retentions, and sales. This action cannot be undone!')) return
                     try {
-                      const res = await fetch('/api/auction/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: true }) })
+                      const res = await fetch('/api/auction/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: true, password }) })
                       const json = await res.json()
                       if (!res.ok) { notify(json?.error || 'Failed to reset', 'error'); return }
                       setState(json.state)

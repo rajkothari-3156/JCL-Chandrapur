@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
+import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = requireAdmin(req)
+  if (denied) return denied
   try {
     // Test write
     const testKey = 'debug:test'
