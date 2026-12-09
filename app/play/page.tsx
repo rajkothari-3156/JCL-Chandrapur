@@ -15,7 +15,7 @@ type Feed = {
     opensAt: number
     closesAt: number
     count: number
-    profile: null | { fullName: string; age: number | null; role: string | null; fairPrice: number; isNew: boolean; career: { matches: number; runs: number; wickets: number }; lastAuction: { year: number; team: string; price: number } | null }
+    profile: null | { fullName: string; age: number | null; role: string | null; fairPrice: number; isNew: boolean; career: { matches: number; runs: number; wickets: number }; lastAuction: { year: number; team: string; price: number; retained?: boolean } | null }
   }
   teams: Array<{ name: string; remaining: number }>
   mine: null | { team: string; price: number }
@@ -118,7 +118,7 @@ export default function PlayPage() {
                 {feed.round.profile && (
                   <div className="grid grid-cols-3 gap-2 text-center text-sm">
                     <Mini label="AI fair price" value={feed.round.profile.fairPrice} gold />
-                    <Mini label={feed.round.profile.lastAuction ? `Sold ${feed.round.profile.lastAuction.year}` : 'Last sold'} value={feed.round.profile.lastAuction?.price ?? 'New'} />
+                    <Mini label={feed.round.profile.lastAuction ? `${feed.round.profile.lastAuction.retained ? 'Retained' : 'Sold'} ${feed.round.profile.lastAuction.year}` : 'Last sold'} value={feed.round.profile.lastAuction?.price ?? 'New'} />
                     <Mini label="JCL runs / wkts" value={feed.round.profile.isNew ? '—' : `${feed.round.profile.career.runs} / ${feed.round.profile.career.wickets}`} />
                   </div>
                 )}
