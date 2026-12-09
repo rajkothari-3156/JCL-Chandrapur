@@ -107,7 +107,11 @@ export default function AuctionPage() {
         setAuth(false)
         return { error: 'Your admin session expired — please log in again', status: 401 }
       }
-      if (!res.ok) return { error: json?.error || 'Something went wrong', status: res.status }
+      if (!res.ok) {
+        // re-sync with the server so the screen never shows teams/players the server doesn't have
+        fetch('/api/auction/state', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((s) => s?.teams && setState(s)).catch(() => {})
+        return { error: json?.error || 'Something went wrong', status: res.status }
+      }
       if (json.state) setState(json.state)
       return json
     } catch {
