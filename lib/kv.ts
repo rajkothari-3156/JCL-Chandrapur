@@ -157,6 +157,8 @@ class FileKV extends ObjectHashKV implements KV {
   }
 }
 
+const isServerless = () => Boolean(process.env.VERCEL || process.env.NETLIFY || process.env.AWS_REGION || process.env.LAMBDA_TASK_ROOT)
+
 async function createKV(): Promise<KV> {
   // Try standard Redis URL first (redis://)
   const redisUrl = process.env.REDIS_URL
@@ -168,12 +170,25 @@ async function createKV(): Promise<KV> {
         enableReadyCheck: true,
         lazyConnect: false,
       })
-      // Test connection
-      await client.ping()
-      console.log('[KV] Using ioredis with standard Redis URL')
-      return new IORedisKV(client)
+      // Test connection (a cold start can be slow, so give it a few tries)
+      let lastErr: unknown
+      for (let i = 0; i < 3; i++) {
+        try {
+          await client.ping()
+          console.log('[KV] Using ioredis with standard Redis URL')
+          return new IORedisKV(client)
+        } catch (e) {
+          lastErr = e
+          await new Promise((r) => setTimeout(r, 300 * (i + 1)))
+        }
+      }
+      client.disconnect()
+      throw lastErr
     } catch (e) {
       console.log('[KV] Failed to connect to Redis via ioredis:', e)
+      // On a server, never fall back to a per-instance temp file when Redis is configured: each
+      // instance would keep its own copy of the auction and writes would silently go missing.
+      if (isServerless()) throw new Error('Storage is unavailable right now — please try again')
     }
   }
 
@@ -203,12 +218,14 @@ async function createKV(): Promise<KV> {
 
   // File-backed fallback for local/dev so data persists across hard refreshes and hot reloads
   try {
-    const isServerless = Boolean(process.env.VERCEL || process.env.NETLIFY || process.env.AWS_REGION || process.env.LAMBDA_TASK_ROOT)
+    if (isServerless() && (process.env.REDIS_URL || process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL)) {
+      throw new Error('Storage is unavailable right now — please try again')
+    }
     const baseDir = process.env.KV_FILE_PATH
       ? path.dirname(process.env.KV_FILE_PATH)
-      : (isServerless ? (process.env.TMPDIR || '/tmp') : path.join(process.cwd(), '.data'))
+      : (isServerless() ? (process.env.TMPDIR || '/tmp') : path.join(process.cwd(), '.data'))
     const defaultPath = process.env.KV_FILE_PATH || path.join(baseDir, 'kv.json')
-    console.log('[KV] Using FileKV fallback at:', defaultPath, 'isServerless:', isServerless)
+    console.log('[KV] Using FileKV fallback at:', defaultPath, 'isServerless:', isServerless())
     return new FileKV(defaultPath)
   } catch (e) {
     console.log('[KV] FileKV failed, using MemoryKV:', e)
@@ -218,13 +235,21 @@ async function createKV(): Promise<KV> {
 
 // Reuse a singleton across hot reloads
 const g = globalThis as any
-export const kvPromise: Promise<KV> = g.__kvPromise || (g.__kvPromise = createKV())
+// If connecting fails, forget the failed attempt so the next request tries again.
+const connect = (): Promise<KV> =>
+  g.__kvPromise ||
+  (g.__kvPromise = createKV().catch((e) => {
+    g.__kvPromise = null
+    throw e
+  }))
+export const kvPromise: Promise<KV> = connect()
+kvPromise.catch(() => {})
 
 // Helper to provide .get/.set directly for existing code expecting a KV instance
 // This proxies to the resolved kvPromise, so callers can just use await kv.get(..)
 export const kv: KV = new Proxy({} as KV, {
   get: (_t, prop: keyof KV) => async (...args: any[]) => {
-    const client = await kvPromise
+    const client = await connect()
     // @ts-ignore
     return client[prop](...args)
   },

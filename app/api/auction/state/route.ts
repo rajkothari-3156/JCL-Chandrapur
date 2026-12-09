@@ -22,7 +22,8 @@ type State = {
 }
 
 async function readState(): Promise<State> {
-  const base: any = (await kv.get(STATE_KEY).catch(() => null)) || {}
+  // Don't swallow read errors: treating a failed read as "empty" and then saving would wipe the auction.
+  const base: any = (await kv.get(STATE_KEY)) || {}
   return {
     teams: base.teams || {},
     sold: base.sold || {},
