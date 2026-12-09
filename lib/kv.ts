@@ -167,6 +167,7 @@ async function createKV(): Promise<KV> {
       const IORedis = (await import('ioredis')).default
       const client = new IORedis(redisUrl, {
         maxRetriesPerRequest: 3,
+        connectTimeout: 5000,
         enableReadyCheck: true,
         lazyConnect: false,
       })
@@ -188,7 +189,7 @@ async function createKV(): Promise<KV> {
       console.log('[KV] Failed to connect to Redis via ioredis:', e)
       // On a server, never fall back to a per-instance temp file when Redis is configured: each
       // instance would keep its own copy of the auction and writes would silently go missing.
-      if (isServerless()) throw new Error('Storage is unavailable right now — please try again')
+      if (isServerless()) throw new Error(`Storage is unavailable right now — please try again (${String((e as any)?.message || e).replace(/redis(s)?:\/\/[^\s]*/g, 'redis://…').slice(0, 160)})`)
     }
   }
 
