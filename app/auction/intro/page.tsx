@@ -239,9 +239,12 @@ export default function AuctionIntroPage() {
           )}
 
           {phase === 'season' && (
-            <div key="season" className="flex flex-col items-center">
-              <div className="ai-track font-display text-3xl uppercase text-white/80 md:text-5xl">Season</div>
-              <div className="ai-gold ai-shimmer font-display leading-none text-[30vw] md:text-[24vw]">2026</div>
+            <div key="season" className="inline-flex flex-col items-end">
+              <div className="flex items-baseline gap-[3vw]">
+                <span className="ai-track font-display uppercase leading-none text-white/85 text-[12vw] md:text-[9vw]">Season</span>
+                <span className="ai-gold ai-shimmer font-display leading-none text-[30vw] md:text-[24vw]">4</span>
+              </div>
+              <div className="ai-track -mt-[2vw] font-display leading-none tracking-[0.3em] text-white/80 text-[7vw] md:text-[5vw]">2026</div>
             </div>
           )}
 
