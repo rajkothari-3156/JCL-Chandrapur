@@ -23,7 +23,7 @@ async function roundInfo(req: Request) {
   let profile: any = null
   try {
     const p = (await getProfiles(req)).find((x) => x.key === normName(pick.fullName))
-    if (p) profile = { fullName: p.fullName, age: p.age, role: p.role, fairPrice: p.fairPrice, isNew: p.isNew, career: p.career, lastAuction: p.lastAuction }
+    if (p) profile = { fullName: p.fullName, age: p.age, role: p.role, isNew: p.isNew, career: p.career, lastAuction: p.lastAuction } // fair price revealed only after the sale
   } catch {}
   return { round: { id: roundIdFor(pick)!, player: pick.fullName, opensAt, closesAt, profile }, teams }
 }
@@ -33,6 +33,7 @@ export async function GET(req: Request) {
   const { round, teams } = await roundInfo(req)
   const preds = round ? await getPredictions(round.id) : {}
   const last = await lastResult()
+  const lastFair = last ? (await getProfiles(req).catch(() => [])).find((p) => p.key === normName(last.player))?.fairPrice ?? null : null
   const board = await leaderboard(10, fan?.phone)
   return NextResponse.json({
     now: Date.now(),
@@ -40,7 +41,7 @@ export async function GET(req: Request) {
     teams,
     mine: fan && round ? preds[fan.phone] || null : null,
     last: last
-      ? { player: last.player, team: last.team, price: last.price, crowd: last.crowd, count: last.count, mine: fan ? last.scores[fan.phone] ?? null : null }
+      ? { player: last.player, team: last.team, price: last.price, fairPrice: lastFair, crowd: last.crowd, count: last.count, mine: fan ? last.scores[fan.phone] ?? null : null }
       : null,
     leaderboard: board,
   })
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
   if (!round || round.id !== body?.roundId) return NextResponse.json({ error: 'This player is no longer up' }, { status: 409 })
   if (Date.now() > round.closesAt) return NextResponse.json({ error: 'Predictions are closed for this player' }, { status: 409 })
   const team = teams.find((t) => t.name === body?.team)
-  const price = Math.round(Number(body?.price))
+  const price = Math.round(Number(body?.price) / 100) * 100 // prices move in steps of 100
   if (!team) return NextResponse.json({ error: 'Pick a team' }, { status: 400 })
   if (!Number.isFinite(price) || price < 100 || price > 20000) return NextResponse.json({ error: 'Enter a price between 100 and 20000' }, { status: 400 })
   await savePrediction(round.id, fan.phone, { team: team.name, price, at: new Date().toISOString(), name: fan.name })

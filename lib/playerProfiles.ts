@@ -71,6 +71,9 @@ export type PlayerProfile = {
   isNew: boolean
 }
 
+/** What /api/players/profiles returns: the fair price stays null until the player is sold. */
+export type PublicProfile = Omit<PlayerProfile, 'fairPrice'> & { fairPrice: number | null }
+
 export type ProfileData = {
   stats: Record<number, { batting: any[]; bowling: any[]; fielding: any[]; mvp: any[] }>
   auctions: Record<number, any[]>
@@ -245,7 +248,7 @@ function quantile(sorted: number[], p: number) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo)
 }
 
-const roundTo50 = (n: number) => Math.max(MIN_PRICE, Math.round(n / 50) * 50)
+const roundTo100 = (n: number) => Math.max(MIN_PRICE, Math.round(n / 100) * 100)
 
 /**
  * Builds profiles for everyone registered. Fair price = where the player's impact ranks among this
@@ -316,7 +319,7 @@ export function buildProfiles(regs: Registration[], data: ProfileData, opts: { p
       },
       impact: b.impact,
       lastAuction: b.last ? { year: b.last.year, team: b.last.team, price: b.last.price, ...(b.last.retained ? { retained: true } : {}) } : null,
-      fairPrice: roundTo50(fair * purseScale),
+      fairPrice: roundTo100(fair * purseScale),
       confidence,
       isNew: s.length === 0,
     }
@@ -357,7 +360,7 @@ export type TeamStrength = {
 }
 
 /** members: profile + price paid (retained/owner players can pass price 0 with countsForValue=false). */
-export function teamStrengths(teams: Record<string, Array<{ profile: PlayerProfile; price: number | null }>>): TeamStrength[] {
+export function teamStrengths(teams: Record<string, Array<{ profile: PublicProfile; price: number | null }>>): TeamStrength[] {
   const topSum = (xs: number[], n: number) => xs.sort((a, b) => b - a).slice(0, n).reduce((a, b) => a + b, 0)
   const raw = Object.entries(teams).map(([team, members]) => {
     const imp = members.map((m) => m.profile.impact || { bat: 0.8, bowl: 0.5, field: 0.2, total: 1.5 })
@@ -370,7 +373,7 @@ export function teamStrengths(teams: Record<string, Array<{ profile: PlayerProfi
         bowl: topSum(imp.map((i) => i.bowl), 5),
         field: topSum(imp.map((i) => i.field), 7),
         matches: members.reduce((a, m) => a + m.profile.career.matches, 0),
-        value: priced.reduce((a, m) => a + (m.profile.fairPrice - (m.price || 0)), 0),
+        value: priced.reduce((a, m) => a + ((m.profile.fairPrice ?? m.price ?? 0) - (m.price || 0)), 0),
       },
     }
   })
@@ -390,10 +393,10 @@ export function teamStrengths(teams: Record<string, Array<{ profile: PlayerProfi
 }
 
 /** Players attached to each team right now: owners who play, retentions, and buys. */
-export function teamRosters(state: any, byKey: Map<string, PlayerProfile>) {
-  const out: Record<string, Array<{ profile: PlayerProfile; price: number | null }>> = {}
+export function teamRosters<P extends PublicProfile>(state: any, byKey: Map<string, P>) {
+  const out: Record<string, Array<{ profile: P; price: number | null }>> = {}
   for (const team of Object.keys(state?.teams || {})) {
-    const list: Array<{ profile: PlayerProfile; price: number | null }> = []
+    const list: Array<{ profile: P; price: number | null }> = []
     const seen = new Set<string>()
     const add = (name: string, price: number | null) => {
       const k = normName(name)

@@ -3,14 +3,17 @@
 // Broadcast graphics for the AI auction analyst: fair-price panel, steal-o-meter, team radar.
 
 import { useEffect, useState } from 'react'
-import type { PlayerProfile, Verdict } from '@/lib/playerProfiles'
+import type { PlayerProfile, PublicProfile, Verdict } from '@/lib/playerProfiles'
 import { AXES, TONE } from '@/lib/playerProfiles'
 export { TONE }
 
 
-/** Fetches /api/players/profiles once a minute and returns a lookup by normalized name. */
-export function useProfiles() {
-  const [profiles, setProfiles] = useState<PlayerProfile[]>([])
+/**
+ * Fetches /api/players/profiles once a minute (and whenever `refreshKey` changes, e.g. right after a
+ * sale, since the server only reveals a player's fair price once they're sold).
+ */
+export function useProfiles(refreshKey?: unknown) {
+  const [profiles, setProfiles] = useState<PublicProfile[]>([])
   useEffect(() => {
     let alive = true
     const load = () =>
@@ -24,7 +27,7 @@ export function useProfiles() {
       alive = false
       clearInterval(id)
     }
-  }, [])
+  }, [refreshKey])
   return profiles
 }
 
@@ -37,7 +40,7 @@ function Stat({ label, value, accent }: { label: string; value: React.ReactNode;
   )
 }
 
-export function FairPricePanel({ profile }: { profile: PlayerProfile | null | undefined }) {
+export function FairPricePanel({ profile }: { profile: PublicProfile | null | undefined }) {
   if (!profile) return null
   const c = profile.career
   const latest = profile.seasons[0]
@@ -51,8 +54,17 @@ export function FairPricePanel({ profile }: { profile: PlayerProfile | null | un
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className="text-[11px] font-bold uppercase tracking-[0.25em] text-brand-soft">AI Analyst · Fair price</div>
-          <div className="font-display text-6xl leading-none text-gold drop-shadow-[0_0_18px_rgba(251,191,36,0.45)]">{profile.fairPrice}</div>
-          <div className="text-xs text-muted">{conf}</div>
+          {profile.fairPrice == null ? (
+            <>
+              <div className="font-display text-5xl leading-none text-gold/80">🔒 SEALED</div>
+              <div className="text-xs text-muted">Revealed when the hammer falls</div>
+            </>
+          ) : (
+            <>
+              <div className="font-display text-6xl leading-none text-gold drop-shadow-[0_0_18px_rgba(251,191,36,0.45)]">{profile.fairPrice}</div>
+              <div className="text-xs text-muted">{conf}</div>
+            </>
+          )}
         </div>
         <div className="text-right text-sm">
           {profile.lastAuction ? (

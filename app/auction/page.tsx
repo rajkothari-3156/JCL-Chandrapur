@@ -717,6 +717,7 @@ export default function AuctionPage() {
                     const min = state?.settings?.minBid ?? 100
                     const msg = sm.slotsLeft <= 0 ? `✗ ${sellTeam} squad is full`
                       : pts === null ? `Max bid ${sm.maxBid} · ${sm.remaining} left`
+                      : pts % 100 ? '✗ Must be a multiple of 100'
                       : pts < min ? `✗ Below minimum bid (${min})`
                       : pts > sm.maxBid ? `✗ Over max bid ${sm.maxBid}`
                       : `✓ OK · ${sm.remaining - pts} left after`
@@ -894,6 +895,7 @@ export default function AuctionPage() {
                                       const val = e.target.value === '' ? 0 : parseInt(e.target.value, 10)
                                       setEditingPoints(prev => ({...prev, [key]: val}))
                                     }}
+                                    step={100}
                                     onWheel={(e)=>e.currentTarget.blur()}
                                     className="input w-24 px-2 py-1 text-sm"
                                   />
