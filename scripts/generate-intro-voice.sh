@@ -1,4 +1,6 @@
 #!/bin/bash
+# NOTE: public/audio/intro now holds the ElevenLabs take (scripts/voice-source/elevenlabs-take.mp3, cut at the pauses).
+# Running this script overwrites it with the macOS voice.
 # Renders the auction-intro announcer lines with macOS `say` into public/audio/intro/*.m4a.
 # The bass/reverb treatment is applied live in the browser (lib/auctionIntro.ts), so these
 # files should stay dry. To try a better voice, install one in System Settings →
@@ -19,7 +21,7 @@ line() { # id, text
 
 # Written for energy: exclamations, no trailing pauses. "Chandrapur" is spelled phonetically
 # so the voice says Chun-dra-poor (not "Chandra-purr").
-line 01-ladies   "Ladies and gentlemen!"
+line 01-ladies   "Gentlemen!"
 line 02-welcome  "Welcome, to the Jain Cricket League, Chun-dra-poor!"
 line 03-season   "Season, twenty twenty-six!"
 line 04-teams    "The teams are ready! The wallets are loaded!"

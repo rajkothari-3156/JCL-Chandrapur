@@ -224,7 +224,7 @@ export default function AuctionIntroPage() {
         <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
           {phase === 'ladies' && (
             <div key="ladies" className="ai-track font-display text-4xl uppercase text-white/90 md:text-6xl">
-              Ladies &amp; Gentlemen
+              Gentlemen
             </div>
           )}
 
