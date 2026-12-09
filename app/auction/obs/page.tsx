@@ -1,6 +1,8 @@
 'use client'
 
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useMemo, useState, useRef } from 'react'
+import { FairPricePanel, StealMeter, useProfiles } from '@/components/auction/AnalystGraphics'
+import { normName, verdict } from '@/lib/playerProfiles'
 
 type AuctionState = {
   teams: Record<string, { budget: number; players: Array<{ fullName: string; points: number; time: string }> }>
@@ -60,6 +62,8 @@ export default function AuctionOBSPage() {
   const [showSoldAnimation, setShowSoldAnimation] = useState(false)
   const [lastSoldPlayer, setLastSoldPlayer] = useState<{ name: string; team: string; points: number } | null>(null)
   const lastShownAnimationKeyRef = useRef<string>('')
+  const profiles = useProfiles()
+  const profileByKey = useMemo(() => new Map(profiles.map((p) => [p.key, p])), [profiles])
 
   const norm = (s: string) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()
 
@@ -94,7 +98,7 @@ export default function AuctionOBSPage() {
             setLastSoldPlayer(newSoldPlayer)
             lastShownAnimationKeyRef.current = animationKey
             setShowSoldAnimation(true)
-            setTimeout(() => setShowSoldAnimation(false), 4000) // Hide after 4 seconds
+            setTimeout(() => setShowSoldAnimation(false), 8000) // long enough for the steal-o-meter to land
           } else if (!previousPlayer || previousPlayer.name !== name || previousPlayer.team !== soldData.team) {
             // Update previous player without triggering animation
             setPreviousPlayer(newSoldPlayer)
@@ -145,7 +149,7 @@ export default function AuctionOBSPage() {
                 SOLD!
               </div>
               <div className="text-4xl font-bold text-white mb-3">
-                {lastSoldPlayer.name}
+                {profileByKey.get(normName(lastSoldPlayer.name))?.fullName || lastSoldPlayer.name}
               </div>
               <div className="text-3xl text-brand-soft font-semibold mb-2">
                 {lastSoldPlayer.team}
@@ -153,11 +157,20 @@ export default function AuctionOBSPage() {
               <div className="text-5xl font-bold text-gold">
                 {lastSoldPlayer.points} Points
               </div>
-              <div className="mt-6 flex justify-center gap-4">
-                <div className="text-6xl animate-bounce" style={{ animationDelay: '0.1s' }}>🏏</div>
-                <div className="text-6xl animate-bounce" style={{ animationDelay: '0.2s' }}>⭐</div>
-                <div className="text-6xl animate-bounce" style={{ animationDelay: '0.3s' }}>🎊</div>
-              </div>
+              {(() => {
+                const prof = profileByKey.get(normName(lastSoldPlayer.name))
+                return prof ? (
+                  <div className="mt-6">
+                    <StealMeter verdict={verdict(lastSoldPlayer.points, prof.fairPrice)} price={lastSoldPlayer.points} fair={prof.fairPrice} />
+                  </div>
+                ) : (
+                  <div className="mt-6 flex justify-center gap-4">
+                    <div className="text-6xl animate-bounce" style={{ animationDelay: '0.1s' }}>🏏</div>
+                    <div className="text-6xl animate-bounce" style={{ animationDelay: '0.2s' }}>⭐</div>
+                    <div className="text-6xl animate-bounce" style={{ animationDelay: '0.3s' }}>🎊</div>
+                  </div>
+                )
+              })()}
             </div>
           </div>
         )}
@@ -249,6 +262,7 @@ export default function AuctionOBSPage() {
                         </div>
                       )
                     })()}
+                    <FairPricePanel profile={profileByKey.get(normName(currentPlayer))} />
                   </>
                 ) : (
                   <div className="text-white text-2xl">
@@ -267,7 +281,7 @@ export default function AuctionOBSPage() {
                 {previousPlayer ? (
                   <>
                     <div className="text-white text-2xl font-bold mb-2">
-                      {previousPlayer.name}
+                      {profileByKey.get(normName(previousPlayer.name))?.fullName || previousPlayer.name}
                     </div>
                     <div className="flex justify-center gap-6 text-white text-base">
                       <div>

@@ -8,9 +8,54 @@ import path from 'path'
 type KV = {
   get: (key: string) => Promise<any>
   set: (key: string, value: any) => Promise<void>
+  // Hash ops are atomic per field, so many fans can write at once without overwriting each other.
+  hset: (key: string, field: string, value: any) => Promise<void>
+  hget: (key: string, field: string) => Promise<any>
+  hgetall: (key: string) => Promise<Record<string, any>>
+  hdel: (key: string, field: string) => Promise<void>
+  hincrby: (key: string, field: string, by: number) => Promise<number>
 }
 
-class MemoryKV implements KV {
+const parse = (v: any) => {
+  if (typeof v !== 'string') return v
+  try {
+    return JSON.parse(v)
+  } catch {
+    return v
+  }
+}
+const parseAll = (o: Record<string, any> | null | undefined) =>
+  Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, parse(v)]))
+
+// Shared in-process hash implementation for the memory and file fallbacks
+abstract class ObjectHashKV {
+  abstract get(key: string): Promise<any>
+  abstract set(key: string, value: any): Promise<void>
+  async hset(key: string, field: string, value: any) {
+    const h = (await this.get(key)) || {}
+    h[field] = value
+    await this.set(key, h)
+  }
+  async hget(key: string, field: string) {
+    return ((await this.get(key)) || {})[field] ?? null
+  }
+  async hgetall(key: string) {
+    return (await this.get(key)) || {}
+  }
+  async hdel(key: string, field: string) {
+    const h = (await this.get(key)) || {}
+    delete h[field]
+    await this.set(key, h)
+  }
+  async hincrby(key: string, field: string, by: number) {
+    const h = (await this.get(key)) || {}
+    h[field] = (Number(h[field]) || 0) + by
+    await this.set(key, h)
+    return h[field]
+  }
+}
+
+class MemoryKV extends ObjectHashKV implements KV {
   private store = new Map<string, any>()
   async get(key: string) {
     return this.store.get(key)
@@ -38,13 +83,54 @@ class IORedisKV implements KV {
     const serialized = typeof value === 'string' ? value : JSON.stringify(value)
     await this.client.set(key, serialized)
   }
+  async hset(key: string, field: string, value: any) {
+    await this.client.hset(key, field, JSON.stringify(value))
+  }
+  async hget(key: string, field: string) {
+    return parse(await this.client.hget(key, field))
+  }
+  async hgetall(key: string) {
+    return parseAll(await this.client.hgetall(key))
+  }
+  async hdel(key: string, field: string) {
+    await this.client.hdel(key, field)
+  }
+  async hincrby(key: string, field: string, by: number) {
+    return Number(await this.client.hincrby(key, field, by))
+  }
 }
 
-class FileKV implements KV {
+class UpstashKV implements KV {
+  constructor(private r: any) {}
+  get(key: string) {
+    return this.r.get(key)
+  }
+  async set(key: string, value: any) {
+    await this.r.set(key, value)
+  }
+  async hset(key: string, field: string, value: any) {
+    await this.r.hset(key, { [field]: JSON.stringify(value) })
+  }
+  async hget(key: string, field: string) {
+    return parse(await this.r.hget(key, field))
+  }
+  async hgetall(key: string) {
+    return parseAll(await this.r.hgetall(key))
+  }
+  async hdel(key: string, field: string) {
+    await this.r.hdel(key, field)
+  }
+  async hincrby(key: string, field: string, by: number) {
+    return Number(await this.r.hincrby(key, field, by))
+  }
+}
+
+class FileKV extends ObjectHashKV implements KV {
   private filePath: string
   private cache: Record<string, any> | null = null
   private loaded = false
   constructor(filePath: string) {
+    super()
     this.filePath = filePath
   }
   private async ensureLoaded() {
@@ -102,13 +188,13 @@ async function createKV(): Promise<KV> {
       
       if (typeof Redis.fromEnv === 'function' && u1 && t1) {
         console.log('[KV] Using Upstash Redis REST API (fromEnv)')
-        return Redis.fromEnv()
+        return new UpstashKV(Redis.fromEnv())
       }
       const url = u1 || u2
       const token = t1 || t2
       if (url && token) {
         console.log('[KV] Using Upstash Redis REST API (manual config)')
-        return new Redis({ url, token })
+        return new UpstashKV(new Redis({ url, token }))
       }
     }
   } catch (e) {

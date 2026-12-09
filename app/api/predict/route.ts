@@ -1,0 +1,59 @@
+import { NextResponse } from 'next/server'
+import { kv } from '@/lib/kv'
+import { currentFan } from '@/lib/fans'
+import { getPredictions, lastResult, leaderboard, roundIdFor, roundWindow, savePrediction } from '@/lib/predictions'
+import { getProfiles } from '@/lib/profilesServer'
+import { normName } from '@/lib/playerProfiles'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+async function roundInfo(req: Request) {
+  const state = (await kv.get('auction:state:v1')) || {}
+  const pick = state.currentPick as { fullName: string; time: string } | null
+  const teams = Object.entries<any>(state.teams || {}).map(([name, t]) => ({
+    name,
+    remaining: (t.budget || 0) - (t.players || []).reduce((a: number, p: any) => a + (p.points || 0), 0),
+  }))
+  if (!pick || state.sold?.[String(pick.fullName).toLowerCase().replace(/\s+/g, ' ').trim()]) return { round: null, teams }
+  const { opensAt, closesAt } = roundWindow(pick)
+  let profile: any = null
+  try {
+    const p = (await getProfiles(req)).find((x) => x.key === normName(pick.fullName))
+    if (p) profile = { fullName: p.fullName, age: p.age, role: p.role, fairPrice: p.fairPrice, isNew: p.isNew, career: p.career, lastAuction: p.lastAuction }
+  } catch {}
+  return { round: { id: roundIdFor(pick)!, player: pick.fullName, opensAt, closesAt, profile }, teams }
+}
+
+export async function GET(req: Request) {
+  const fan = await currentFan(req)
+  const { round, teams } = await roundInfo(req)
+  const preds = round ? await getPredictions(round.id) : {}
+  const last = await lastResult()
+  const board = await leaderboard(10, fan?.phone)
+  return NextResponse.json({
+    now: Date.now(),
+    round: round ? { ...round, count: Object.keys(preds).length } : null,
+    teams,
+    mine: fan && round ? preds[fan.phone] || null : null,
+    last: last
+      ? { player: last.player, team: last.team, price: last.price, crowd: last.crowd, count: last.count, mine: fan ? last.scores[fan.phone] ?? null : null }
+      : null,
+    leaderboard: board,
+  })
+}
+
+export async function POST(req: Request) {
+  const fan = await currentFan(req)
+  if (!fan) return NextResponse.json({ error: 'Log in to predict' }, { status: 401 })
+  const body = await req.json().catch(() => ({}))
+  const { round, teams } = await roundInfo(req)
+  if (!round || round.id !== body?.roundId) return NextResponse.json({ error: 'This player is no longer up' }, { status: 409 })
+  if (Date.now() > round.closesAt) return NextResponse.json({ error: 'Predictions are closed for this player' }, { status: 409 })
+  const team = teams.find((t) => t.name === body?.team)
+  const price = Math.round(Number(body?.price))
+  if (!team) return NextResponse.json({ error: 'Pick a team' }, { status: 400 })
+  if (!Number.isFinite(price) || price < 100 || price > 20000) return NextResponse.json({ error: 'Enter a price between 100 and 20000' }, { status: 400 })
+  await savePrediction(round.id, fan.phone, { team: team.name, price, at: new Date().toISOString(), name: fan.name })
+  return NextResponse.json({ ok: true })
+}
