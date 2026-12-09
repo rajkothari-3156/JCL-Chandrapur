@@ -57,7 +57,7 @@ export function FairPricePanel({ profile }: { profile: PlayerProfile | null | un
         <div className="text-right text-sm">
           {profile.lastAuction ? (
             <>
-              <div className="text-muted">Sold in {profile.lastAuction.year} for</div>
+              <div className="text-muted">{profile.lastAuction.retained ? 'Retained' : 'Sold'} in {profile.lastAuction.year} for</div>
               <div className="font-display text-3xl text-fg">{profile.lastAuction.price}</div>
               <div className="text-xs text-muted">{profile.lastAuction.team}</div>
             </>

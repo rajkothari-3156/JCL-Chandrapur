@@ -11,14 +11,19 @@ export const SEASONS = [
 ] as const
 
 // Previous auctions, newest first. Prices are in the same points currency as the live auction.
-// To add 2025: drop a CSV with columns Full Name, Team, Points, Age Category into public/data and list it here.
-export const PAST_AUCTIONS = [{ year: 2024, file: 'JCL 2k24 Final Players List For Owners - Auction sheet.csv', purse: 11000 }] as const
+// Each CSV needs Full Name, Team, Points, Age Category. Retained players have no Points and are skipped.
+// 2025 comes from the admin page's "Teams & Players" export (14 Dec 2025).
+export const PAST_AUCTIONS = [
+  { year: 2025, file: 'JCL 2025 Auction results.csv', purse: 11000 },
+  { year: 2024, file: 'JCL 2k24 Final Players List For Owners - Auction sheet.csv', purse: 11000 },
+] as const
 
 const DEFAULT_PURSE = 11000
 const MIN_PRICE = 100
 
 export type Registration = {
   fullName: string
+  contact?: string | number | null
   age?: string | number | null
   playingStyle?: string | null
   photoUrl?: string | null
@@ -60,7 +65,7 @@ export type PlayerProfile = {
   seasons: SeasonLine[]
   career: { matches: number; runs: number; wickets: number; catches: number; sixes: number; highest: number; bestStrikeRate: number }
   impact: { bat: number; bowl: number; field: number; total: number } | null
-  lastAuction: { year: number; team: string; price: number } | null
+  lastAuction: { year: number; team: string; price: number; retained?: boolean } | null
   fairPrice: number
   confidence: 'high' | 'medium' | 'low'
   isNew: boolean
@@ -170,11 +175,35 @@ function seasonLine(year: number, names: Set<string>, data: ProfileData): Season
   }
 }
 
-function lastAuction(reg: string, data: ProfileData) {
+const phone10 = (v: unknown) => String(v ?? '').replace(/\D/g, '').slice(-10)
+// Auction CSVs in public/ store a hash of the phone, not the number (FNV-1a of "jcl:" + last 10 digits).
+const phoneKey = (ten: string) => {
+  let h = 0x811c9dc5
+  for (const c of 'jcl:' + ten) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0
+  return h.toString(16).padStart(8, '0')
+}
+
+/**
+ * Most recent auction row for a player. Matches on (hashed) phone number when the sheet has one (names are
+ * spelled differently every year), requiring one shared name word so siblings on one phone stay apart.
+ * Retained players count at their retention price.
+ */
+function lastAuction(reg: Registration, data: ProfileData) {
+  const ph = phone10(reg.contact)
+  const key = ph.length === 10 ? phoneKey(ph) : ''
+  const words = new Set(normName(reg.fullName).split(' '))
   for (const a of PAST_AUCTIONS) {
-    const names = namesFor(reg, a.year, data)
-    const row = (data.auctions[a.year] || []).find((r) => names.has(normName(r['Full Name'])))
-    if (row && num(row.Points) > 0) return { year: a.year, team: String(row.Team || '').trim(), price: Math.round((num(row.Points) * DEFAULT_PURSE) / a.purse), purse: a.purse }
+    const names = namesFor(reg.fullName, a.year, data)
+    const rows = data.auctions[a.year] || []
+    const row =
+      (key &&
+        rows.find((r) => r['Phone Key'] === key && normName(r['Full Name']).split(' ').some((w) => w.length > 2 && words.has(w)))) ||
+      rows.find((r) => names.has(normName(r['Full Name'])))
+    if (!row) continue
+    const scale = (n: number) => Math.round((n * DEFAULT_PURSE) / a.purse)
+    if (num(row.Points) > 0) return { year: a.year, team: String(row.Team || '').trim(), price: scale(num(row.Points)), purse: a.purse }
+    if (num(row['Retention Points']) > 0)
+      return { year: a.year, team: String(row.Team || '').trim(), price: scale(num(row['Retention Points'])), purse: a.purse, retained: true }
   }
   return null
 }
@@ -228,7 +257,7 @@ export function buildProfiles(regs: Registration[], data: ProfileData, opts: { p
   const base = regs.map((r) => {
     const seasons = SEASONS.map((s) => seasonLine(s.year, namesFor(r.fullName, s.year, data), data)).filter(Boolean) as SeasonLine[]
     const age = ageOf(r)
-    return { r, seasons, age, over35: age !== null && age >= 35, impact: impactOf(seasons), last: lastAuction(r.fullName, data) }
+    return { r, seasons, age, over35: age !== null && age >= 35, impact: impactOf(seasons), last: lastAuction(r, data) }
   })
 
   // historical price curves per age group (from past auctions, in today's purse terms)
@@ -286,7 +315,7 @@ export function buildProfiles(regs: Registration[], data: ProfileData, opts: { p
         bestStrikeRate: Math.max(0, ...s.filter((x) => x.balls >= 20).map((x) => x.strikeRate)),
       },
       impact: b.impact,
-      lastAuction: b.last ? { year: b.last.year, team: b.last.team, price: b.last.price } : null,
+      lastAuction: b.last ? { year: b.last.year, team: b.last.team, price: b.last.price, ...(b.last.retained ? { retained: true } : {}) } : null,
       fairPrice: roundTo50(fair * purseScale),
       confidence,
       isNew: s.length === 0,
