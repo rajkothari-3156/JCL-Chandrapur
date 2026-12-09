@@ -6,6 +6,9 @@ import Navbar from '@/components/layout/Navbar'
 import PageHeader from '@/components/layout/PageHeader'
 import SendSoldCards from '@/components/auction/SendSoldCards'
 import { adminLogin, adminStatus } from '@/lib/adminClient'
+import TeamSetup from '@/components/auction/TeamSetup'
+import { AuctionSettings, Retention, SLOT_LABEL, TeamSummary, slotOf, ageIndex } from '@/lib/auctionRules'
+import { teamLogo } from '@/lib/teams'
 
 type Registration = {
   fullName: string
@@ -20,9 +23,11 @@ type Registration = {
 type AuctionState = {
   teams: Record<string, { budget: number; players: Array<{ fullName: string; points: number; time: string }> }>
   sold: Record<string, { team: string; points: number; time: string }>
-  summary: Record<string, { budget: number; spent: number; remaining: number; count: number }>
+  summary: Record<string, TeamSummary>
   owners?: Record<string, { name: string; playing: boolean }>
-  retentions?: Record<string, Array<{ fullName: string; time: string }>>
+  retentions?: Record<string, Retention[]>
+  settings?: AuctionSettings
+  currentPick?: { fullName: string; time: string } | null
   unsold?: Array<{ fullName: string; time: string; rounds?: number; unassigned?: boolean }>
 }
 
@@ -67,8 +72,6 @@ export default function AuctionPage() {
   const [error, setError] = useState<string | null>(null)
 
   const [state, setState] = useState<AuctionState | null>(null)
-  const [teamsInput, setTeamsInput] = useState('KT Lions, Parshv Panthers, Rajwada Royals, Chandralok Warriors, Dhansiddh Earthmovers, Jain United, Falcon Giants, Dominant Demons')
-  const [budgetInput, setBudgetInput] = useState<number>(11000)
 
   const [picked, setPicked] = useState<Registration | null>(null)
   const [pickedAnimating, setPickedAnimating] = useState(false)
@@ -77,14 +80,7 @@ export default function AuctionPage() {
   const [actionMsg, setActionMsg] = useState<string | null>(null)
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [useUnsoldPool, setUseUnsoldPool] = useState(false)
-  const [retainTeam, setRetainTeam] = useState('')
-  const [retainPlayer, setRetainPlayer] = useState('')
-  const [retainAgeCat, setRetainAgeCat] = useState<'below35'|'35plus'|''>('')
-  const [ownerTeam, setOwnerTeam] = useState('')
-  const [ownerName, setOwnerName] = useState('')
-  const [ownerAgeCat, setOwnerAgeCat] = useState<'below35'|'35plus'|''>('')
-  const [ownerPlaying, setOwnerPlaying] = useState(false)
-  const [activeTab, setActiveTab] = useState<'init'|'owners'|'auction'|'budgets'>('auction')
+  const [activeTab, setActiveTab] = useState<'setup'|'auction'|'budgets'>('auction')
   const [imgLoaded, setImgLoaded] = useState(false)
   const [photoOpen, setPhotoOpen] = useState(false)
   const [photoSrc, setPhotoSrc] = useState<string>('')
@@ -99,7 +95,30 @@ export default function AuctionPage() {
   const notify = (message: string, type: 'success' | 'error' = 'success') => {
     setToast({ type, message })
     window.clearTimeout((notify as any)._t)
-    ;(notify as any)._t = window.setTimeout(() => setToast(null), 2500)
+    ;(notify as any)._t = window.setTimeout(() => setToast(null), type === 'error' ? 5000 : 2500)
+  }
+
+  // Every write goes through here: updates state on success, sends you back to login if the session expired.
+  const api = async (action: string, body: Record<string, unknown> = {}): Promise<{ error?: string; status?: number; [k: string]: any }> => {
+    try {
+      const res = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }) })
+      const json = await res.json().catch(() => ({}))
+      if (res.status === 401) {
+        setAuth(false)
+        return { error: 'Your admin session expired — please log in again', status: 401 }
+      }
+      if (!res.ok) return { error: json?.error || 'Something went wrong', status: res.status }
+      if (json.state) setState(json.state)
+      return json
+    } catch {
+      return { error: 'Network error — check the internet connection', status: 0 }
+    }
+  }
+  const failed = (r: { error?: string }) => {
+    if (!r.error) return false
+    setActionMsg(r.error)
+    notify(r.error, 'error')
+    return true
   }
 
   // aux data for showing previous seasons stats
@@ -134,27 +153,22 @@ export default function AuctionPage() {
     }
   }
 
-  useEffect(() => { 
-    if (auth) {
-      loadAll().then(async () => {
-        // Initialize teams by default if not already initialized
-        const res = await fetch('/api/auction/state', { cache: 'no-store' })
-        const json = await res.json()
-        if (res.ok && json && Object.keys(json.teams || {}).length === 0) {
-          // No teams exist, initialize with defaults
-          const names = teamsInput.split(',').map(s => s.trim()).filter(Boolean)
-          const teams = names.map(name => ({ name, budget: budgetInput }))
-          await fetch('/api/auction/state', { 
-            method: 'POST', 
-            headers: { 'Content-Type': 'application/json' }, 
-            body: JSON.stringify({ action: 'setTeams', teams }) 
-          })
-          // Reload state after initialization
-          await loadAll()
-        }
-      })
-    }
-  }, [auth])
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('tab')
+    if (t === 'setup' || t === 'auction' || t === 'budgets') setActiveTab(t)
+  }, [])
+
+  useEffect(() => {
+    if (auth) loadAll()
+  }, [auth]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // After a page refresh mid-auction, bring back the player that's currently up (the overlay still shows them).
+  useEffect(() => {
+    const cp = state?.currentPick
+    if (!cp || picked || pickedAnimating || !regs.length) return
+    const reg = regs.find((r) => norm(r.fullName) === norm(cp.fullName))
+    if (reg && !state?.sold?.[norm(cp.fullName)]) setPicked(reg)
+  }, [state?.currentPick, regs]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Lazy-load mapping and CSVs when a player is picked the first time
   const ensureAuxData = async () => {
@@ -227,6 +241,8 @@ export default function AuctionPage() {
     }
   }, [picked, mapping, stats2025, stats2024, stats2023])
 
+  const ageOf = useMemo(() => ageIndex(regs), [regs])
+
   const unsold = useMemo(() => {
     const soldMap = state?.sold || {}
     const retSet = new Set(
@@ -291,11 +307,10 @@ export default function AuctionPage() {
         setPickedAnimating(false)
         // Send the final pick to the API so OBS page can display it
         if (finalPick) {
-          fetch('/api/auction/state', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'setCurrentPick', fullName: finalPick.fullName })
-          }).catch(err => console.error('Failed to set current pick:', err))
+          const name = finalPick.fullName
+          api('setCurrentPick', { fullName: name }).then((r) => {
+            if (failed(r)) setPicked(null)
+          })
         }
       }
     }, tick)
@@ -320,27 +335,23 @@ export default function AuctionPage() {
     }
   }
 
-  const ensureTeams = async () => {
-    const names = teamsInput.split(',').map(s => s.trim()).filter(Boolean)
-    const teams = names.map(name => ({ name, budget: budgetInput }))
-    const res = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'setTeams', teams }) })
-    const json = await res.json()
-    if (!res.ok) { setActionMsg(json?.error || 'Failed to set teams'); notify(json?.error || 'Failed to set teams', 'error'); return }
-    setState(json.state)
-    setActionMsg('Teams initialized')
-    notify('Teams initialized', 'success')
+  const saveSetup = async (teams: unknown[], settings: AuctionSettings) => {
+    const r = await api('setupTeams', { teams, settings })
+    if (failed(r)) return false
+    notify('Teams saved', 'success')
+    return true
   }
 
   const sellPicked = async () => {
     if (!picked) return
     if (!sellTeam || sellPoints === '' || Number(sellPoints) < 0) { const m = 'Pick team and points'; setActionMsg(m); notify(m, 'error'); return }
-    const res = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'sell', fullName: picked.fullName, team: sellTeam, points: Number(sellPoints) }) })
-    const json = await res.json()
-    if (!res.ok) { const m = json?.error || 'Failed to sell'; setActionMsg(m); notify(m, 'error'); return }
-    setState(json.state)
-    setActionMsg('Sold saved')
+    const payload = { fullName: picked.fullName, team: sellTeam, points: Number(sellPoints) }
+    let r = await api('sell', payload)
+    // budget/squad rule broken: let the auctioneer override deliberately
+    if (r.status === 422 && confirm(`${r.error}\n\nSave this sale anyway?`)) r = await api('sell', { ...payload, force: true })
+    if (failed(r)) return
+    setActionMsg(`${picked.fullName} sold to ${sellTeam} for ${payload.points}`)
     notify('Sold saved', 'success')
-    // Clear picked state to allow random pick for next player
     setPicked(null)
     setSellTeam('')
     setSellPoints('')
@@ -348,107 +359,55 @@ export default function AuctionPage() {
 
   const markUnsold = async () => {
     if (!picked) return
-    const res = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'unsold', fullName: picked.fullName }) })
-    const json = await res.json()
-    if (!res.ok) { const m = json?.error || 'Failed to mark unsold'; setActionMsg(m); notify(m, 'error'); return }
-    setState(json.state)
-    setActionMsg('Marked unsold')
+    const r = await api('unsold', { fullName: picked.fullName })
+    if (failed(r)) return
+    setActionMsg(`${picked.fullName} marked unsold`)
     notify('Marked unsold', 'success')
     setPicked(null)
   }
 
+
   const clearUnsold = async () => {
-    const res = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'clearUnsold' }) })
-    const json = await res.json()
-    if (!res.ok) { const m = json?.error || 'Failed to clear unsold'; setActionMsg(m); notify(m, 'error'); return }
-    setState(json.state)
-    setActionMsg('Cleared unsold queue')
+    if (!confirm('Clear the whole unsold queue? Those players go back into the first-round pool.')) return
+    const r = await api('clearUnsold')
+    if (failed(r)) return
     notify('Cleared unsold queue', 'success')
   }
 
+
   const restoreUnassigned = async () => {
-    const res = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'restoreUnassigned' }) })
-    const json = await res.json()
-    if (!res.ok) { const m = json?.error || 'Failed to restore unassigned'; setActionMsg(m); notify(m, 'error'); return }
-    setState(json.state)
-    setActionMsg('Unassigned players restored to unsold queue')
+    const r = await api('restoreUnassigned')
+    if (failed(r)) return
     notify('Unassigned players restored to unsold queue', 'success')
   }
+
 
   // ...
 
   const updatePoints = async (team: string, fullName: string, points: number) => {
-    const res = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'updatePoints', team, fullName, points }) })
-    const json = await res.json()
-    if (!res.ok) { const m = json?.error || 'Failed to update points'; setActionMsg(m); notify(m, 'error'); return }
-    setState(json.state)
+    const r = await api('updatePoints', { team, fullName, points })
+    if (failed(r)) return
     notify('Points updated', 'success')
   }
 
+
   const removePlayer = async (fullName: string) => {
-    const res = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'unsell', fullName }) })
-    const json = await res.json()
-    if (!res.ok) { const m = json?.error || 'Failed to delete player'; setActionMsg(m); notify(m, 'error'); return }
-    setState(json.state)
+    if (!confirm(`Remove ${fullName} from their team? They go back into the auction pool.`)) return
+    const r = await api('unsell', { fullName })
+    if (failed(r)) return
     notify('Player removed', 'success')
   }
 
+
   const markUnassigned = async () => {
     if (!picked) return
-    const res = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'markUnassigned', fullName: picked.fullName }) })
-    const json = await res.json()
-    if (!res.ok) { const m = json?.error || 'Failed to mark unassigned'; setActionMsg(m); notify(m, 'error'); return }
-    setState(json.state)
-    setActionMsg('Marked unassigned')
+    const r = await api('markUnassigned', { fullName: picked.fullName })
+    if (failed(r)) return
+    setActionMsg(`${picked.fullName} marked unassigned`)
     notify('Marked unassigned', 'success')
     setPicked(null)
   }
 
-  const saveOwner = async () => {
-    if (!ownerTeam) { const m = 'Select team for owner'; setActionMsg(m); notify(m, 'error'); return }
-    const res = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'setOwner', team: ownerTeam, ownerName, playing: ownerPlaying }) })
-    const json = await res.json()
-    if (!res.ok) { const m = json?.error || 'Failed to save owner'; setActionMsg(m); notify(m, 'error'); return }
-    setState(json.state)
-    setActionMsg('Owner saved')
-    notify('Owner saved', 'success')
-    if (ownerName && ownerTeam && ownerPlaying) {
-      try {
-        const r2 = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'retain', team: ownerTeam, fullName: ownerName }) })
-        const j2 = await r2.json()
-        if (r2.ok) {
-          setState(j2.state)
-          notify('Owner retained by default', 'success')
-        } else {
-          notify(j2?.error || 'Failed to retain owner', 'error')
-        }
-      } catch (e) {
-        notify('Failed to retain owner', 'error')
-      }
-    }
-  }
-
-  const retain = async () => {
-    if (!retainTeam || !retainPlayer) { const m = 'Select team and player to retain'; setActionMsg(m); notify(m, 'error'); return }
-    const regIndex = new Map(regs.map(r => [norm(r.fullName), r]))
-    const reg = regIndex.get(norm(retainPlayer))
-    const n = typeof reg?.age === 'number' ? reg.age : parseInt(String(reg?.age ?? ''), 10)
-    let cat: 'below35'|'35plus'|'' = Number.isFinite(n) ? ((n as number) >= 35 ? '35plus' : 'below35') : retainAgeCat
-    if (!cat) { notify('Select age category for retention', 'error'); return }
-    const existing = (state?.retentions?.[retainTeam] || [])
-    const takenCats = new Set(existing.map(x => {
-      const rr = regIndex.get(norm(x.fullName))
-      const xn = typeof rr?.age === 'number' ? rr.age : parseInt(String(rr?.age ?? ''), 10)
-      return Number.isFinite(xn) ? ((xn as number) >= 35 ? '35plus' : 'below35') : undefined
-    }).filter(Boolean) as Array<'below35'|'35plus'>)
-    if (takenCats.has(cat)) { notify('Selected age slot already filled', 'error'); return }
-    const res = await fetch('/api/auction/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'retain', team: retainTeam, fullName: retainPlayer }) })
-    const json = await res.json()
-    if (!res.ok) { const m = json?.error || 'Failed to retain'; setActionMsg(m); notify(m, 'error'); return }
-    setState(json.state)
-    setActionMsg('Retention saved')
-    notify('Retention saved', 'success')
-  }
 
   return (
     <>
@@ -526,8 +485,7 @@ export default function AuctionPage() {
             {!loading && !error && (
               <>
             <div className="flex flex-wrap items-center gap-2 mb-3 rounded-xl border border-line bg-surface/60 p-2">
-              <button type="button" onClick={() => setActiveTab('init')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='init' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Initialize Teams</button>
-              <button type="button" onClick={() => setActiveTab('owners')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='owners' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Owners & Retentions</button>
+              <button type="button" onClick={() => setActiveTab('setup')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='setup' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Teams & Base Players</button>
               <button type="button" onClick={() => setActiveTab('auction')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='auction' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Player Auction</button>
               <button type="button" onClick={() => setActiveTab('budgets')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='budgets' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Team Budgets</button>
               <div className="ml-auto flex gap-2">
@@ -536,21 +494,11 @@ export default function AuctionPage() {
                 <button type="button" onClick={() => window.location.href = '/auction/practice-schedule'} className="btn-secondary text-sm">Practice Schedule</button>
               </div>
             </div>
-            {activeTab==='init' && (
+            {activeTab==='setup' && (
+            <div className="space-y-4">
+            <TeamSetup key={Object.keys(state?.teams || {}).join('|') || 'new'} state={state} regs={regs} save={saveSetup} />
             <div className="card p-5">
-              <div className="font-display text-2xl tracking-display text-fg mb-3">Initialize Teams</div>
-              <div className="grid md:grid-cols-[1fr_auto_auto] gap-3 items-end">
-                <div>
-                  <label className="block text-muted text-sm mb-1">Team Names (comma separated)</label>
-                  <input value={teamsInput} onChange={(e)=>setTeamsInput(e.target.value)} className="w-full input" />
-                </div>
-                <div>
-                  <label className="block text-muted text-sm mb-1">Budget per Team</label>
-                  <input type="number" value={budgetInput} onChange={(e)=>setBudgetInput(parseInt(e.target.value||'0',10))} onWheel={(e)=>e.currentTarget.blur()} className="input w-40" />
-                </div>
-                <button onClick={ensureTeams} className="btn-primary">Save</button>
-              </div>
-              <div className="mt-4 pt-4 border-t border-line">
+              <div>
                 <div className="font-display text-2xl tracking-display text-fg mb-3">Danger Zone</div>
                 <div className="flex items-center gap-3">
                   <div className="text-muted text-sm flex-1">Reset all auction data (teams, owners, retentions, sales). This cannot be undone.</div>
@@ -562,7 +510,7 @@ export default function AuctionPage() {
                       const res = await fetch('/api/auction/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: true, password }) })
                       const json = await res.json()
                       if (!res.ok) { notify(json?.error || 'Failed to reset', 'error'); return }
-                      setState(json.state)
+                      setPicked(null)
                       notify('Auction data reset successfully', 'success')
                       await loadAll()
                     } catch (e: any) {
@@ -572,67 +520,6 @@ export default function AuctionPage() {
                 </div>
               </div>
             </div>
-            )}
-
-            {/* Owners & Retentions */}
-            {activeTab==='owners' && (
-            <div className="card p-5">
-              <div className="font-display text-2xl tracking-display text-fg mb-3">Owners & Retentions</div>
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="rounded-lg border border-line p-3 bg-surface-2">
-                  <div className="text-fg font-medium mb-2">Set Owner</div>
-                  <div className="grid gap-2">
-                    <div>
-                      <label className="block text-muted text-sm mb-1">Team</label>
-                      <select value={ownerTeam} onChange={(e)=>setOwnerTeam(e.target.value)} className="w-full input">
-                        <option value="">Select team</option>
-                        {Object.keys(state?.teams || {}).map(t => (<option key={t} value={t}>{t}</option>))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-muted text-sm mb-1">Owner Name</label>
-                      <input list="ownerPlayers" value={ownerName} onChange={(e)=>setOwnerName(e.target.value)} className="w-full input" placeholder="Type to search or enter custom" />
-                      <datalist id="ownerPlayers">
-                        {regs.map(r => (<option key={r.fullName} value={r.fullName} />))}
-                      </datalist>
-                    </div>
-                    <label className="inline-flex items-center gap-2 text-fg">
-                      <input type="checkbox" checked={ownerPlaying} onChange={(e)=>setOwnerPlaying(e.target.checked)} /> Owner is playing (auto-retain fills one age slot; max 2 slots per team)
-                    </label>
-                    <button onClick={saveOwner} className="btn-primary">Save Owner</button>
-                  </div>
-                </div>
-                <div className="rounded-lg border border-line p-3 bg-surface-2">
-                  <div className="text-fg font-medium mb-2">Retain Player</div>
-                  <div className="grid md:grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-muted text-sm mb-1">Team</label>
-                      <select value={retainTeam} onChange={(e)=>setRetainTeam(e.target.value)} className="w-full input">
-                        <option value="">Select team</option>
-                        {Object.keys(state?.teams || {}).map(t => (<option key={t} value={t}>{t}</option>))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-muted text-sm mb-1">Player</label>
-                      <input list="retainPlayers" value={retainPlayer} onChange={(e)=>setRetainPlayer(e.target.value)} className="w-full input" placeholder="Type to search" />
-                      <datalist id="retainPlayers">
-                        {regs.map(r => (<option key={r.fullName} value={r.fullName} />))}
-                      </datalist>
-                    </div>
-                    <button onClick={retain} className="btn-primary md:col-span-2">Save Retention</button>
-                  </div>
-                  <div className="mt-3 grid md:grid-cols-2 gap-3">
-                    {Object.entries(state?.retentions || {}).map(([team, arr]) => (
-                      <div key={team} className="rounded-lg border border-line p-2">
-                        <div className="text-white font-medium">{team} — Retained ({arr.length}/2)</div>
-                        <ul className="text-muted text-sm list-disc pl-5">
-                          {arr.map((r, i) => (<li key={i}>{r.fullName}</li>))}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
             </div>
             )}
 
@@ -808,48 +695,36 @@ export default function AuctionPage() {
               <div className="mt-4 grid md:grid-cols-[1fr_auto_auto_auto_auto] gap-3 items-end">
                 <div>
                   <label className="block text-muted text-sm mb-1">Team</label>
-                  <select value={sellTeam} onChange={(e)=>setSellTeam(e.target.value)} className="w-full input">
+                  <select value={sellTeam} onChange={(e)=>setSellTeam(e.target.value)} disabled={!picked || pickedAnimating} className="w-full input">
                     <option value="">Select team</option>
-                    {Object.keys(state?.teams || {}).map(t => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
+                    {Object.keys(state?.teams || {}).map(t => {
+                      const sm = state?.summary?.[t]
+                      return (
+                        <option key={t} value={t}>
+                          {t}{sm ? (sm.slotsLeft > 0 ? ` — max bid ${sm.maxBid} · ${sm.slotsLeft} slots left` : ' — squad full') : ''}
+                        </option>
+                      )
+                    })}
                   </select>
                 </div>
                 <div>
                   <label className="block text-muted text-sm mb-1">Points</label>
-                  <input type="number" value={sellPoints} onChange={(e)=>setSellPoints(e.target.value === '' ? '' : parseInt(e.target.value,10))} onWheel={(e)=>e.currentTarget.blur()} className="input w-40" />
-                  {sellTeam && sellPoints !== '' && (() => {
-                    const summary = (state?.summary as any)?.[sellTeam]
-                    if (!summary) return null
-                    const points = Number(sellPoints)
-                    const reserveRemaining = summary.reserveRemaining || 0
-                    const floatingRemaining = summary.floatingRemaining || 0
-                    
-                    // Match backend logic: use reserve if available, otherwise use floating
-                    let reserveNeeded = 0
-                    let floatingNeeded = 0
-                    
-                    if (reserveRemaining >= 100) {
-                      reserveNeeded = 100
-                      floatingNeeded = Math.max(0, points - 100)
-                    } else if (reserveRemaining > 0) {
-                      reserveNeeded = reserveRemaining
-                      floatingNeeded = points - reserveRemaining
-                    } else {
-                      reserveNeeded = 0
-                      floatingNeeded = points
-                    }
-                    
-                    const canAfford = reserveNeeded <= reserveRemaining && floatingNeeded <= floatingRemaining
-                    return (
-                      <div className={`text-xs mt-1 ${canAfford ? 'text-muted' : 'text-red-300'}`}>
-                        {canAfford ? '✓ Affordable' : '✗ Insufficient wallet'}
-                      </div>
-                    )
+                  <input type="number" min={0} step={100} value={sellPoints} disabled={!picked || pickedAnimating} onChange={(e)=>{ const v = parseInt(e.target.value,10); setSellPoints(e.target.value === '' || !Number.isFinite(v) ? '' : Math.max(0, v)) }} onKeyDown={(e)=>{ if (e.key === 'Enter') sellPicked() }} onWheel={(e)=>e.currentTarget.blur()} className="input w-40" />
+                  {sellTeam && (() => {
+                    const sm = state?.summary?.[sellTeam]
+                    if (!sm) return null
+                    const pts = sellPoints === '' ? null : Number(sellPoints)
+                    const min = state?.settings?.minBid ?? 100
+                    const msg = sm.slotsLeft <= 0 ? `✗ ${sellTeam} squad is full`
+                      : pts === null ? `Max bid ${sm.maxBid} · ${sm.remaining} left`
+                      : pts < min ? `✗ Below minimum bid (${min})`
+                      : pts > sm.maxBid ? `✗ Over max bid ${sm.maxBid}`
+                      : `✓ OK · ${sm.remaining - pts} left after`
+                    return <div className={`text-xs mt-1 ${msg.startsWith('✗') ? 'text-red-300' : 'text-muted'}`}>{msg}</div>
                   })()}
                 </div>
-                <button onClick={sellPicked} disabled={!picked || !sellTeam || sellPoints === ''} className="btn-primary">Save Sale</button>
-                <button onClick={markUnsold} disabled={!picked} className="btn border border-gold/60 text-gold hover:bg-gold/10">Mark Unsold</button>
+                <button onClick={sellPicked} disabled={!picked || pickedAnimating || !sellTeam || sellPoints === ''} className="btn-primary">Save Sale</button>
+                <button onClick={markUnsold} disabled={!picked || pickedAnimating} className="btn border border-gold/60 text-gold hover:bg-gold/10">Mark Unsold</button>
                 {(() => {
                   const key = norm(picked?.fullName || '')
                   const entry = (state?.unsold || []).find(u => norm(u.fullName) === key)
@@ -869,32 +744,26 @@ export default function AuctionPage() {
               <div className="font-display text-2xl tracking-display text-fg mb-3">Team Budgets</div>
               <div className="mb-4 p-3 bg-brand/10 border border-brand/30 rounded-lg">
                 <div className="text-brand-soft text-sm">
-                  <strong>Wallet Structure:</strong> Each team's budget is divided into Reserve Wallet (900 pts for 2 retentions, 1000 pts for 1 retention, 1100 pts for 0 retentions) and Floating Wallet (remaining budget). 
-                  <strong>Purchase Rule:</strong> 100 points deducted from Reserve, remainder from Floating per player.
+                  <strong>Rules:</strong> squad of {state?.settings?.squadSize ?? 11} including base players · base fee {state?.settings?.feeBelow35 ?? 2500} ({SLOT_LABEL.below35}) / {state?.settings?.fee35 ?? 1000} ({SLOT_LABEL['35plus']}) · minimum bid {state?.settings?.minBid ?? 100}.
+                  <strong> Max bid</strong> keeps {state?.settings?.minBid ?? 100} aside for every other empty slot.
                 </div>
               </div>
               <div className="grid md:grid-cols-4 gap-3">
-                {Object.entries(state?.summary || {}).map(([name, s]) => {
-                  const regIndex = new Map(regs.map(r => [norm(r.fullName), r]))
-                  const baseFee = (state?.retentions?.[name] || []).reduce((acc, r) => {
-                    const reg = regIndex.get(norm(r.fullName))
-                    const n = typeof reg?.age === 'number' ? reg.age : parseInt(String(reg?.age ?? ''), 10)
-                    if (Number.isFinite(n) && (n as number) >= 35) return acc + 1000
-                    return acc + 2500
-                  }, 0)
-                  const spent = (s as any).spent + baseFee
-                  const remaining = (s as any).budget - spent
-                  const summary = s as any
-                  const retentionCount = (state?.retentions?.[name] || []).length
-                  const totalPlayers = summary.count + retentionCount
+                {Object.entries(state?.summary || {}).map(([name, sm]) => {
+                  const logo = teamLogo(name)
                   return (
                     <div key={name} className="rounded-lg border border-line p-3 bg-surface-2">
-                      <div className="font-display text-2xl tracking-display text-fg mb-2">{name}</div>
-                      <div className="text-muted text-sm">Budget: {summary.budget}</div>
-                      <div className="text-muted text-sm">Base Fee: {baseFee}</div>
-                      <div className="text-muted text-sm">Spent: {spent}</div>
-                      <div className="text-muted text-sm">Remaining: {remaining}</div>
-                      <div className="text-muted text-sm">Players: {totalPlayers}</div>
+                      <div className="mb-2 flex items-center gap-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {logo && <img src={logo} alt="" className="h-9 w-9 rounded-md object-cover" />}
+                        <div className="font-display text-2xl tracking-display text-fg leading-none">{name}</div>
+                      </div>
+                      <div className="text-muted text-sm">Budget: {sm.budget}</div>
+                      <div className="text-muted text-sm">Base fee: {sm.baseFee}</div>
+                      <div className="text-muted text-sm">Auction spend: {sm.spent}</div>
+                      <div className="text-fg text-sm font-semibold">Remaining: {sm.remaining}</div>
+                      <div className="text-gold text-sm">Max bid: {sm.slotsLeft > 0 ? sm.maxBid : '—'}</div>
+                      <div className="text-muted text-sm">Players: {sm.players}/{state?.settings?.squadSize ?? 11}</div>
                     </div>
                   )
                 })}
@@ -909,6 +778,7 @@ export default function AuctionPage() {
                   if (!printWindow) { notify('Please allow popups to download PDF', 'error'); return }
                   
                   const regIndex = new Map(regs.map(r => [norm(r.fullName), r]))
+                  const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c])
                   let html = `
                     <!DOCTYPE html>
                     <html>
@@ -940,20 +810,20 @@ export default function AuctionPage() {
                     const players = teamData.players || []
                     
                     html += `<div class="team">`
-                    html += `<div class="team-header">${teamName}</div>`
+                    html += `<div class="team-header">${esc(teamName)}</div>`
                     if (owner?.name) {
-                      html += `<div class="owner-info">Owner: ${owner.name} ${owner.playing ? '(Playing)' : '(Non-playing)'}</div>`
+                      html += `<div class="owner-info">Owner: ${esc(owner.name)} ${owner.playing ? '(Playing)' : '(Non-playing)'}</div>`
                     }
                     html += `<table><thead><tr><th>Player Name</th><th>Contact</th><th>T-Shirt Size</th><th>Type</th></tr></thead><tbody>`
                     
                     retentions.forEach(r => {
                       const reg = regIndex.get(norm(r.fullName))
-                      html += `<tr class="retained"><td>${r.fullName}</td><td>${reg?.contact || '—'}</td><td>${reg?.tshirtSize || '—'}</td><td>Retained</td></tr>`
+                      html += `<tr class="retained"><td>${esc(r.fullName)}</td><td>${esc(reg?.contact || '—')}</td><td>${esc(reg?.tshirtSize || '—')}</td><td>Base player</td></tr>`
                     })
                     
                     players.forEach(p => {
                       const reg = regIndex.get(norm(p.fullName))
-                      html += `<tr><td>${p.fullName}</td><td>${reg?.contact || '—'}</td><td>${reg?.tshirtSize || '—'}</td><td>Auctioned (${p.points} pts)</td></tr>`
+                      html += `<tr><td>${esc(p.fullName)}</td><td>${esc(reg?.contact || '—')}</td><td>${esc(reg?.tshirtSize || '—')}</td><td>Auctioned (${p.points} pts)</td></tr>`
                     })
                     
                     html += `</tbody></table></div>`
@@ -974,20 +844,11 @@ export default function AuctionPage() {
                       <div>
                         <div className="font-display text-3xl tracking-display text-fg">{name}</div>
                         {(() => {
-                          const regIndex = new Map(regs.map(r => [norm(r.fullName), r]))
-                          const baseFee = (state?.retentions?.[name] || []).reduce((acc, r) => {
-                            const rr = regIndex.get(norm(r.fullName))
-                            const n = typeof rr?.age === 'number' ? rr.age : parseInt(String(rr?.age ?? ''), 10)
-                            if (Number.isFinite(n) && (n as number) >= 35) return acc + 1000
-                            return acc + 2500
-                          }, 0)
-                          const spent = (s as any).spent + baseFee
-                          const remaining = (s as any).budget - spent
-                          const summary = s as any
+                          const sm = s as TeamSummary
                           return (
                             <>
-                              <div className="text-muted text-sm">Budget: {summary.budget} • Spent: {spent} • Remaining: {remaining} • Players: {summary.count}</div>
-                              <div className="text-gold text-xs mt-1">Reserve: {summary.reserveRemaining || 0}/{summary.reserveWallet || 0} • Floating: {summary.floatingRemaining || 0}/{summary.floatingWallet || 0}</div>
+                              <div className="text-muted text-sm">Budget: {sm.budget} • Spent: {sm.spent + sm.baseFee} • Remaining: {sm.remaining} • Players: {sm.players}/{state?.settings?.squadSize ?? 11}</div>
+                              <div className="text-gold text-xs mt-1">Max bid: {sm.slotsLeft > 0 ? sm.maxBid : 'squad full'} • Slots left: {sm.slotsLeft}</div>
                             </>
                           )
                         })()}
@@ -1001,14 +862,12 @@ export default function AuctionPage() {
                           <div className="text-xs font-semibold uppercase tracking-wider text-muted mb-2">Base Players (Retained)</div>
                           <div className="grid gap-2">
                             {(state?.retentions?.[name] || []).map((r, i) => {
-                              const regIndex = new Map(regs.map(rr => [norm(rr.fullName), rr]))
-                              const reg = regIndex.get(norm(r.fullName))
-                              const age = typeof reg?.age === 'number' ? reg.age : parseInt(String(reg?.age ?? ''), 10)
-                              const baseFee = Number.isFinite(age) && (age as number) >= 35 ? 1000 : 2500
+                              const slot = slotOf(r, ageOf)
+                              const fee = slot === '35plus' ? (state?.settings?.fee35 ?? 1000) : (state?.settings?.feeBelow35 ?? 2500)
                               return (
                                 <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2">
-                                  <div className="text-fg truncate" title={r.fullName}>{r.fullName}</div>
-                                  <div className="text-muted text-sm font-medium">{baseFee} pts (base)</div>
+                                  <div className="text-fg truncate" title={r.fullName}>{r.fullName} <span className="text-xs text-muted">· {SLOT_LABEL[slot]}</span></div>
+                                  <div className="text-muted text-sm font-medium">{fee} pts (base)</div>
                                 </div>
                               )
                             })}

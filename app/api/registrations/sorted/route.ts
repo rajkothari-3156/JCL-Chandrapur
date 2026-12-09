@@ -7,6 +7,12 @@ export async function GET(req: Request) {
     const response = await getRegistrations(req)
     const json = await response.json()
     
+    // Local dev without Google Sheet credentials: DEV_REGISTRATIONS_FROM=https://jcl-chandrapur.vercel.app
+    if (!response.ok && process.env.NODE_ENV === 'development' && process.env.DEV_REGISTRATIONS_FROM) {
+      const r = await fetch(`${process.env.DEV_REGISTRATIONS_FROM}/api/registrations/sorted`, { cache: 'no-store' })
+      return NextResponse.json(await r.json(), { status: r.status })
+    }
+
     if (!response.ok) {
       return NextResponse.json({ error: json?.error || 'Failed to load registrations' }, { status: response.status })
     }

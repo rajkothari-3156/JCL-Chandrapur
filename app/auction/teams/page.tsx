@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { retentionFee } from '@/lib/auctionRules'
 import Papa from 'papaparse'
 import jsPDF from 'jspdf'
 import 'jspdf-autotable'
@@ -118,7 +119,7 @@ export default function AuctionTeamsPage() {
       retentions.forEach((retention: { fullName: string; time: string }) => {
         const reg = regIndex.get(norm(retention.fullName))
         const age = typeof reg?.age === 'number' ? reg.age : parseInt(String(reg?.age ?? ''), 10)
-        const baseFee = Number.isFinite(age) && age >= 35 ? 1000 : 2500
+        const baseFee = retentionFee(state, retention, age)
         
         rows.push({
           'Team': teamName,
@@ -197,7 +198,7 @@ export default function AuctionTeamsPage() {
       retentions.forEach((retention: { fullName: string; time: string }) => {
         const reg = regIndex.get(norm(retention.fullName))
         const age = typeof reg?.age === 'number' ? reg.age : parseInt(String(reg?.age ?? ''), 10)
-        const baseFee = Number.isFinite(age) && age >= 35 ? 1000 : 2500
+        const baseFee = retentionFee(state, retention, age)
         
         tableData.push([
           teamName,
@@ -268,12 +269,7 @@ export default function AuctionTeamsPage() {
             <div className="grid md:grid-cols-4 gap-3">
               {Object.entries(state?.summary || {}).map(([name, s]) => {
                 const regIndex = new Map(regs.map(r => [String(r.fullName || '').toLowerCase().replace(/\s+/g,' ').trim(), r]))
-                const baseFee = (state?.retentions?.[name] || []).reduce((acc, r) => {
-                  const rr = regIndex.get(String(r.fullName || '').toLowerCase().replace(/\s+/g,' ').trim())
-                  const n = typeof rr?.age === 'number' ? rr.age : parseInt(String(rr?.age ?? ''), 10)
-                  if (Number.isFinite(n) && (n as number) >= 35) return acc + 1000
-                  return acc + 2500
-                }, 0)
+                const baseFee = Number((s as any).baseFee) || 0
                 const spent = s.spent + baseFee
                 const remaining = s.budget - spent
                 const totalPlayers = s.count + (state?.retentions?.[name] || []).length
@@ -302,12 +298,7 @@ export default function AuctionTeamsPage() {
                     <div className="text-fg font-semibold text-lg">{name}</div>
                     {(() => {
                       const regIndex = new Map(regs.map(r => [String(r.fullName || '').toLowerCase().replace(/\s+/g,' ').trim(), r]))
-                      const baseFee = (state?.retentions?.[name] || []).reduce((acc, r) => {
-                        const rr = regIndex.get(String(r.fullName || '').toLowerCase().replace(/\s+/g,' ').trim())
-                        const n = typeof rr?.age === 'number' ? rr.age : parseInt(String(rr?.age ?? ''), 10)
-                        if (Number.isFinite(n) && (n as number) >= 35) return acc + 1000
-                        return acc + 2500
-                      }, 0)
+                      const baseFee = Number((s as any).baseFee) || 0
                       const spent = s.spent + baseFee
                       const remaining = s.budget - spent
                       return (
@@ -327,7 +318,7 @@ export default function AuctionTeamsPage() {
                           const regIndex = new Map(regs.map(rr => [String(rr.fullName || '').toLowerCase().replace(/\s+/g,' ').trim(), rr]))
                           const reg = regIndex.get(String(r.fullName || '').toLowerCase().replace(/\s+/g,' ').trim())
                           const age = typeof reg?.age === 'number' ? reg.age : parseInt(String(reg?.age ?? ''), 10)
-                          const baseFee = Number.isFinite(age) && (age as number) >= 35 ? 1000 : 2500
+                          const baseFee = retentionFee(state, r, age)
                           return (
                             <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2">
                               <div className="text-fg truncate" title={r.fullName}>{r.fullName}</div>

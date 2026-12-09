@@ -308,12 +308,7 @@ export default function AuctionOBSPage() {
               <div className="space-y-1">
                 {Object.entries(state?.summary || {}).map(([name, s]) => {
                   const regIndex = new Map(regs.map(r => [norm(r.fullName), r]))
-                  const baseFee = (state?.retentions?.[name] || []).reduce((acc, r) => {
-                    const rr = regIndex.get(norm(r.fullName))
-                    const n = typeof rr?.age === 'number' ? rr.age : parseInt(String(rr?.age ?? ''), 10)
-                    if (Number.isFinite(n) && (n as number) >= 35) return acc + 1000
-                    return acc + 2500
-                  }, 0)
+                  const baseFee = Number((s as any).baseFee) || 0
                   const spent = s.spent + baseFee
                   const remaining = s.budget - spent
 

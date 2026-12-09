@@ -4,6 +4,7 @@ import { currentFan } from '@/lib/fans'
 import { getPredictions, lastResult, leaderboard, roundIdFor, roundWindow, savePrediction } from '@/lib/predictions'
 import { getProfiles } from '@/lib/profilesServer'
 import { normName } from '@/lib/playerProfiles'
+import { ageIndex, teamSummary } from '@/lib/auctionRules'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -11,10 +12,12 @@ export const dynamic = 'force-dynamic'
 async function roundInfo(req: Request) {
   const state = (await kv.get('auction:state:v1')) || {}
   const pick = state.currentPick as { fullName: string; time: string } | null
-  const teams = Object.entries<any>(state.teams || {}).map(([name, t]) => ({
-    name,
-    remaining: (t.budget || 0) - (t.players || []).reduce((a: number, p: any) => a + (p.points || 0), 0),
-  }))
+  // same money rules as the auction desk (base-player fees included)
+  const ageOf = ageIndex(await getProfiles(req).catch(() => []))
+  const teams = Object.keys(state.teams || {}).map((name) => {
+    const sm = teamSummary(state, name, ageOf)
+    return { name, remaining: sm.remaining, maxBid: sm.maxBid, slotsLeft: sm.slotsLeft }
+  })
   if (!pick || state.sold?.[String(pick.fullName).toLowerCase().replace(/\s+/g, ' ').trim()]) return { round: null, teams }
   const { opensAt, closesAt } = roundWindow(pick)
   let profile: any = null

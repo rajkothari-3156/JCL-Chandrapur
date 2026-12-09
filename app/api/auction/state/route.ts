@@ -2,111 +2,70 @@ import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
 import { scoreRound, unscoreRound } from '@/lib/predictions'
+import { GET as getSortedRegistrations } from '@/app/api/registrations/sorted/route'
+import { ageIndex, AgeSlot, DEFAULT_SETTINGS, normKey as normName, Retention, settingsOf, summaries, teamSummary } from '@/lib/auctionRules'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 const STATE_KEY = 'auction:state:v1'
 
-function normName(s: string) {
-  return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()
+type Sale = { team: string; points: number; time: string }
+type State = {
+  teams: Record<string, { budget: number; players: Array<{ fullName: string; points: number; time: string }> }>
+  sold: Record<string, Sale>
+  owners: Record<string, { name: string; playing: boolean }>
+  retentions: Record<string, Retention[]>
+  unsold: Array<{ fullName: string; time: string; rounds?: number; unassigned?: boolean }>
+  currentPick: { fullName: string; time: string } | null
+  settings?: typeof DEFAULT_SETTINGS
 }
 
-async function readState() {
-  try {
-    const json = (await kv.get(STATE_KEY)) as any | null
-    const base = json || {}
-    const teams: Record<string, { budget: number; players: Array<{ fullName: string; points: number; time: string }>; reserveWallet?: number; floatingWallet?: number }> = base.teams || {}
-    const sold: Record<string, { team: string; points: number; time: string }> = base.sold || {}
-    const owners: Record<string, { name: string; playing: boolean }> = base.owners || {}
-    const retentions: Record<string, Array<{ fullName: string; time: string }>> = base.retentions || {}
-    const unsold: Array<{ fullName: string; time: string; rounds?: number; unassigned?: boolean }> = base.unsold || []
-    const currentPick: { fullName: string; time: string } | null = base.currentPick || null
-    return { teams, sold, owners, retentions, unsold, currentPick }
-  } catch {
-    return { teams: {}, sold: {} as Record<string, { team: string; points: number; time: string }>, owners: {}, retentions: {}, unsold: [] as Array<{ fullName: string; time: string; rounds?: number; unassigned?: boolean }>, currentPick: null } 
-  }
-}
-
-async function writeState(state: any) {
-  await kv.set(STATE_KEY, state)
-}
-
-function calculateWallets(team: string, state: any) {
-  const retentionCount = (state.retentions?.[team] || []).length
-  const reserveWallet = retentionCount === 2 ? 900 : retentionCount === 1 ? 1000 : 1100
-  const totalBudget = state.teams[team]?.budget || 0
-  const floatingWallet = totalBudget - reserveWallet
-  return { reserveWallet, floatingWallet }
-}
-
-async function fetchRegistrations(): Promise<any[]> {
-  try {
-    const regRes = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/registrations/sorted`, { cache: 'no-store' })
-    if (regRes.ok) {
-      const regJson = await regRes.json()
-      return regJson.data || []
-    }
-  } catch (e) {
-    console.error('Failed to fetch registrations for base fee calculation:', e)
-  }
-  return []
-}
-
-function enrichStateWithSummary(state: any, registrations?: any[]) {
+async function readState(): Promise<State> {
+  const base: any = (await kv.get(STATE_KEY).catch(() => null)) || {}
   return {
-    ...state,
-    summary: Object.fromEntries(
-      Object.entries(state.teams).map(([name, t]: [string, any]) => {
-        const spent = (t.players || []).reduce((acc: number, p: any) => acc + (p.points || 0), 0)
-        const wallets = calculateWallets(name, state)
-        const playerCount = (t.players || []).length
-        const reserveUsed = Math.min(playerCount * 100, wallets.reserveWallet)
-        const floatingUsed = spent - reserveUsed
-        
-        // Calculate base fee for retentions (NOT deducted from wallets, separate from wallet system)
-        let baseFee = 0
-        if (registrations && Array.isArray(registrations)) {
-          const regIndex = new Map(registrations.map((r: any) => [
-            String(r.fullName || '').toLowerCase().replace(/\s+/g, ' ').trim(),
-            r
-          ]))
-          baseFee = (state.retentions?.[name] || []).reduce((acc: number, r: any) => {
-            const reg = regIndex.get(String(r.fullName || '').toLowerCase().replace(/\s+/g, ' ').trim())
-            const age = typeof reg?.age === 'number' ? reg.age : parseInt(String(reg?.age ?? ''), 10)
-            if (Number.isFinite(age) && age >= 35) return acc + 1000
-            return acc + 2500
-          }, 0)
-        }
-        
-        const reserveRemaining = wallets.reserveWallet - reserveUsed
-        const floatingRemaining = wallets.floatingWallet - floatingUsed
-        const remaining = (t.budget || 0) - spent - baseFee
-        
-        return [name, { 
-          budget: t.budget || 0, 
-          spent, 
-          remaining, 
-          count: playerCount,
-          reserveWallet: wallets.reserveWallet,
-          floatingWallet: wallets.floatingWallet,
-          reserveUsed,
-          floatingUsed,
-          reserveRemaining,
-          floatingRemaining,
-          baseFee
-        }]
-      })
-    ),
+    teams: base.teams || {},
+    sold: base.sold || {},
+    owners: base.owners || {},
+    retentions: base.retentions || {},
+    unsold: base.unsold || [],
+    currentPick: base.currentPick || null,
+    settings: settingsOf(base),
   }
 }
+
+const writeState = (state: State) => kv.set(STATE_KEY, state)
+
+// Registrations are only needed for ages (base-fee slots). Called in-process: the old code fetched
+// NEXT_PUBLIC_BASE_URL, which isn't set on Vercel, so base fees silently counted as 0 there.
+let REGS: { at: number; data: any[] } | null = null
+async function fetchRegistrations(): Promise<any[]> {
+  if (REGS && Date.now() - REGS.at < 60_000) return REGS.data
+  try {
+    const res = await getSortedRegistrations(new Request('http://localhost/api/registrations/sorted'))
+    const data = (await res.json())?.data || []
+    if (data.length) REGS = { at: Date.now(), data }
+    return data
+  } catch (e) {
+    console.error('Failed to load registrations for base fees:', e)
+    return REGS?.data || []
+  }
+}
+
+async function respond(state: State, extra: Record<string, unknown> = {}) {
+  const ageOf = ageIndex(await fetchRegistrations())
+  return NextResponse.json({ ok: true, ...extra, state: { ...state, summary: summaries(state, ageOf) } })
+}
+const fail = (error: string, status = 400) => NextResponse.json({ error }, { status })
+
+const retainedBy = (state: State, key: string) =>
+  Object.entries(state.retentions || {}).find(([, arr]) => (arr || []).some((r) => normName(r.fullName) === key))?.[0]
 
 export async function GET() {
   try {
     const state = await readState()
-    const registrations = await fetchRegistrations()
-    const enriched = enrichStateWithSummary(state, registrations)
-    return NextResponse.json(enriched)
+    const ageOf = ageIndex(await fetchRegistrations())
+    return NextResponse.json({ ...state, summary: summaries(state, ageOf) })
   } catch (e: any) {
     return NextResponse.json({ error: 'Failed to read auction state', details: e?.message ?? String(e) }, { status: 500 })
   }
@@ -124,222 +83,188 @@ export async function POST(req: Request) {
       const fullName = String(body.fullName || '').trim()
       const team = String(body.team || '').trim()
       const points = Number(body.points)
-      if (!fullName || !team || !Number.isFinite(points) || points < 0) {
-        return NextResponse.json({ error: 'Invalid sell payload' }, { status: 400 })
-      }
+      if (!fullName || !team || !Number.isInteger(points) || points < 0) return fail('Pick a team and enter whole points')
+      if (!state.teams[team]) return fail(`Unknown team "${team}"`, 404)
       const key = normName(fullName)
-      const time = new Date().toISOString()
-      if (!state.teams[team]) state.teams[team] = { budget: 0, players: [] }
-      // prevent duplicate sale
-      if (state.sold[key]) {
-        return NextResponse.json({ error: 'Player already sold' }, { status: 409 })
+      if (state.sold[key]) return fail(`${fullName} is already sold to ${state.sold[key].team}`, 409)
+      const ret = retainedBy(state, key)
+      if (ret) return fail(`${fullName} is a base player of ${ret}`, 409)
+      const s = settingsOf(state)
+      const sum = teamSummary(state, team, ageIndex(await fetchRegistrations()))
+      if (!body.force) {
+        if (sum.slotsLeft <= 0) return fail(`${team} already has a full squad (${s.squadSize})`, 422)
+        if (points < s.minBid) return fail(`Minimum bid is ${s.minBid}`, 422)
+        if (points > sum.maxBid)
+          return fail(`${team} can bid at most ${sum.maxBid} (needs ${s.minBid} for each of ${sum.slotsLeft - 1} more players)`, 422)
       }
-      
-      const regsForValidation = await fetchRegistrations()
-      
+      const time = new Date().toISOString()
       state.teams[team].players.push({ fullName, points, time })
       state.sold[key] = { team, points, time }
-      // ensure unsold list removes this player if present
-      state.unsold = (state.unsold || []).filter(u => normName(u.fullName) !== key)
-      // score the crowd's predictions for this round before the pick is cleared
+      state.unsold = state.unsold.filter((u) => normName(u.fullName) !== key)
       const pickForScoring = state.currentPick
-      // clear current pick after sale
       state.currentPick = null
       await writeState(state)
       await scoreRound(pickForScoring, fullName, team, points)
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, regsForValidation) })
+      return respond(state)
     }
 
     if (action === 'unsell') {
       const fullName = String(body.fullName || '').trim()
       const key = normName(fullName)
       const sale = state.sold[key]
-      if (!sale) return NextResponse.json({ error: 'Player not sold' }, { status: 404 })
-      const team = sale.team
-      state.teams[team].players = (state.teams[team].players || []).filter(p => normName(p.fullName) !== key)
+      if (!sale) return fail('Player not sold', 404)
+      if (state.teams[sale.team]) state.teams[sale.team].players = state.teams[sale.team].players.filter((p) => normName(p.fullName) !== key)
       delete state.sold[key]
       await writeState(state)
       await unscoreRound(fullName)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
+      return respond(state)
     }
 
     if (action === 'updatePoints') {
       const team = String(body.team || '').trim()
       const fullName = String(body.fullName || '').trim()
       const points = Number(body.points)
-      if (!team || !fullName || !Number.isFinite(points) || points < 0) {
-        return NextResponse.json({ error: 'Invalid update payload' }, { status: 400 })
-      }
-      if (!state.teams[team]) return NextResponse.json({ error: 'Team not found' }, { status: 404 })
+      if (!team || !fullName || !Number.isInteger(points) || points < 0) return fail('Invalid points')
+      if (!state.teams[team]) return fail('Team not found', 404)
       const key = normName(fullName)
       let found = false
-      state.teams[team].players = (state.teams[team].players || []).map(p => {
-        if (normName(p.fullName) === key) { found = true; return { ...p, points } }
+      state.teams[team].players = state.teams[team].players.map((p) => {
+        if (normName(p.fullName) === key) {
+          found = true
+          return { ...p, points }
+        }
         return p
       })
-      if (!found) return NextResponse.json({ error: 'Player not found in team' }, { status: 404 })
+      if (!found) return fail('Player not found in team', 404)
       if (state.sold[key]) state.sold[key].points = points
       await writeState(state)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
+      return respond(state)
     }
 
-    if (action === 'setTeams') {
-      const teams: Array<{ name: string; budget: number }> = Array.isArray(body.teams) ? body.teams : []
-      for (const t of teams) {
-        const name = String(t.name || '').trim()
-        const budget = Number(t.budget)
-        if (!name || !Number.isFinite(budget) || budget < 0) continue
-        if (!state.teams[name]) state.teams[name] = { budget, players: [] }
-        state.teams[name].budget = budget
+    // Whole-league setup: teams, budgets, owners, base players and rules in one save.
+    if (action === 'setupTeams') {
+      const rows: any[] = Array.isArray(body.teams) ? body.teams : []
+      const s = { ...settingsOf(state) }
+      for (const k of Object.keys(DEFAULT_SETTINGS) as Array<keyof typeof DEFAULT_SETTINGS>) {
+        const v = Number(body.settings?.[k])
+        if (Number.isInteger(v) && v >= 0) s[k] = v
       }
+      if (s.squadSize < 2) return fail('Squad size must be at least 2')
+      const names = rows.map((r) => String(r?.name || '').trim())
+      if (!names.length || names.some((n) => !n)) return fail('Every team needs a name')
+      const lower = names.map((n) => n.toLowerCase())
+      if (new Set(lower).size !== lower.length) return fail('Two teams have the same name')
+
+      // teams being dropped must not have bought anyone yet
+      for (const old of Object.keys(state.teams)) {
+        if (!names.includes(old) && (state.teams[old].players || []).length)
+          return fail(`Can't remove "${old}" — it already bought players. Delete its sales first.`, 409)
+      }
+
+      const seen = new Map<string, string>()
+      const nextTeams: State['teams'] = {}
+      const nextRet: State['retentions'] = {}
+      const nextOwners: State['owners'] = {}
+      for (const r of rows) {
+        const name = String(r.name).trim()
+        const budget = Number(r.budget)
+        if (!Number.isInteger(budget) || budget < 0) return fail(`Budget for ${name} must be a whole number`)
+        nextTeams[name] = { budget, players: state.teams[name]?.players || [] }
+        const owner = String(r.owner?.name || '').trim()
+        if (owner) nextOwners[name] = { name: owner, playing: !!r.owner?.playing }
+        const list: Retention[] = []
+        for (const slot of ['below35', '35plus'] as AgeSlot[]) {
+          const player = String(r.base?.[slot] || '').trim()
+          if (!player) continue
+          const key = normName(player)
+          if (seen.has(key)) return fail(`${player} is a base player for both ${seen.get(key)} and ${name}`, 409)
+          if (state.sold[key]) return fail(`${player} was already sold to ${state.sold[key].team}`, 409)
+          seen.set(key, name)
+          const prev = (state.retentions[name] || []).find((x) => normName(x.fullName) === key)
+          list.push({ fullName: player, time: prev?.time || new Date().toISOString(), category: slot })
+        }
+        nextRet[name] = list
+        if (list.length + nextTeams[name].players.length > s.squadSize) return fail(`${name} has more players than the squad size`)
+      }
+      state.teams = nextTeams
+      state.retentions = nextRet
+      state.owners = nextOwners
+      state.settings = s
+      // base players can't also sit in the unsold queue
+      state.unsold = state.unsold.filter((u) => !seen.has(normName(u.fullName)))
       await writeState(state)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
+      return respond(state)
     }
 
     if (action === 'setBudget') {
       const name = String(body.name || '').trim()
       const budget = Number(body.budget)
-      if (!name || !Number.isFinite(budget) || budget < 0) {
-        return NextResponse.json({ error: 'Invalid budget payload' }, { status: 400 })
-      }
-      if (!state.teams[name]) state.teams[name] = { budget, players: [] }
+      if (!state.teams[name]) return fail('Team not found', 404)
+      if (!Number.isInteger(budget) || budget < 0) return fail('Invalid budget')
       state.teams[name].budget = budget
       await writeState(state)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
-    }
-
-    if (action === 'setOwner') {
-      const team = String(body.team || '').trim()
-      const ownerName = String(body.ownerName || '').trim()
-      const playing = Boolean(body.playing)
-      if (!team) return NextResponse.json({ error: 'Team required' }, { status: 400 })
-      state.owners = state.owners || {}
-      state.owners[team] = { name: ownerName, playing }
-      await writeState(state)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
-    }
-
-    if (action === 'retain') {
-      const team = String(body.team || '').trim()
-      const fullName = String(body.fullName || '').trim()
-      if (!team || !fullName) return NextResponse.json({ error: 'Team and fullName required' }, { status: 400 })
-      state.retentions = state.retentions || {}
-      // Do not allow retaining the owner if they are marked as not playing
-      const owner = (state.owners || {})[team]
-      if (owner && owner.name && owner.playing === false) {
-        const keyOwner = normName(owner.name)
-        const keyReq = normName(fullName)
-        if (keyOwner === keyReq) {
-          return NextResponse.json({ error: 'Owner not playing cannot be retained' }, { status: 409 })
-        }
-      }
-      const arr = state.retentions[team] || []
-      const limit = 2
-      if (arr.length >= limit) {
-        return NextResponse.json({ error: `Retention limit reached (${limit}) for ${team}` }, { status: 409 })
-      }
-      const key = normName(fullName)
-      // Prevent same player being retained across multiple teams
-      const alreadyRetainedElsewhere = Object.entries(state.retentions)
-        .some(([t, a]) => t !== team && (a || []).some(r => normName(r.fullName) === key))
-      if (alreadyRetainedElsewhere) {
-        return NextResponse.json({ error: 'Player already retained by another team' }, { status: 409 })
-      }
-      if (arr.some(r => normName(r.fullName) === key)) {
-        return NextResponse.json({ error: 'Player already retained' }, { status: 409 })
-      }
-      arr.push({ fullName, time: new Date().toISOString() })
-      state.retentions[team] = arr
-      await writeState(state)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
+      return respond(state)
     }
 
     if (action === 'unsold') {
       const fullName = String(body.fullName || '').trim()
-      if (!fullName) return NextResponse.json({ error: 'fullName required' }, { status: 400 })
+      if (!fullName) return fail('fullName required')
       const key = normName(fullName)
-      if (state.sold[key]) {
-        return NextResponse.json({ error: 'Player already sold' }, { status: 409 })
-      }
-      state.unsold = state.unsold || []
-      const idx = state.unsold.findIndex(u => normName(u.fullName) === key)
-      if (idx === -1) {
-        state.unsold.push({ fullName, time: new Date().toISOString(), rounds: 1, unassigned: false })
-      } else {
+      if (state.sold[key]) return fail('Player already sold', 409)
+      const idx = state.unsold.findIndex((u) => normName(u.fullName) === key)
+      if (idx === -1) state.unsold.push({ fullName, time: new Date().toISOString(), rounds: 1, unassigned: false })
+      else {
         const existing = state.unsold[idx]
-        const rounds = Math.max(1, Number(existing.rounds || 1)) + 1
-        state.unsold[idx] = { ...existing, rounds, time: new Date().toISOString() }
+        state.unsold[idx] = { ...existing, rounds: Math.max(1, Number(existing.rounds || 1)) + 1, time: new Date().toISOString() }
       }
-      // clear current pick after marking unsold
       state.currentPick = null
       await writeState(state)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
+      return respond(state)
     }
 
     if (action === 'markUnassigned') {
-      const fullName = String(body.fullName || '').trim()
-      if (!fullName) return NextResponse.json({ error: 'fullName required' }, { status: 400 })
-      const key = normName(fullName)
-      const i = (state.unsold || []).findIndex(u => normName(u.fullName) === key)
-      if (i === -1) return NextResponse.json({ error: 'Player not in unsold queue' }, { status: 404 })
+      const key = normName(body.fullName)
+      const i = state.unsold.findIndex((u) => normName(u.fullName) === key)
+      if (i === -1) return fail('Player not in unsold queue', 404)
       const existing = state.unsold[i]
       state.unsold[i] = { ...existing, unassigned: true, time: new Date().toISOString(), rounds: Math.max(1, Number(existing.rounds || 1)) }
+      state.currentPick = null
       await writeState(state)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
+      return respond(state)
     }
 
     if (action === 'clearUnsold') {
       state.unsold = []
       await writeState(state)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
+      return respond(state)
     }
 
     if (action === 'restoreUnassigned') {
-      state.unsold = (state.unsold || []).map(u => {
-        if (u.unassigned) {
-          return { ...u, unassigned: false, time: new Date().toISOString() }
-        }
-        return u
-      })
+      state.unsold = state.unsold.map((u) => (u.unassigned ? { ...u, unassigned: false, time: new Date().toISOString() } : u))
       await writeState(state)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
+      return respond(state)
     }
 
     if (action === 'setCurrentPick') {
       const fullName = String(body.fullName || '').trim()
-      if (!fullName) return NextResponse.json({ error: 'fullName required' }, { status: 400 })
+      if (!fullName) return fail('fullName required')
+      const key = normName(fullName)
+      if (state.sold[key]) return fail(`${fullName} is already sold`, 409)
+      if (retainedBy(state, key)) return fail(`${fullName} is a base player`, 409)
       state.currentPick = { fullName, time: new Date().toISOString() }
       await writeState(state)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
+      return respond(state)
     }
 
     if (action === 'clearCurrentPick') {
       state.currentPick = null
       await writeState(state)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(state, registrations) })
+      return respond(state)
     }
 
-    if (action === 'reset') {
-      const empty = { teams: {}, sold: {} as Record<string, { team: string; points: number; time: string }>, owners: {}, retentions: {}, unsold: [] as Array<{ fullName: string; time: string }>, currentPick: null } 
-      await writeState(empty)
-      const registrations = await fetchRegistrations()
-      return NextResponse.json({ ok: true, state: enrichStateWithSummary(empty, registrations) })
-    }
-
-    return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
+    return fail('Unknown action')
   } catch (e: any) {
     return NextResponse.json({ error: 'Failed to update auction state', details: e?.message ?? String(e) }, { status: 500 })
   }
 }
+
