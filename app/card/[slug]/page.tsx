@@ -11,14 +11,20 @@ const origin = () => {
 }
 const prettyName = (slug: string) => slug.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+// `?v=` is a cache-buster: WhatsApp caches link previews per URL, so each sale message uses a fresh one.
+const version = (sp?: { v?: string | string[] }) => {
+  const v = Array.isArray(sp?.v) ? sp?.v[0] : sp?.v
+  return v && /^[\w-]{1,40}$/.test(v) ? `?v=${v}` : ''
+}
+
+export async function generateMetadata({ params, searchParams }: { params: { slug: string }; searchParams?: { v?: string | string[] } }): Promise<Metadata> {
   const o = origin()
   const title = `${prettyName(params.slug)} · JCL 2026 Auction`
-  const image = `${o}/api/card/${params.slug}`
+  const image = `${o}/api/card/${params.slug}${version(searchParams)}`
   return {
     title,
     description: 'JCL 2026 player card — Jain Cricket League, Chandrapur',
-    openGraph: { title, images: [{ url: image, width: 1080, height: 1350 }], type: 'website', url: `${o}/card/${params.slug}` },
+    openGraph: { title, images: [{ url: image, width: 1080, height: 1350 }], type: 'website', url: `${o}/card/${params.slug}${version(searchParams)}` },
     twitter: { card: 'summary_large_image', title, images: [image] },
   }
 }
