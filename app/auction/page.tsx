@@ -494,6 +494,7 @@ export default function AuctionPage() {
               <button type="button" onClick={() => setActiveTab('auction')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='auction' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Player Auction</button>
               <button type="button" onClick={() => setActiveTab('budgets')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='budgets' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Team Budgets</button>
               <div className="ml-auto flex gap-2">
+                <button type="button" onClick={() => window.location.href = '/auction/participants'} className="btn-secondary text-sm">Participants</button>
                 <button type="button" onClick={() => window.location.href = '/auction/team-numbers'} className="btn-secondary text-sm">Team Numbers</button>
                 <button type="button" onClick={() => window.location.href = '/auction/colors'} className="btn-secondary text-sm">Colour Auction</button>
                 <button type="button" onClick={() => window.location.href = '/auction/practice-schedule'} className="btn-secondary text-sm">Practice Schedule</button>
