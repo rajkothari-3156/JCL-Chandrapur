@@ -12,6 +12,8 @@ const LEADERBOARD = 'pred:leaderboard:v1' // shared with live calls
 export const MIN_PRICE = 100
 export const MAX_PRICE = 10000
 export const STEP = 100
+/** A fan must predict at least this many players to appear on the leaderboard. */
+export const MIN_TO_QUALIFY = 30
 
 export type BulkEntry = { prices: Record<string, number>; at: string; name?: string }
 
@@ -42,6 +44,12 @@ export async function saveBulk(phone: string, entry: BulkEntry) {
 
 export async function bulkCount() {
   return Object.keys(await kv.hgetall(BULK)).length
+}
+
+/** phone -> how many players that fan has predicted */
+export async function bulkCounts(): Promise<Record<string, number>> {
+  const all: Record<string, BulkEntry> = await kv.hgetall(BULK)
+  return Object.fromEntries(Object.entries(all).map(([phone, e]) => [phone, Object.keys(e?.prices || {}).length]))
 }
 
 export async function bulkScoresFor(phone: string): Promise<Record<string, number>> {

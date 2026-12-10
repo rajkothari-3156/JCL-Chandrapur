@@ -21,7 +21,7 @@ type Feed = {
   teams: Array<{ name: string; remaining: number; maxBid?: number }>
   mine: null | { team: string; price: number }
   last: null | { player: string; team: string; price: number; fairPrice: number | null; count: number; mine: number | null; crowd: { teams: Array<{ team: string; pct: number }>; avgPrice: number | null; rightTeam: number } }
-  leaderboard: { top: Array<{ rank: number; name: string; points: number }>; me: { rank: number; points: number } | null; players: number }
+  leaderboard: { top: Array<{ rank: number; name: string; points: number }>; me: { rank: number | null; points: number; qualified: boolean; predicted: number; needed: number } | null; players: number; minToQualify: number }
 }
 
 export default function PlayPage() {
@@ -100,7 +100,7 @@ export default function PlayPage() {
 
         {!ready ? null : !fan ? (
           <>
-            <p className="text-muted">Before the auction: predict the price of every player, and change your picks any time until bidding starts. On the night: guess which team buys each player as they come up. Closer guesses score more points. Top of the leaderboard wins!</p>
+            <p className="text-muted">Before the auction: predict the price of every player, and change your picks any time until bidding starts. On the night: guess which team buys each player as they come up. Closer guesses score more points. Predict at least 30 players to make the leaderboard. Top of the leaderboard wins!</p>
             <FanGate onFan={setFan} />
           </>
         ) : (
@@ -214,12 +214,19 @@ export default function PlayPage() {
                 <div className="flex items-center gap-2 font-display text-3xl">
                   <Trophy className="h-6 w-6 text-gold" /> Leaderboard
                 </div>
-                {feed?.leaderboard.me && (
+                {feed?.leaderboard.me?.rank && (
                   <div className="text-right text-sm">
                     You: <b className="text-gold">#{feed.leaderboard.me.rank}</b> · {feed.leaderboard.me.points} pts
                   </div>
                 )}
               </div>
+              {feed?.leaderboard.me && !feed.leaderboard.me.qualified && (
+                <div className="mb-3 rounded-md bg-gold/10 px-3 py-2 text-sm text-gold-soft">
+                  Predict prices for at least <b>{feed.leaderboard.me.needed}</b> players to appear on the leaderboard. You have{' '}
+                  <b>{feed.leaderboard.me.predicted}</b> — {feed.leaderboard.me.needed - feed.leaderboard.me.predicted} to go.
+                  {feed.leaderboard.me.points > 0 && ` Your ${feed.leaderboard.me.points} points are safe and will count once you qualify.`}
+                </div>
+              )}
               {feed?.leaderboard.top.length ? (
                 <ol className="space-y-1">
                   {feed.leaderboard.top.map((r) => (
