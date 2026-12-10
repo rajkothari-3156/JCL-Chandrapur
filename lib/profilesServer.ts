@@ -1,7 +1,7 @@
 // Server-side cache of player profiles (fair prices etc.), shared by API routes.
 import { GET as getSortedRegistrations } from '@/app/api/registrations/sorted/route'
 import { kv } from '@/lib/kv'
-import { buildProfiles, loadProfileData, PlayerProfile, ProfileData } from '@/lib/playerProfiles'
+import { buildProfiles, loadProfileData, normName, PlayerProfile, ProfileData, Registration } from '@/lib/playerProfiles'
 
 let DATA: { at: number; data: ProfileData } | null = null
 let CACHE: { at: number; profiles: PlayerProfile[] } | null = null
@@ -27,6 +27,17 @@ export async function getProfiles(req: Request, force = false): Promise<PlayerPr
     regs = (await (await fetch(`${process.env.DEV_REGISTRATIONS_FROM}/api/registrations/sorted`, { cache: 'no-store' })).json())?.data || []
   }
   const state = (await kv.get('auction:state:v1')) || {}
+  // Base players and owners who skipped this year's form still need a profile (and a card).
+  const known = new Set(regs.map((r: Registration) => normName(r.fullName)))
+  const extra = [
+    ...Object.values<any>(state.retentions || {}).flat().map((r: any) => r?.fullName),
+    ...Object.values<any>(state.owners || {}).map((o: any) => o?.name),
+  ]
+  for (const name of extra) {
+    if (!name || known.has(normName(name))) continue
+    known.add(normName(name))
+    regs = [...regs, { fullName: name } as Registration]
+  }
   const budgets = Object.values<any>(state.teams || {}).map((t) => Number(t.budget)).filter((n) => n > 0)
   const purse = budgets.length ? budgets.reduce((a, b) => a + b, 0) / budgets.length : undefined
   const profiles = buildProfiles(regs, DATA.data, { purse })
