@@ -4,6 +4,7 @@
 import { kv } from '@/lib/kv'
 import { fanNames } from '@/lib/fans'
 import { bulkCounts, MIN_TO_QUALIFY } from '@/lib/bulkPredictions'
+import { cached } from '@/lib/cache'
 
 export const WINDOW_MS = 75_000
 const LEADERBOARD = 'pred:leaderboard:v1' // hash phone -> total points
@@ -49,6 +50,9 @@ export async function savePrediction(roundId: string, phone: string, pred: Predi
 export async function getPredictions(roundId: string): Promise<Record<string, Prediction>> {
   return kv.hgetall(roundKey(roundId))
 }
+
+/** Same, but shared for a moment across the many phones polling the live round. */
+export const getPredictionsCached = (roundId: string) => cached(`preds:${roundId}`, 2000, () => getPredictions(roundId))
 
 export function crowdSummary(preds: Prediction[], team?: string) {
   const counts = new Map<string, number>()
@@ -115,13 +119,15 @@ export async function unscoreRound(soldName: string) {
 }
 
 export async function lastResult(): Promise<RoundResult | null> {
-  const id = await kv.get(LAST)
-  return id ? kv.hget(RESULTS, id) : null
+  return cached('lastResult', 2000, async () => {
+    const id = await kv.get(LAST)
+    return id ? kv.hget(RESULTS, id) : null
+  })
 }
 
 /** Only fans with at least MIN_TO_QUALIFY pre-auction price predictions are ranked. */
 export async function leaderboard(limit = 10, me?: string) {
-  const [totals, names, counts] = await Promise.all([kv.hgetall(LEADERBOARD), fanNames(), bulkCounts()])
+  const [totals, names, counts] = await cached('leaderboard', 5000, () => Promise.all([kv.hgetall(LEADERBOARD), fanNames(), bulkCounts()]))
   const all = Object.entries(totals)
     .map(([phone, pts]) => ({ phone, name: names[phone] || 'Fan', points: Number(pts) || 0 }))
     .filter((r) => r.points > 0)

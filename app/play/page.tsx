@@ -44,7 +44,7 @@ export default function PlayPage() {
 
   useEffect(() => {
     load()
-    const id = setInterval(load, 2500)
+    const id = setInterval(() => !document.hidden && load(), 3000)
     const tick = setInterval(() => setNow(Date.now()), 250)
     return () => {
       clearInterval(id)
@@ -88,7 +88,7 @@ export default function PlayPage() {
       <div className="mx-auto max-w-md space-y-5">
         <header className="flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.35em] text-brand-soft">JCL 2026 · Auction night</div>
+            <div className="text-base font-bold uppercase tracking-[0.25em] text-brand-soft sm:text-lg">JCL 2026 · Auction night</div>
             <h1 className="font-display text-5xl leading-none tracking-display">Call the bid</h1>
           </div>
           {fan && (

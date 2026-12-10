@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { kv } from '@/lib/kv'
+import { cached } from '@/lib/cache'
 import { currentFan } from '@/lib/fans'
-import { getPredictions, lastResult, leaderboard, roundIdFor, roundWindow, savePrediction } from '@/lib/predictions'
+import { getPredictions, getPredictionsCached, lastResult, leaderboard, roundIdFor, roundWindow, savePrediction } from '@/lib/predictions'
 import { getProfiles } from '@/lib/profilesServer'
 import { normName } from '@/lib/playerProfiles'
 import { ageIndex, teamSummary } from '@/lib/auctionRules'
@@ -10,7 +11,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 async function roundInfo(req: Request) {
-  const state = (await kv.get('auction:state:v1')) || {}
+  const state = (await cached('auctionState', 1500, () => kv.get('auction:state:v1'))) || {}
   const pick = state.currentPick as { fullName: string; time: string } | null
   // same money rules as the auction desk (base-player fees included)
   const ageOf = ageIndex(await getProfiles(req).catch(() => []))
@@ -31,7 +32,7 @@ async function roundInfo(req: Request) {
 export async function GET(req: Request) {
   const fan = await currentFan(req)
   const { round, teams } = await roundInfo(req)
-  const preds = round ? await getPredictions(round.id) : {}
+  const preds = round ? await getPredictionsCached(round.id) : {}
   const last = await lastResult()
   const lastFair = last ? (await getProfiles(req).catch(() => [])).find((p) => p.key === normName(last.player))?.fairPrice ?? null : null
   const board = await leaderboard(10, fan?.phone)
