@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og'
-import { cardData, displayFont, photoDataUrl } from '@/lib/cardData'
+import { cardData, displayFont, photoDataUrl, teamLogoDataUrl } from '@/lib/cardData'
 import { TONE } from '@/lib/playerProfiles'
 
 export const runtime = 'nodejs'
@@ -12,7 +12,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
   const data = await cardData(req, params.slug)
   if (!data) return new Response('Player not found', { status: 404 })
   const { profile: p, status, team, price, verdict } = data
-  const [photo, font] = await Promise.all([photoDataUrl(p.photoUrl), displayFont()])
+  const [photo, font, logo] = await Promise.all([photoDataUrl(p.photoUrl), displayFont(), teamLogoDataUrl(req, team)])
   const D = font ? 'Bebas' : 'sans-serif'
   const initials = p.fullName
     .split(/\s+/)
@@ -72,7 +72,15 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 34, padding: '0 50px' }}>
           <div style={{ fontFamily: D, fontSize: p.fullName.length > 20 ? 92 : 112, lineHeight: 1, textAlign: 'center' }}>{p.fullName.toUpperCase()}</div>
           <div style={{ fontSize: 28, color: '#A7B4C8', marginTop: 6 }}>{[p.role, p.age ? `${p.age} yrs` : null].filter(Boolean).join('  ·  ')}</div>
-          {sub && <div style={{ fontFamily: D, fontSize: 64, color: '#5EEAD4', marginTop: 14, letterSpacing: 2 }}>{sub}</div>}
+          {sub && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 22, marginTop: 14 }}>
+              {logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logo} width={96} height={96} style={{ width: 96, height: 96, borderRadius: 20, objectFit: 'cover', border: '3px solid #26344F' }} alt="" />
+              ) : null}
+              <div style={{ fontFamily: D, fontSize: 64, color: '#5EEAD4', letterSpacing: 2 }}>{sub}</div>
+            </div>
+          )}
         </div>
 
         {/* price + verdict */}

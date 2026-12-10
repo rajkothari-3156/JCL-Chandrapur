@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import type { PlayerProfile, PublicProfile, Verdict } from '@/lib/playerProfiles'
 import { AXES, TONE } from '@/lib/playerProfiles'
+import TeamLogo from '@/components/TeamLogo'
 export { TONE }
 
 
@@ -71,7 +72,10 @@ export function FairPricePanel({ profile }: { profile: PublicProfile | null | un
             <>
               <div className="text-muted">{profile.lastAuction.retained ? 'Retained' : 'Sold'} in {profile.lastAuction.year} for</div>
               <div className="font-display text-3xl text-fg">{profile.lastAuction.price}</div>
-              <div className="text-xs text-muted">{profile.lastAuction.team}</div>
+              <div className="flex items-center justify-end gap-1.5 text-xs text-muted">
+                <TeamLogo name={profile.lastAuction.team} size={22} />
+                {profile.lastAuction.team}
+              </div>
             </>
           ) : (
             <div className="rounded-full bg-brand/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-soft">First JCL auction</div>
