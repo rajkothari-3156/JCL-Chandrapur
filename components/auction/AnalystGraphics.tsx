@@ -114,7 +114,7 @@ export function StealMeter({ verdict, price, fair }: { verdict: Verdict; price: 
     { from: 144, to: 108, c: TONE.teal },
     { from: 108, to: 72, c: TONE.gold },
     { from: 72, to: 36, c: TONE.orange },
-    { from: 36, to: 0, c: TONE.red },
+    { from: 36, to: 0, c: TONE.orange },
   ]
   const arc = (a0: number, a1: number, r: number) => {
     const p = (a: number) => [150 + r * Math.cos((a * Math.PI) / 180), 150 - r * Math.sin((a * Math.PI) / 180)]
@@ -130,8 +130,8 @@ export function StealMeter({ verdict, price, fair }: { verdict: Verdict; price: 
           <path key={z.from} d={arc(z.from, z.to, 120)} stroke={z.c} strokeWidth={26} fill="none" opacity={0.9} />
         ))}
         <text x="22" y="172" fill="#A7B4C8" fontSize="12" fontWeight={700}>STEAL</text>
-        <text x="240" y="172" fill="#A7B4C8" fontSize="12" fontWeight={700}>OVERPAID</text>
-        <g style={{ transform: `rotate(${shown * 90}deg)` /* -90 = steal (left), +90 = overpaid (right) */, transformOrigin: '150px 150px', transition: 'transform 1.6s cubic-bezier(.2,1.4,.4,1)' }}>
+        <text x="236" y="172" fill="#A7B4C8" fontSize="12" fontWeight={700}>PREMIUM</text>
+        <g style={{ transform: `rotate(${shown * 90}deg)` /* -90 = steal (left), +90 = premium (right) */, transformOrigin: '150px 150px', transition: 'transform 1.6s cubic-bezier(.2,1.4,.4,1)' }}>
           <line x1="150" y1="150" x2="150" y2="42" stroke="#fff" strokeWidth={6} strokeLinecap="round" />
         </g>
         <circle cx="150" cy="150" r="13" fill="#fff" />
