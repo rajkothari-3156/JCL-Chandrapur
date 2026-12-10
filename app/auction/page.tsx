@@ -29,6 +29,7 @@ type AuctionState = {
   settings?: AuctionSettings
   currentPick?: { fullName: string; time: string } | null
   unsold?: Array<{ fullName: string; time: string; rounds?: number; unassigned?: boolean }>
+  startedAt?: string | null
 }
 
 function norm(s: string) {
@@ -501,6 +502,30 @@ export default function AuctionPage() {
             {activeTab==='setup' && (
             <div className="space-y-4">
             <TeamSetup key={Object.keys(state?.teams || {}).join('|') || 'new'} state={state} regs={regs} save={saveSetup} />
+            <div className="card p-5 flex flex-wrap items-center gap-3">
+              <div className="flex-1 min-w-[240px]">
+                <div className="font-display text-2xl tracking-display text-fg">Fan price predictions</div>
+                <div className="text-sm text-muted">
+                  {state?.startedAt
+                    ? `Locked since ${new Date(state.startedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}. They lock by themselves when the first player is put up.`
+                    : 'Open — fans can set and change prices on /play. They lock by themselves when the first player is put up.'}
+                </div>
+              </div>
+              <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${state?.startedAt ? 'bg-red-500/15 text-red-300' : 'bg-brand/20 text-brand-soft'}`}>
+                {state?.startedAt ? 'Locked' : 'Open'}
+              </span>
+              <button
+                className="btn-secondary"
+                onClick={async () => {
+                  const open = Boolean(state?.startedAt)
+                  if (!confirm(open ? 'Reopen predictions so fans can change prices again?' : 'Lock predictions now? Fans will no longer be able to change prices.')) return
+                  const r = await api('setPredictionsOpen', { open })
+                  if (!failed(r)) notify(open ? 'Predictions reopened' : 'Predictions locked', 'success')
+                }}
+              >
+                {state?.startedAt ? 'Reopen' : 'Lock now'}
+              </button>
+            </div>
             <div className="card p-5">
               <div>
                 <div className="font-display text-2xl tracking-display text-fg mb-3">Danger Zone</div>

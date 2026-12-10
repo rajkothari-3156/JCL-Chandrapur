@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
 import { scoreRound, unscoreRound } from '@/lib/predictions'
+import { scoreBulk, unscoreBulk } from '@/lib/bulkPredictions'
 import { GET as getSortedRegistrations } from '@/app/api/registrations/sorted/route'
 import { ageIndex, AgeSlot, DEFAULT_SETTINGS, normKey as normName, PRICE_STEP, Retention, settingsOf, summaries, teamSummary } from '@/lib/auctionRules'
 
@@ -19,6 +20,8 @@ type State = {
   unsold: Array<{ fullName: string; time: string; rounds?: number; unassigned?: boolean }>
   currentPick: { fullName: string; time: string } | null
   settings?: typeof DEFAULT_SETTINGS
+  /** Set when the first player goes up; locks fans' pre-auction price predictions. */
+  startedAt?: string | null
 }
 
 async function readState(): Promise<State> {
@@ -32,6 +35,7 @@ async function readState(): Promise<State> {
     unsold: base.unsold || [],
     currentPick: base.currentPick || null,
     settings: settingsOf(base),
+    startedAt: base.startedAt || null,
   }
 }
 
@@ -106,7 +110,10 @@ export async function POST(req: Request) {
       const pickForScoring = state.currentPick
       state.currentPick = null
       await writeState(state)
+      state.startedAt = state.startedAt || new Date().toISOString()
+      await writeState(state)
       await scoreRound(pickForScoring, fullName, team, points)
+      await scoreBulk(fullName, points)
       return respond(state)
     }
 
@@ -119,6 +126,7 @@ export async function POST(req: Request) {
       delete state.sold[key]
       await writeState(state)
       await unscoreRound(fullName)
+      await unscoreBulk(fullName)
       return respond(state)
     }
 
@@ -141,6 +149,10 @@ export async function POST(req: Request) {
       if (!found) return fail('Player not found in team', 404)
       if (state.sold[key]) state.sold[key].points = points
       await writeState(state)
+      if (state.sold[key]) {
+        await unscoreBulk(fullName)
+        await scoreBulk(fullName, points)
+      }
       return respond(state)
     }
 
@@ -255,6 +267,13 @@ export async function POST(req: Request) {
       if (state.sold[key]) return fail(`${fullName} is already sold`, 409)
       if (retainedBy(state, key)) return fail(`${fullName} is a base player`, 409)
       state.currentPick = { fullName, time: new Date().toISOString() }
+      state.startedAt = state.startedAt || state.currentPick.time // first player up: predictions lock
+      await writeState(state)
+      return respond(state)
+    }
+
+    if (action === 'setPredictionsOpen') {
+      state.startedAt = body.open ? null : state.startedAt || new Date().toISOString()
       await writeState(state)
       return respond(state)
     }

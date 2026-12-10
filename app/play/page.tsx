@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Trophy, Timer, CheckCircle2, LogOut } from 'lucide-react'
 import { FanGate, useFan } from '@/components/fans/FanGate'
+import { BulkPredictions } from '@/components/fans/BulkPredictions'
 
 type Feed = {
   now: number
@@ -99,11 +100,13 @@ export default function PlayPage() {
 
         {!ready ? null : !fan ? (
           <>
-            <p className="text-muted">Guess which team buys each player and for how much. Get the team right for 50 points, and up to 70 more for the price. Top of the leaderboard wins!</p>
+            <p className="text-muted">Before the auction: predict the price of every player, and change your picks any time until bidding starts. On the night: guess which team buys each player as they come up. Closer guesses score more points. Top of the leaderboard wins!</p>
             <FanGate onFan={setFan} />
           </>
         ) : (
           <>
+            {!feed?.round && <BulkPredictions />}
+
             {feed?.round ? (
               <section className="card space-y-4 border-gold/40">
                 <div className="flex items-start justify-between gap-3">
@@ -180,6 +183,8 @@ export default function PlayPage() {
                 <div className="text-sm text-muted">Keep this page open — it updates by itself.</div>
               </section>
             )}
+
+            {feed?.round && <BulkPredictions />}
 
             {feed?.last && (
               <section className="card space-y-2">
