@@ -2,7 +2,8 @@
 
 // After each sale, one "Share" button walks the desk through three sends, in order:
 //   1. the player who was sold — WhatsApp chat with their number and a message with their card link
-//   2. the JCL WhatsApp group — the card image via the phone's share sheet (pick the group)
+//   2. the JCL WhatsApp group — copies the message (card link shows as a big preview) and opens the
+//      group from its invite link; paste and send. "Share image instead" uses the share sheet.
 //   3. an Instagram story — a 9:16 card via the share sheet (pick Instagram → Story)
 // Websites can't post into a WhatsApp group or an Instagram story by themselves, so steps 2 and 3
 // hand the image to the phone's share sheet. Works best from a phone. Progress ticks live in this
@@ -76,6 +77,14 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
   const [open, setOpen] = useState<string | null>(null)
   const [files, setFiles] = useState<Record<string, { card?: File; story?: File; error?: string }>>({})
   const [note, setNote] = useState<string | null>(null)
+  const [groupLink, setGroupLink] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetch('/api/auction/group-link', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setGroupLink(j?.link || null))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     setOrigin(window.location.origin)
@@ -147,7 +156,20 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
     return 'unsupported'
   }
 
-  const run = async (s: (typeof sales)[number], step: Step) => {
+  const openGroup = async (s: (typeof sales)[number]) => {
+    if (!groupLink) return
+    let copied = false
+    try {
+      await navigator.clipboard.writeText(groupMessage(s, origin))
+      copied = true
+    } catch {}
+    const w = window.open(groupLink, '_blank', 'noopener')
+    if (!w) window.location.href = groupLink
+    setNote(copied ? 'Message copied — in the group, long-press the message box, Paste, and send.' : 'Could not copy the message automatically — use "Share image instead".')
+    mark(s.id, 'group')
+  }
+
+  const run = async (s: (typeof sales)[number], step: Step, viaImage = false) => {
     setNote(null)
     const f = files[s.id] || {}
     if (step === 'player') {
@@ -155,6 +177,7 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
       mark(s.id, 'player')
       return
     }
+    if (step === 'group' && groupLink && !viaImage) return openGroup(s)
     const msg = groupMessage(s, origin)
     const file = step === 'group' ? f.card : f.story
     const result = await shareFile(file, step === 'group' ? msg : undefined)
@@ -216,7 +239,8 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
                   <div className="grid grid-cols-3 gap-2">
                     {STEPS.map((st, k) => {
                       const done = !!progress[s.id]?.[st.id]
-                      const disabled = (st.id === 'player' && s.phone.length !== 10) || (st.id !== 'player' && !ready)
+                      const disabled =
+                        (st.id === 'player' && s.phone.length !== 10) || (st.id === 'story' && !ready) || (st.id === 'group' && !groupLink && !ready)
                       return (
                         <div key={st.id} className="flex flex-col items-stretch gap-1">
                           <button
@@ -238,6 +262,11 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
                       )
                     })}
                   </div>
+                  {groupLink && (
+                    <button disabled={!ready} onClick={() => run(s, 'group', true)} className="text-xs text-muted underline hover:text-fg disabled:opacity-40">
+                      Share image to the group instead
+                    </button>
+                  )}
                   {s.phone.length !== 10 && <div className="text-xs text-red-300">No phone number for this player — skip step 1.</div>}
                   {f?.error ? (
                     <div className="text-xs text-red-300">{f.error}</div>
