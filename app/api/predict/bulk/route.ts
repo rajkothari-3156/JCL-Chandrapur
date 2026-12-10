@@ -3,7 +3,12 @@ import { kv } from '@/lib/kv'
 import { currentFan } from '@/lib/fans'
 import { getProfiles } from '@/lib/profilesServer'
 import { normKey } from '@/lib/auctionRules'
-import { bulkCount, bulkScoresFor, cleanPrices, getBulk, saveBulk } from '@/lib/bulkPredictions'
+import { bulkCount, bulkScoresFor, cleanPrices, getBulk, MIN_TO_QUALIFY, saveBulk } from '@/lib/bulkPredictions'
+
+const driveThumb = (url: string | null) => {
+  const id = url?.match(/drive\.google\.com\/file\/d\/([^/]+)/)?.[1] || url?.match(/[?&]id=([^&]+)/)?.[1]
+  return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w400` : url || null
+}
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -22,6 +27,7 @@ export async function GET(req: Request) {
   const [mine, scores, fans] = await Promise.all([fan ? getBulk(fan.phone) : null, fan ? bulkScoresFor(fan.phone) : ({} as Record<string, number>), bulkCount()])
   return NextResponse.json({
     locked: Boolean(state.startedAt),
+    minToQualify: MIN_TO_QUALIFY,
     fans,
     savedAt: mine?.at || null,
     players: players
@@ -33,7 +39,20 @@ export async function GET(req: Request) {
           name: p.fullName,
           age: p.age,
           role: p.role,
-          photoUrl: p.photoUrl,
+          photoUrl: driveThumb(p.photoUrl),
+          seasons: p.seasons.map((s) => ({
+            year: s.year,
+            team: s.team,
+            matches: s.matches,
+            runs: s.runs,
+            highest: s.highest,
+            strikeRate: s.strikeRate,
+            sixes: s.sixes,
+            wickets: s.wickets,
+            overs: s.overs,
+            economy: s.economy,
+            catches: s.catches,
+          })),
           lastAuction: p.lastAuction,
           runs: p.career.runs,
           wickets: p.career.wickets,

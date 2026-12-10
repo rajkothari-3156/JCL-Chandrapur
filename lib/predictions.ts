@@ -3,6 +3,7 @@
 
 import { kv } from '@/lib/kv'
 import { fanNames } from '@/lib/fans'
+import { bulkCounts, MIN_TO_QUALIFY } from '@/lib/bulkPredictions'
 
 export const WINDOW_MS = 75_000
 const LEADERBOARD = 'pred:leaderboard:v1' // hash phone -> total points
@@ -118,16 +119,27 @@ export async function lastResult(): Promise<RoundResult | null> {
   return id ? kv.hget(RESULTS, id) : null
 }
 
+/** Only fans with at least MIN_TO_QUALIFY pre-auction price predictions are ranked. */
 export async function leaderboard(limit = 10, me?: string) {
-  const [totals, names] = await Promise.all([kv.hgetall(LEADERBOARD), fanNames()])
-  const rows = Object.entries(totals)
+  const [totals, names, counts] = await Promise.all([kv.hgetall(LEADERBOARD), fanNames(), bulkCounts()])
+  const all = Object.entries(totals)
     .map(([phone, pts]) => ({ phone, name: names[phone] || 'Fan', points: Number(pts) || 0 }))
     .filter((r) => r.points > 0)
-    .sort((a, b) => b.points - a.points)
+  const rows = all.filter((r) => (counts[r.phone] || 0) >= MIN_TO_QUALIFY).sort((a, b) => b.points - a.points)
+  const predicted = me ? counts[me] || 0 : 0
   const mine = me ? rows.findIndex((r) => r.phone === me) : -1
   return {
     top: rows.slice(0, limit).map(({ name, points }, i) => ({ rank: i + 1, name, points })),
-    me: mine >= 0 ? { rank: mine + 1, points: rows[mine].points } : null,
+    me: me
+      ? {
+          rank: mine >= 0 ? mine + 1 : null,
+          points: Number(totals[me]) || 0,
+          qualified: predicted >= MIN_TO_QUALIFY,
+          predicted,
+          needed: MIN_TO_QUALIFY,
+        }
+      : null,
     players: rows.length,
+    minToQualify: MIN_TO_QUALIFY,
   }
 }
