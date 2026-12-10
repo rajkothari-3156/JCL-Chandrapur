@@ -336,17 +336,17 @@ export const TONE = {
   red: '#EF4444',
 } as const
 
-export type Verdict = { label: 'STEAL!' | 'GREAT BUY' | 'FAIR PRICE' | 'PREMIUM' | 'OVERPAID!'; tone: 'green' | 'teal' | 'gold' | 'orange' | 'red'; needle: number }
+export type Verdict = { label: 'STEAL!' | 'GREAT BUY' | 'FAIR PRICE' | 'PREMIUM'; tone: 'green' | 'teal' | 'gold' | 'orange' | 'red'; needle: number }
 
-/** needle: -1 (massive steal) … 0 (fair) … +1 (massively overpaid) */
+/** needle: -1 (massive steal) … 0 (fair) … +1 (big premium) */
 export function verdict(price: number, fair: number): Verdict {
   const r = price / Math.max(fair, 1)
   const needle = Math.max(-1, Math.min(1, Math.log2(r) / 1.5))
   if (r <= 0.7) return { label: 'STEAL!', tone: 'green', needle }
   if (r <= 0.9) return { label: 'GREAT BUY', tone: 'teal', needle }
   if (r <= 1.15) return { label: 'FAIR PRICE', tone: 'gold', needle }
-  if (r <= 1.5) return { label: 'PREMIUM', tone: 'orange', needle }
-  return { label: 'OVERPAID!', tone: 'red', needle }
+  // Anything above fair is a "premium" — no harsher label, players and owners see these cards.
+  return { label: 'PREMIUM', tone: 'orange', needle }
 }
 
 export const AXES = ['Batting', 'Bowling', 'Fielding', 'Experience', 'Value'] as const
