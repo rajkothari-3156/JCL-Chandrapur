@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { FairPricePanel, StealMeter, useProfiles } from '@/components/auction/AnalystGraphics'
 import { normName, verdict } from '@/lib/playerProfiles'
+import TeamLogo from '@/components/TeamLogo'
 
 type AuctionState = {
   teams: Record<string, { budget: number; players: Array<{ fullName: string; points: number; time: string }> }>
@@ -151,7 +152,8 @@ export default function AuctionOBSPage() {
               <div className="text-4xl font-bold text-white mb-3">
                 {profileByKey.get(normName(lastSoldPlayer.name))?.fullName || lastSoldPlayer.name}
               </div>
-              <div className="text-3xl text-brand-soft font-semibold mb-2">
+              <div className="text-3xl text-brand-soft font-semibold mb-2 flex flex-col items-center gap-3">
+                <TeamLogo name={lastSoldPlayer.team} size={120} className="rounded-2xl shadow-2xl" />
                 {lastSoldPlayer.team}
               </div>
               <div className="text-5xl font-bold text-gold">

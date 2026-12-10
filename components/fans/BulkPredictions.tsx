@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, ChevronLeft, ChevronRight, Lock, Minus, Plus } from 'lucide-react'
+import TeamLogo from '@/components/TeamLogo'
 
 type Season = {
   year: number
@@ -200,7 +201,7 @@ export function BulkPredictions() {
             <div className="mt-2 inline-block rounded-md bg-ink/60 px-2 py-1 text-xs">
               {p.lastAuction ? (
                 <>
-                  {p.lastAuction.retained ? 'Retained' : 'Sold'} {p.lastAuction.year}: <b className="text-gold">{fmt(p.lastAuction.price)}</b> · {p.lastAuction.team}
+                  {p.lastAuction.retained ? 'Retained' : 'Sold'} {p.lastAuction.year}: <b className="text-gold">{fmt(p.lastAuction.price)}</b> · <TeamLogo name={p.lastAuction.team} size={18} /> {p.lastAuction.team}
                 </>
               ) : (
                 <span className="text-brand-soft">First JCL auction</span>
@@ -228,7 +229,12 @@ export function BulkPredictions() {
                 <tr key={s.year} className="odd:bg-ink/30">
                   <td className="py-1.5 pl-3 text-left">
                     <b>{s.year}</b>
-                    {s.team && <div className="max-w-[110px] truncate text-[10px] text-muted">{titleCase(s.team)}</div>}
+                    {s.team && (
+                      <div className="flex max-w-[120px] items-center gap-1 text-[10px] text-muted">
+                        <TeamLogo name={s.team} size={16} />
+                        <span className="truncate">{titleCase(s.team)}</span>
+                      </div>
+                    )}
                   </td>
                   <td>{s.matches}</td>
                   <td className="font-semibold text-gold">
@@ -256,7 +262,10 @@ export function BulkPredictions() {
               </span>
               {p.sold ? (
                 <span className="text-right">
-                  Sold for <b>{fmt(p.sold.price)}</b>
+                  <span className="inline-flex items-center gap-1.5">
+                    <TeamLogo name={p.sold.team} size={22} /> {p.sold.team}
+                  </span>
+                  <div>Sold for <b>{fmt(p.sold.price)}</b></div>
                   {p.points !== null && <div className="font-display text-xl text-brand-soft">+{p.points} pts</div>}
                 </span>
               ) : (

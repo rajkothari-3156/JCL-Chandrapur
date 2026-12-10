@@ -1,10 +1,16 @@
 // Team logos live in public/teams/<slug>.jpg. Teams without a file fall back to initials.
 
-const LOGOS = new Set(['chandralok-warriors', 'rising-knights', 'power-hitters', 'kt-lions', 'parshv-panthers', 'kb-challengers'])
+const LOGOS = new Set(['chandralok-warriors', 'rising-knights', 'power-hitters', 'kt-lions', 'parshv-panthers', 'kb-challengers', 'rajwada-royals'])
 
 export const teamSlug = (name: string) => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-export const teamLogo = (name: string): string | null => (LOGOS.has(teamSlug(name)) ? `/teams/${teamSlug(name)}.jpg` : null)
+// Older scorecards spell some teams differently.
+const ALIASES: Record<string, string> = { 'k-t-lions': 'kt-lions', 'parshav-panthers': 'parshv-panthers', 'royal-rajwada': 'rajwada-royals' }
+
+export const teamLogo = (name: string): string | null => {
+  const slug = ALIASES[teamSlug(name)] || teamSlug(name)
+  return LOGOS.has(slug) ? `/teams/${slug}.jpg` : null
+}
 
 export const teamInitials = (name: string) =>
   String(name || '')
@@ -23,5 +29,5 @@ export const SEASON_TEAMS: Array<{ name: string; owner?: { name: string; playing
   { name: 'Parshv Panthers', below35: 'Shashank Jain', plus35: 'Varun Chakresh Jain' },
   { name: 'KB Challengers', below35: 'Aayush Puglia', plus35: 'RAJIV KHAJANCHI' },
   { name: 'Falcon Giants', below35: 'Manav Banthia', plus35: 'Ankush Puglia' },
-  { name: 'Team 8', owner: { name: 'Shanti Dugad', playing: true }, below35: 'Yogesh Chordiya', plus35: 'Shanti Dugad' },
+  { name: 'Rajwada Royals', owner: { name: 'Shanti Dugad', playing: true }, below35: 'Yogesh Chordiya', plus35: 'Shanti Dugad' },
 ]
