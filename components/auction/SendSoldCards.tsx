@@ -1,20 +1,17 @@
 'use client'
 
-// After each sale, one "Share" button walks the desk through three sends, in order:
+// After each sale, one "Share" button walks the desk through two sends, in order:
 //   1. the player who was sold — WhatsApp chat with their number and a message with their card link
 //   2. the JCL WhatsApp group — copies the message (card link shows as a big preview) and opens the
 //      group from its invite link; paste and send. "Share image instead" uses the share sheet.
-//   3. an Instagram story — a 9:16 card via the share sheet (pick Instagram → Story)
-// Websites can't post into a WhatsApp group or an Instagram story by themselves, so steps 2 and 3
-// hand the image to the phone's share sheet. Works best from a phone. Progress ticks live in this
-// browser only.
+// Progress ticks live in this browser only. (A 9:16 story image is still at /api/card/<slug>?format=story.)
 
 import { useEffect, useMemo, useState } from 'react'
 import { normName } from '@/lib/playerProfiles'
 
 type Sale = { fullName: string; team: string; points: number; time: string }
 type Reg = { fullName: string; contact: string | null }
-type Step = 'player' | 'group' | 'story'
+type Step = 'player' | 'group'
 type Progress = Record<string, Partial<Record<Step, true>>>
 
 const PROGRESS_KEY = 'jcl:sold-cards-progress:v2'
@@ -22,7 +19,6 @@ const OLD_SENT_KEY = 'jcl:sold-cards-sent:v1'
 const STEPS: Array<{ id: Step; label: string }> = [
   { id: 'player', label: 'Player' },
   { id: 'group', label: 'JCL group' },
-  { id: 'story', label: 'Insta story' },
 ]
 const slugFor = (name: string) => normName(name).replace(/ /g, '-')
 const phone10 = (v: string | null) => String(v || '').replace(/\D/g, '').slice(-10)
@@ -33,7 +29,7 @@ const firstName = (n: string) => {
 const titleCase = (n: string) => n.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 const version = (sale: Sale) => 'sold-' + (Date.parse(sale.time) || Date.now()).toString(36)
 const cardUrl = (sale: Sale, origin: string) => `${origin}/card/${slugFor(sale.fullName)}?v=${version(sale)}`
-const imageUrl = (sale: Sale, story = false) => `/api/card/${slugFor(sale.fullName)}?v=${version(sale)}${story ? '&format=story' : ''}`
+const imageUrl = (sale: Sale) => `/api/card/${slugFor(sale.fullName)}?v=${version(sale)}`
 
 export function soldMessage(sale: Sale, origin: string) {
   return [
@@ -75,7 +71,7 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
   const [origin, setOrigin] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
-  const [files, setFiles] = useState<Record<string, { card?: File; story?: File; error?: string }>>({})
+  const [files, setFiles] = useState<Record<string, { card?: File; error?: string }>>({})
   const [note, setNote] = useState<string | null>(null)
   const [groupLink, setGroupLink] = useState<string | null>(null)
 
@@ -125,16 +121,16 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
     [sold, regs, contactOf]
   )
 
-  // Fetch both images as soon as a row is opened, so the share sheet opens instantly on tap
+  // Fetch the card image as soon as a row is opened, so the share sheet opens instantly on tap
   // (browsers only allow sharing straight after a tap, not after a slow download).
   useEffect(() => {
     const s = sales.find((x) => x.id === open)
     if (!s || files[s.id]) return
     const slug = slugFor(s.fullName)
     setFiles((f) => ({ ...f, [s.id]: {} }))
-    Promise.all([toFile(imageUrl(s), `jcl-2026-${slug}.png`), toFile(imageUrl(s, true), `jcl-2026-${slug}-story.png`)])
-      .then(([card, story]) => setFiles((f) => ({ ...f, [s.id]: { card, story } })))
-      .catch(() => setFiles((f) => ({ ...f, [s.id]: { error: 'Could not load the card images' } })))
+    toFile(imageUrl(s), `jcl-2026-${slug}.png`)
+      .then((card) => setFiles((f) => ({ ...f, [s.id]: { card } })))
+      .catch(() => setFiles((f) => ({ ...f, [s.id]: { error: 'Could not load the card image' } })))
   }, [open, sales, files])
 
   if (!sales.length) return null
@@ -179,21 +175,17 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
     }
     if (step === 'group' && groupLink && !viaImage) return openGroup(s)
     const msg = groupMessage(s, origin)
-    const file = step === 'group' ? f.card : f.story
-    const result = await shareFile(file, step === 'group' ? msg : undefined)
+    const file = f.card
+    const result = await shareFile(file, msg)
     if (result === 'loading') return setNote('Card is still loading — tap again in a second.')
     if (result === 'shared') return mark(s.id, step)
     if (result === 'cancelled') return
-    // Desktop browsers can't hand images to WhatsApp / Instagram: download instead.
+    // Desktop browsers can't hand images to WhatsApp: download instead.
     if (file) download(file)
-    if (step === 'group') {
-      try {
-        await navigator.clipboard.writeText(msg)
-      } catch {}
-      setNote('Card downloaded and message copied. Open the JCL group in WhatsApp, attach the image and paste. (On a phone this opens the share menu directly.)')
-    } else {
-      setNote('Story image downloaded. Instagram stories can only be posted from a phone — open this page on a phone to share straight to Instagram.')
-    }
+    try {
+      await navigator.clipboard.writeText(msg)
+    } catch {}
+    setNote('Card downloaded and message copied. Open the JCL group in WhatsApp, attach the image and paste. (On a phone this opens the share menu directly.)')
     mark(s.id, step)
   }
 
@@ -202,7 +194,7 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
       <div className="flex items-center justify-between">
         <div>
           <div className="text-lg font-semibold">Share SOLD cards</div>
-          <div className="text-xs text-muted">Player on WhatsApp → JCL group → Instagram story. Best from a phone.</div>
+          <div className="text-xs text-muted">Player on WhatsApp → JCL group. Best from a phone.</div>
         </div>
         <div className="text-sm text-muted">{pending ? `${pending} to share` : 'All shared ✓'}</div>
       </div>
@@ -211,9 +203,9 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
           const n = doneCount(s.id)
           const isOpen = open === s.id
           const f = files[s.id]
-          const ready = !!f?.card && !!f?.story
+          const ready = !!f?.card
           return (
-            <li key={s.id} className={`rounded-lg border p-2 ${i === 0 && n < 3 ? 'border-green-500/60 bg-green-500/10' : 'border-line'}`}>
+            <li key={s.id} className={`rounded-lg border p-2 ${i === 0 && n < STEPS.length ? 'border-green-500/60 bg-green-500/10' : 'border-line'}`}>
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{s.fullName}</div>
@@ -229,18 +221,18 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
                     setNote(null)
                     setOpen(isOpen ? null : s.id)
                   }}
-                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${n === 3 ? 'border border-line text-muted' : 'bg-green-600 text-white hover:bg-green-500'}`}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${n === STEPS.length ? 'border border-line text-muted' : 'bg-green-600 text-white hover:bg-green-500'}`}
                 >
-                  {n === 3 ? 'Shared ✓' : n ? `Share (${n}/3)` : 'Share'}
+                  {n === STEPS.length ? 'Shared ✓' : n ? `Share (${n}/${STEPS.length})` : 'Share'}
                 </button>
               </div>
               {isOpen && (
                 <div className="mt-2 space-y-2 border-t border-line pt-2">
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     {STEPS.map((st, k) => {
                       const done = !!progress[s.id]?.[st.id]
                       const disabled =
-                        (st.id === 'player' && s.phone.length !== 10) || (st.id === 'story' && !ready) || (st.id === 'group' && !groupLink && !ready)
+                        (st.id === 'player' && s.phone.length !== 10) || (st.id === 'group' && !groupLink && !ready)
                       return (
                         <div key={st.id} className="flex flex-col items-stretch gap-1">
                           <button
