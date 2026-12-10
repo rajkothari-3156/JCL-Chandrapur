@@ -1,0 +1,84 @@
+// Pre-auction price predictions: before the first player goes up, fans enter a price for as many
+// players as they like (steps of 100) and can change them until the auction starts. Each player's
+// predictions are scored the moment that player is sold, into the same leaderboard as live calls.
+
+import { kv } from '@/lib/kv'
+import { normKey } from '@/lib/auctionRules'
+
+const BULK = 'pred:bulk:v1' // hash phone -> BulkEntry
+const SCORES = 'pred:bulkScores:v1' // hash player key -> { [phone]: points } (for undo / results)
+const LEADERBOARD = 'pred:leaderboard:v1' // shared with live calls
+
+export const MIN_PRICE = 100
+export const MAX_PRICE = 10000
+export const STEP = 100
+
+export type BulkEntry = { prices: Record<string, number>; at: string; name?: string }
+
+/** Up to 50 points, falling off linearly to 0 at 100% error; within ±5% earns +20. */
+export function scorePrice(guess: number, price: number) {
+  const err = Math.abs(guess - price) / Math.max(price, 200)
+  return Math.round(50 * Math.max(0, 1 - err)) + (err <= 0.05 ? 20 : 0)
+}
+
+/** Keeps only valid prices (multiples of 100 within range) for players in the pool. */
+export function cleanPrices(input: any, pool: Set<string>): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const [k, v] of Object.entries(input && typeof input === 'object' ? input : {})) {
+    const key = normKey(k)
+    const n = Math.round(Number(v) / STEP) * STEP
+    if (pool.has(key) && Number.isFinite(n) && n >= MIN_PRICE && n <= MAX_PRICE) out[key] = n
+  }
+  return out
+}
+
+export async function getBulk(phone: string): Promise<BulkEntry | null> {
+  return kv.hget(BULK, phone)
+}
+
+export async function saveBulk(phone: string, entry: BulkEntry) {
+  await kv.hset(BULK, phone, entry)
+}
+
+export async function bulkCount() {
+  return Object.keys(await kv.hgetall(BULK)).length
+}
+
+export async function bulkScoresFor(phone: string): Promise<Record<string, number>> {
+  const all = await kv.hgetall(SCORES)
+  const out: Record<string, number> = {}
+  for (const [player, scores] of Object.entries(all)) if (scores && phone in scores) out[player] = Number(scores[phone]) || 0
+  return out
+}
+
+/** Called after a sale is recorded. Never throws. */
+export async function scoreBulk(soldName: string, price: number) {
+  try {
+    const key = normKey(soldName)
+    if (await kv.hget(SCORES, key)) return // already scored
+    const all: Record<string, BulkEntry> = await kv.hgetall(BULK)
+    const scores: Record<string, number> = {}
+    for (const [phone, e] of Object.entries(all)) {
+      const guess = e?.prices?.[key]
+      if (!guess) continue
+      scores[phone] = scorePrice(guess, price)
+      if (scores[phone]) await kv.hincrby(LEADERBOARD, phone, scores[phone])
+    }
+    await kv.hset(SCORES, key, scores)
+  } catch (e) {
+    console.error('[bulkPredictions] scoring failed', e)
+  }
+}
+
+/** Called when a sale is undone or its price is edited. Never throws. */
+export async function unscoreBulk(soldName: string) {
+  try {
+    const key = normKey(soldName)
+    const scores: Record<string, number> | null = await kv.hget(SCORES, key)
+    if (!scores) return
+    for (const [phone, pts] of Object.entries(scores)) if (pts) await kv.hincrby(LEADERBOARD, phone, -pts)
+    await kv.hdel(SCORES, key)
+  } catch (e) {
+    console.error('[bulkPredictions] unscoring failed', e)
+  }
+}
