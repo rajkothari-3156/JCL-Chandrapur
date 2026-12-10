@@ -35,8 +35,9 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
       ]
   const accent = verdict ? TONE[verdict.tone] : '#FBBF24'
 
-  return new ImageResponse(
-    (
+  // ?format=story → 1080×1920 for Instagram / WhatsApp stories: the same card with a banner above and below.
+  const story = new URL(req.url).searchParams.get('format') === 'story'
+  const card = (
       <div style={{ width: W, height: H, display: 'flex', flexDirection: 'column', background: 'linear-gradient(160deg, #16223A 0%, #0B1220 45%, #05080f 100%)', color: '#F8FAFC', fontFamily: 'sans-serif', position: 'relative', overflow: 'hidden' }}>
         {/* gold glow + diagonal stripe */}
         <div style={{ position: 'absolute', top: -300, right: -300, width: 900, height: 900, borderRadius: 900, background: 'radial-gradient(circle, rgba(251,191,36,0.35) 0%, rgba(251,191,36,0) 65%)', display: 'flex' }} />
@@ -112,10 +113,31 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
           {`${p.isNew ? 'FIRST JCL SEASON' : 'JCL CAREER 2023–2025'} · ${new URL(req.url).host}`}
         </div>
       </div>
+  )
+  const SH = 1920
+  const host = new URL(req.url).host
+
+  return new ImageResponse(
+    story ? (
+      <div style={{ width: W, height: SH, display: 'flex', flexDirection: 'column', background: '#05080f', color: '#F8FAFC', fontFamily: 'sans-serif' }}>
+        <div style={{ height: (SH - H) / 2, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(180deg, #0B1220 0%, #16223A 100%)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <div style={{ width: 22, height: 22, borderRadius: 22, background: '#EF4444', display: 'flex' }} />
+            <div style={{ fontFamily: D, fontSize: 64, letterSpacing: 4, color: '#FBBF24' }}>LIVE · JCL 2026 AUCTION</div>
+          </div>
+        </div>
+        {card}
+        <div style={{ height: (SH - H) / 2, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(0deg, #0B1220 0%, #16223A 100%)' }}>
+          <div style={{ fontFamily: D, fontSize: 52, letterSpacing: 2, color: '#5EEAD4' }}>PREDICT THE PRICES · WIN PRIZES</div>
+          <div style={{ fontSize: 30, color: '#A7B4C8', marginTop: 8, letterSpacing: 2 }}>{`${host}/play`}</div>
+        </div>
+      </div>
+    ) : (
+      card
     ),
     {
       width: W,
-      height: H,
+      height: story ? SH : H,
       fonts: font ? [{ name: 'Bebas', data: font, weight: 400, style: 'normal' }] : undefined,
       headers: { 'Cache-Control': 'public, max-age=60, s-maxage=60' },
     }
