@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { kv } from '@/lib/kv'
+import { cached } from '@/lib/cache'
 import { currentFan } from '@/lib/fans'
 import { getProfiles } from '@/lib/profilesServer'
 import { normKey } from '@/lib/auctionRules'
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic'
 
 /** Everyone who will go under the hammer: registered players minus base players. */
 async function pool(req: Request) {
-  const [profiles, state] = await Promise.all([getProfiles(req), kv.get('auction:state:v1')])
+  const [profiles, state] = await Promise.all([getProfiles(req), cached('auctionState', 1500, () => kv.get('auction:state:v1'))])
   const base = new Set(Object.values(state?.retentions || {}).flatMap((rs: any) => (rs || []).map((r: any) => normKey(r.fullName))))
   const players = profiles.filter((p) => !base.has(normKey(p.fullName)))
   return { players, state: state || {} }
@@ -24,7 +25,7 @@ async function pool(req: Request) {
 export async function GET(req: Request) {
   const fan = await currentFan(req)
   const { players, state } = await pool(req)
-  const [mine, scores, fans] = await Promise.all([fan ? getBulk(fan.phone) : null, fan ? bulkScoresFor(fan.phone) : ({} as Record<string, number>), bulkCount()])
+  const [mine, scores, fans] = await Promise.all([fan ? getBulk(fan.phone) : null, fan ? bulkScoresFor(fan.phone) : ({} as Record<string, number>), cached('bulkCount', 10_000, bulkCount)])
   return NextResponse.json({
     locked: Boolean(state.startedAt),
     minToQualify: MIN_TO_QUALIFY,

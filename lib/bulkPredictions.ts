@@ -4,6 +4,7 @@
 
 import { kv } from '@/lib/kv'
 import { normKey } from '@/lib/auctionRules'
+import { cached } from '@/lib/cache'
 
 const BULK = 'pred:bulk:v1' // hash phone -> BulkEntry
 const SCORES = 'pred:bulkScores:v1' // hash player key -> { [phone]: points } (for undo / results)
@@ -53,7 +54,7 @@ export async function bulkCounts(): Promise<Record<string, number>> {
 }
 
 export async function bulkScoresFor(phone: string): Promise<Record<string, number>> {
-  const all = await kv.hgetall(SCORES)
+  const all = await cached('bulkScores', 5000, () => kv.hgetall(SCORES))
   const out: Record<string, number> = {}
   for (const [player, scores] of Object.entries(all)) if (scores && phone in scores) out[player] = Number(scores[phone]) || 0
   return out

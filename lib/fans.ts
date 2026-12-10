@@ -3,6 +3,7 @@
 
 import { createHash, randomBytes, timingSafeEqual } from 'crypto'
 import { kv } from '@/lib/kv'
+import { cached } from '@/lib/cache'
 
 const FANS = 'fans:v1' // hash phone -> { name, pin, createdAt }
 const SESSIONS = 'fans:sessions:v1' // hash token -> phone
@@ -70,10 +71,13 @@ function tokenFrom(req: Request) {
 export async function currentFan(req: Request): Promise<Fan | null> {
   const token = tokenFrom(req)
   if (!token) return null
-  const phone = await kv.hget(SESSIONS, token)
-  if (!phone) return null
-  const rec = await kv.hget(FANS, String(phone))
-  return rec ? { phone: String(phone), name: rec.name } : null
+  // sessions change rarely; a short per-instance cache saves two lookups on every poll
+  return cached(`fan:${token}`, 30_000, async () => {
+    const phone = await kv.hget(SESSIONS, token)
+    if (!phone) return null
+    const rec = await kv.hget(FANS, String(phone))
+    return rec ? { phone: String(phone), name: rec.name } : null
+  })
 }
 
 export const sessionToken = tokenFrom
