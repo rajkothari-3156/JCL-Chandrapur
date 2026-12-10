@@ -91,3 +91,16 @@ export async function fanNames(): Promise<Record<string, string>> {
 export function cookieHeader(token: string, maxAgeDays = 120) {
   return `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeDays * 86400}${process.env.VERCEL ? '; Secure' : ''}`
 }
+
+/** Admin view: every fan account with join date and how many devices are logged in. */
+export async function listFans() {
+  const [fans, sessions] = await Promise.all([kv.hgetall(FANS), kv.hgetall(SESSIONS)])
+  const devices: Record<string, number> = {}
+  for (const phone of Object.values(sessions)) devices[String(phone)] = (devices[String(phone)] || 0) + 1
+  return Object.entries(fans).map(([phone, r]: [string, any]) => ({
+    phone,
+    name: r?.name || 'Fan',
+    joinedAt: r?.createdAt || null,
+    devices: devices[phone] || 0,
+  }))
+}
