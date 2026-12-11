@@ -14,10 +14,11 @@ const driveThumb = (url: string | null) => {
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-/** Everyone who will go under the hammer: registered players minus base players. */
+/** Everyone who will go under the hammer: registered players minus base players and withdrawn players. */
 async function pool(req: Request) {
   const [profiles, state] = await Promise.all([getProfiles(req), cached('auctionState', 1500, () => kv.get('auction:state:v1'))])
   const base = new Set(Object.values(state?.retentions || {}).flatMap((rs: any) => (rs || []).map((r: any) => normKey(r.fullName))))
+  for (const w of state?.withdrawn || []) base.add(normKey(w.fullName))
   const players = profiles.filter((p) => !base.has(normKey(p.fullName)))
   return { players, state: state || {} }
 }

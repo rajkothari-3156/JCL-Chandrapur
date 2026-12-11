@@ -7,11 +7,10 @@ import { StealMeter } from '@/components/auction/AnalystGraphics'
 import { PlayerPhoto, useAuctionFeed, useStage } from '@/components/auction/useAuctionFeed'
 import TeamLogo from '@/components/TeamLogo'
 import { verdict } from '@/lib/playerProfiles'
-import { SPONSOR_GROUPS } from '@/lib/sponsors'
+import { AuctionPartnerBadge, SoldBackdrop } from '@/components/auction/AuctionPartner'
 
 const W = 1920
 const H = 1080
-const AUCTION_PARTNER = SPONSOR_GROUPS.flatMap((g) => g.sponsors).find((s) => s.detail === 'Auction Partner')
 
 export default function PresentPage() {
   const { state, current, info, age, sold, celebrate, profileOf } = useAuctionFeed()
@@ -26,7 +25,7 @@ export default function PresentPage() {
       <div className="absolute left-1/2 top-1/2" style={{ width: W, height: H, transform: `translate(-50%, -50%) scale(${scale})` }}>
         <div className="flex h-full w-full flex-col bg-[radial-gradient(ellipse_at_top,#14233f_0%,#070b14_70%)] text-white">
           {/* Top bar */}
-          <div className="flex h-[110px] items-center justify-between border-b-2 border-gold/40 px-12">
+          <div className="flex h-[170px] items-center justify-between border-b-2 border-gold/40 px-12">
             <div className="font-display text-[64px] leading-none tracking-display">
               JCL <span className="text-gold">AUCTION</span> 2026
             </div>
@@ -35,13 +34,7 @@ export default function PresentPage() {
                 <div className="text-[22px] uppercase tracking-[0.25em] text-white/60">Sold</div>
                 <div className="font-display text-[52px] leading-none text-gold">{soldCount}</div>
               </div>
-              {AUCTION_PARTNER?.logo && (
-                <div className="flex items-center gap-4 rounded-2xl bg-white px-4 py-2">
-                  <span className="text-[18px] font-bold uppercase leading-tight tracking-wider text-gray-700">Auction<br />partner</span>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={AUCTION_PARTNER.logo} alt={AUCTION_PARTNER.name} className="h-[70px] w-[70px] object-contain" />
-                </div>
-              )}
+              <AuctionPartnerBadge logo={130} label={24} />
             </div>
           </div>
 
@@ -49,7 +42,7 @@ export default function PresentPage() {
           <div className="flex min-h-0 flex-1 items-center gap-16 px-16">
             {current ? (
               <>
-                <PlayerPhoto url={info?.photoUrl} name={current} size={560} className="rounded-[40px] border-[10px] border-gold bg-white/5 shadow-2xl" />
+                <PlayerPhoto url={info?.photoUrl} name={current} size={500} className="rounded-[40px] border-[10px] border-gold bg-white/5 shadow-2xl" />
                 <div className="min-w-0 flex-1">
                   {info?.serialNumber != null && (
                     <div className="font-display text-[90px] leading-none text-gold">#{info.serialNumber}</div>
@@ -102,17 +95,18 @@ export default function PresentPage() {
 
         {/* SOLD */}
         {celebrate && sold && (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/90">
-            <div className="text-center text-white">
-              <div className="font-display text-[220px] leading-none tracking-display text-gold">SOLD!</div>
-              <div className="mt-6 text-[90px] font-bold leading-none">{soldProfile?.fullName || sold.name}</div>
-              <div className="mt-8 flex items-center justify-center gap-8 text-[64px] font-semibold">
-                <TeamLogo name={sold.team} size={180} className="rounded-3xl" />
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-ink/95">
+            <SoldBackdrop />
+            <div className="relative text-center text-white">
+              <div className="font-display text-[150px] leading-none tracking-display text-gold">SOLD!</div>
+              <div className="mt-4 text-[84px] font-bold leading-none">{soldProfile?.fullName || sold.name}</div>
+              <div className="mt-6 flex items-center justify-center gap-8 text-[60px] font-semibold">
+                <TeamLogo name={sold.team} size={150} className="rounded-3xl" />
                 {sold.team}
               </div>
-              <div className="mt-6 font-display text-[130px] leading-none text-gold">{sold.points} points</div>
+              <div className="mt-4 font-display text-[110px] leading-none text-gold">{sold.points} points</div>
               {soldProfile?.fairPrice != null && (
-                <div className="mt-6 flex origin-top scale-150 justify-center">
+                <div className="mt-2 flex origin-top scale-110 justify-center">
                   <StealMeter verdict={verdict(sold.points, soldProfile.fairPrice)} price={sold.points} fair={soldProfile.fairPrice} />
                 </div>
               )}

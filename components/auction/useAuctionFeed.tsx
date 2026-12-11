@@ -59,11 +59,15 @@ export function useAuctionFeed() {
     return () => clearInterval(t)
   }, [])
 
+  // ?preview=sold keeps the SOLD screen up for the last sale (for rehearsals and checking the look).
+  const [preview, setPreview] = useState(false)
+  useEffect(() => setPreview(new URLSearchParams(window.location.search).get('preview') === 'sold'), [])
+
   const current = state?.currentPick?.fullName || ''
   const info = current ? regs.find((r) => norm(r.fullName) === norm(current)) || null : null
   const age = info ? parseInt(String(info.age ?? ''), 10) : NaN
   const profileOf = (name: string) => profileByKey.get(normName(name))
-  return { state, regs, current, info, age, sold, celebrate, profileOf }
+  return { state, regs, current, info, age, sold, celebrate: celebrate || (preview && !!sold), profileOf }
 }
 
 /** Fits a fixed-size stage (e.g. 1920x1080) to the window; F toggles full screen. */

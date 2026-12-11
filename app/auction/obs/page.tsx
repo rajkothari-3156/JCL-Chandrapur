@@ -7,6 +7,7 @@ import { StealMeter } from '@/components/auction/AnalystGraphics'
 import { BOTTOM_SET, MEDIA, SponsorStrip, SponsorTile, TOP_SET } from '@/components/auction/SponsorStrip'
 import { PlayerPhoto, useAuctionFeed, useStage } from '@/components/auction/useAuctionFeed'
 import TeamLogo from '@/components/TeamLogo'
+import { SoldBackdrop } from '@/components/auction/AuctionPartner'
 import { verdict } from '@/lib/playerProfiles'
 
 const W = 1920
@@ -191,7 +192,8 @@ export default function BroadcastPage() {
         {/* SOLD celebration */}
         {celebrate && sold && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-ink/95">
-            <div className="text-center text-white">
+            <SoldBackdrop />
+            <div className="relative text-center text-white">
               <div className="font-display text-[160px] leading-none tracking-display text-gold drop-shadow-2xl">SOLD!</div>
               <div className="mt-4 text-[64px] font-bold">{soldProfile?.fullName || sold.name}</div>
               <div className="mt-4 flex items-center justify-center gap-5 text-[44px] font-semibold">
