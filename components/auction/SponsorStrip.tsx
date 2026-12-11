@@ -1,0 +1,57 @@
+'use client'
+
+// Rotating sponsor tiles for the big-screen auction pages.
+import React, { useEffect, useState } from 'react'
+import { SPONSOR_GROUPS, Sponsor } from '@/lib/sponsors'
+
+const ROTATE_MS = 6000
+
+export type Tile = Sponsor & { role: string }
+const ALL: Tile[] = SPONSOR_GROUPS.flatMap((g) => g.sponsors.map((s) => ({ ...s, role: s.detail?.includes('Partner') || s.detail?.includes('Sponsor') ? s.detail! : g.title.replace(/s$/, '') })))
+export const MEDIA = ALL.filter((s) => s.detail === 'Media Partner')
+export const ROTATING = ALL.filter((s) => s.detail !== 'Media Partner')
+// Headline sponsors on top, event partners at the bottom; logos first so the strips look full.
+const byLogo = (a: Tile, b: Tile) => Number(!!b.logo) - Number(!!a.logo)
+export const TOP_SET = ROTATING.filter((s) => s.role !== 'Event Partner').sort(byLogo)
+export const BOTTOM_SET = ROTATING.filter((s) => s.role === 'Event Partner').sort(byLogo)
+
+export function SponsorTile({ s, h }: { s: Tile; h: number }) {
+  return (
+    <div className="flex h-full flex-1 flex-col overflow-hidden rounded-xl border-2 border-white/80 bg-white shadow-lg" style={{ height: h }}>
+      <div className="bg-[#7a1020] py-1 text-center text-[15px] font-bold uppercase tracking-wider text-white">{s.role}</div>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center p-2">
+        {s.logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={s.logo} alt={s.name} className="absolute inset-2 h-[calc(100%-16px)] w-[calc(100%-16px)] object-contain" />
+        ) : (
+          <div className="text-center">
+            <div className="font-display text-[40px] leading-none tracking-display text-[#7a1020]">{s.name}</div>
+            {s.detail && s.detail !== s.role && <div className="mt-1 text-[16px] font-semibold text-gray-600">{s.detail}</div>}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Shows `count` tiles from `list`, moving on by one page every ROTATE_MS. */
+export function SponsorStrip({ list, count, h, offset = 0 }: { list: Tile[]; count: number; h: number; offset?: number }) {
+  const [page, setPage] = useState(0)
+  const [fade, setFade] = useState(true)
+  useEffect(() => {
+    if (list.length <= count) return
+    const t = setInterval(() => {
+      setFade(false)
+      setTimeout(() => { setPage((p) => p + 1); setFade(true) }, 400)
+    }, ROTATE_MS + offset)
+    return () => clearInterval(t)
+  }, [list.length, count, offset])
+  if (!list.length) return null
+  const shown = Array.from({ length: Math.min(count, list.length) }, (_, i) => list[(page * count + i) % list.length])
+  return (
+    <div className={`flex h-full w-full gap-3 transition-opacity duration-500 ${fade ? 'opacity-100' : 'opacity-0'}`}>
+      {shown.map((s, i) => <SponsorTile key={`${s.name}-${i}`} s={s} h={h} />)}
+    </div>
+  )
+}
+
