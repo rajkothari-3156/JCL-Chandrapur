@@ -491,9 +491,9 @@ export default function AuctionPage() {
             <>
               {[
                 ['/auction/intro', '▶ Intro'],
-                ['/auction/broadcast', '📺 Broadcast'],
+                ['/auction/obs', '📺 OBS / Broadcast'],
                 ['/auction/present', '🖥 Presentation'],
-                ['/auction/obs', 'Player + fair price'],
+                ['/auction/overlay', 'Player + fair price'],
                 ['/auction/radar', 'Team radar'],
                 ['/auction/crowd', 'Crowd game + QR'],
                 ['/cards', 'Player cards'],

@@ -17,15 +17,15 @@ export const BOTTOM_SET = ROTATING.filter((s) => s.role === 'Event Partner').sor
 
 export function SponsorTile({ s, h, big = false }: { s: Tile; h: number; big?: boolean }) {
   return (
-    <div className="flex h-full flex-1 flex-col overflow-hidden rounded-xl border-2 border-white/80 bg-white shadow-lg" style={{ height: h }}>
-      <div className={`bg-[#7a1020] py-1 text-center font-bold uppercase tracking-wider text-white ${big ? 'text-[20px]' : 'text-[15px]'}`}>{s.role}</div>
+    <div className="flex h-full flex-1 flex-col overflow-hidden rounded-xl border border-line bg-white shadow-lg" style={{ height: h }}>
+      <div className={`bg-ink py-1 text-center font-bold uppercase tracking-wider text-gold ${big ? 'text-[20px]' : 'text-[15px]'}`}>{s.role}</div>
       <div className="relative flex min-h-0 flex-1 items-center justify-center p-2">
         {s.logo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={s.logo} alt={s.name} className="absolute inset-2 h-[calc(100%-16px)] w-[calc(100%-16px)] object-contain" />
         ) : (
           <div className="text-center">
-            <div className="font-display leading-none tracking-display text-[#7a1020]" style={{ fontSize: big ? 72 : s.name.length > 18 ? 30 : s.name.length > 13 ? 34 : 40 }}>{s.name}</div>
+            <div className="font-display leading-none tracking-display text-ink" style={{ fontSize: big ? 72 : s.name.length > 18 ? 30 : s.name.length > 13 ? 34 : 40 }}>{s.name}</div>
             {s.detail && s.detail !== s.role && <div className="mt-1 text-[16px] font-semibold text-gray-600">{s.detail}</div>}
           </div>
         )}
