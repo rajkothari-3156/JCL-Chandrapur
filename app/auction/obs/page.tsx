@@ -1,367 +1,211 @@
 'use client'
 
-import React, { useEffect, useMemo, useState, useRef } from 'react'
-import { FairPricePanel, StealMeter, useProfiles } from '@/components/auction/AnalystGraphics'
-import { normName, verdict } from '@/lib/playerProfiles'
+// Full broadcast scene for the auction: camera + live auction panel + sponsor strips.
+// Open full screen on the streaming laptop (press F). Press C for camera settings.
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { StealMeter } from '@/components/auction/AnalystGraphics'
+import { BOTTOM_SET, MEDIA, SponsorStrip, SponsorTile, TOP_SET } from '@/components/auction/SponsorStrip'
+import { PlayerPhoto, useAuctionFeed, useStage } from '@/components/auction/useAuctionFeed'
 import TeamLogo from '@/components/TeamLogo'
+import { verdict } from '@/lib/playerProfiles'
 
-type AuctionState = {
-  teams: Record<string, { budget: number; players: Array<{ fullName: string; points: number; time: string }> }>
-  sold: Record<string, { team: string; points: number; time: string }>
-  summary: Record<string, { budget: number; spent: number; remaining: number; count: number }>
-  owners?: Record<string, { name: string; playing: boolean }>
-  retentions?: Record<string, Array<{ fullName: string; time: string }>>
-  unsold?: Array<{ fullName: string; time: string; rounds?: number; unassigned?: boolean }>
-  currentPick?: { fullName: string; time: string } | null
-}
+const W = 1920
+const H = 1080
+const TOP = 190
+const BOTTOM = 170
+const PANEL = 620
 
-type Registration = {
-  fullName: string
-  age: string | number | null
-  contact: string | null
-  playingStyle: string | null
-  tshirtSize: string | null
-  photoUrl: string | null
-  serialNumber?: number
-}
-
-// Google Drive helpers
-const extractDriveId = (url: string): string | null => {
-  if (!url) return null
-  try {
-    const m1 = url.match(/drive\.google\.com\/file\/d\/([^/]+)/)
-    if (m1 && m1[1]) return m1[1]
-    const u = new URL(url)
-    const id = u.searchParams.get('id')
-    if (id) return id
-    const m2 = url.match(/[?&]id=([^&]+)/)
-    if (m2 && m2[1]) return m2[1]
-    return null
-  } catch {
-    return null
-  }
-}
-
-const driveThumbUrl = (url: string): string => {
-  const id = extractDriveId(url)
-  return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w400` : url
-}
-
-const driveViewUrl = (url: string): string => {
-  const id = extractDriveId(url)
-  return id ? `https://drive.google.com/uc?export=view&id=${id}` : url
-}
-
-export default function AuctionOBSPage() {
-  const [state, setState] = useState<AuctionState | null>(null)
-  const [regs, setRegs] = useState<Registration[]>([])
-  const [loading, setLoading] = useState(true)
+// ---------- Camera ----------
+function Camera({ showControls }: { showControls: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
+  const [deviceId, setDeviceId] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
-  const [previousPlayer, setPreviousPlayer] = useState<{ name: string; team: string; points: number } | null>(null)
-  const [imgLoaded, setImgLoaded] = useState(false)
-  const [imgError, setImgError] = useState(false)
-  const [showSoldAnimation, setShowSoldAnimation] = useState(false)
-  const [lastSoldPlayer, setLastSoldPlayer] = useState<{ name: string; team: string; points: number } | null>(null)
-  const lastShownAnimationKeyRef = useRef<string>('')
-  const profiles = useProfiles(lastSoldPlayer ? `${lastSoldPlayer.name}|${lastSoldPlayer.team}|${lastSoldPlayer.points}` : null)
-  const profileByKey = useMemo(() => new Map(profiles.map((p) => [p.key, p])), [profiles])
-
-  const norm = (s: string) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()
-
-  const load = async () => {
-    try {
-      const [rRes, sRes] = await Promise.all([
-        fetch('/api/registrations/sorted', { cache: 'no-store' }),
-        fetch('/api/auction/state', { cache: 'no-store' }),
-      ])
-      const rJson = await rRes.json()
-      if (rRes.ok) setRegs(rJson.data || [])
-      const sJson = await sRes.json()
-      if (sRes.ok) {
-        setState(sJson)
-        
-        // Get the most recent sold player
-        const soldEntries = Object.entries(sJson.sold || {})
-        if (soldEntries.length > 0) {
-          const sorted = soldEntries.sort((a, b) => {
-            const timeA = new Date((a[1] as any).time).getTime()
-            const timeB = new Date((b[1] as any).time).getTime()
-            return timeB - timeA
-          })
-          const [name, data] = sorted[0]
-          const soldData = data as { team: string; points: number; time: string }
-          const newSoldPlayer = { name, team: soldData.team, points: soldData.points }
-          const animationKey = `${name}-${soldData.team}-${soldData.points}`
-          
-          // Check if this is a new sold player that we haven't shown animation for yet
-          if (animationKey !== lastShownAnimationKeyRef.current) {
-            setPreviousPlayer(newSoldPlayer)
-            setLastSoldPlayer(newSoldPlayer)
-            lastShownAnimationKeyRef.current = animationKey
-            setShowSoldAnimation(true)
-            setTimeout(() => setShowSoldAnimation(false), 8000) // long enough for the steal-o-meter to land
-          } else if (!previousPlayer || previousPlayer.name !== name || previousPlayer.team !== soldData.team) {
-            // Update previous player without triggering animation
-            setPreviousPlayer(newSoldPlayer)
-          }
-        }
-      }
-    } catch (e: any) {
-      setError(e?.message ?? 'Unknown error')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [mirror, setMirror] = useState(false)
 
   useEffect(() => {
-    load()
-    const interval = setInterval(load, 3000) // Refresh every 3 seconds
-    return () => clearInterval(interval)
+    setDeviceId(localStorage.getItem('jcl:broadcast-camera') || '')
+    setMirror(localStorage.getItem('jcl:broadcast-mirror') === '1')
   }, [])
 
-  const getPlayerInfo = (name: string) => {
-    const reg = regs.find(r => norm(r.fullName) === norm(name))
-    return reg
-  }
-
-  const currentPlayer = state?.currentPick?.fullName || ''
-  const currentPlayerInfo = currentPlayer ? getPlayerInfo(currentPlayer) : null
-
   useEffect(() => {
-    setImgLoaded(false)
-    setImgError(false)
-  }, [currentPlayer])
+    let stream: MediaStream | null = null
+    let cancelled = false
+    ;(async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { deviceId: deviceId ? { exact: deviceId } : undefined, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false,
+        })
+        if (cancelled) return stream.getTracks().forEach((t) => t.stop())
+        if (ref.current) ref.current.srcObject = stream
+        setError(null)
+        setDevices((await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'))
+      } catch (e: any) {
+        setError(e?.name === 'NotAllowedError' ? 'Camera permission blocked – allow it in the address bar.' : e?.message || 'No camera found')
+      }
+    })()
+    return () => {
+      cancelled = true
+      stream?.getTracks().forEach((t) => t.stop())
+    }
+  }, [deviceId])
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="w-full h-full p-4 space-y-3 overflow-y-auto" style={{ width: '800px', height: '1000px', maxWidth: '100vw', maxHeight: '100vh' }}>
-        {/* Header */}
-        <div className="text-center mb-3">
-          <h1 className="font-display text-6xl tracking-display text-fg drop-shadow-2xl mb-1">JCL AUCTION 2026</h1>
-          <p className="text-xl text-cricket-gold">LIVE</p>
+    <div className="relative h-full w-full overflow-hidden bg-black">
+      <video ref={ref} autoPlay playsInline muted className="h-full w-full object-cover" style={mirror ? { transform: 'scaleX(-1)' } : undefined} />
+      {error && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-surface-2 to-ink text-center">
+          <div className="font-display text-[90px] tracking-display text-gold">JCL 2026</div>
+          <div className="text-[28px] text-white/70">{error}</div>
         </div>
+      )}
+      {showControls && (
+        <div className="absolute left-4 top-4 flex items-center gap-3 rounded-xl bg-black/80 p-3 text-[20px] text-white">
+          <span>Camera</span>
+          <select
+            className="rounded bg-white px-2 py-1 text-black"
+            value={deviceId}
+            onChange={(e) => { setDeviceId(e.target.value); localStorage.setItem('jcl:broadcast-camera', e.target.value) }}
+          >
+            <option value="">Default</option>
+            {devices.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>)}
+          </select>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={mirror} onChange={(e) => { setMirror(e.target.checked); localStorage.setItem('jcl:broadcast-mirror', e.target.checked ? '1' : '0') }} />
+            Mirror
+          </label>
+          <span className="text-white/60">F = full screen · C = hide</span>
+        </div>
+      )}
+    </div>
+  )
+}
 
-        {/* Sold Player Celebration Animation */}
-        {showSoldAnimation && lastSoldPlayer && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/90 backdrop-blur-sm animate-fade-in">
-            <div className="text-center animate-scale-in">
-              <div className="text-8xl mb-4 animate-bounce">🎉</div>
-              <div className="text-6xl font-bold text-gold mb-4 drop-shadow-2xl animate-pulse">
-                SOLD!
+// ---------- Page ----------
+export default function BroadcastPage() {
+  const { state, current, info, age, sold, celebrate, profileOf } = useAuctionFeed()
+  const [controls, setControls] = useState(true)
+  const onKey = useCallback((e: KeyboardEvent) => { if (e.key === 'c' || e.key === 'C') setControls((c) => !c) }, [])
+  const scale = useStage(W, H, onKey)
+  useEffect(() => { const t = setTimeout(() => setControls(false), 15000); return () => clearTimeout(t) }, [])
+  const soldProfile = sold ? profileOf(sold.name) : undefined
+  const teams = Object.entries(state?.summary || {})
+
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-black" style={{ cursor: controls ? 'auto' : 'none' }}>
+      <div className="absolute left-1/2 top-1/2 origin-center" style={{ width: W, height: H, transform: `translate(-50%, -50%) scale(${scale})` }}>
+        <div className="flex h-full w-full flex-col bg-ink">
+          {/* Top sponsors */}
+          <div className="flex gap-3 p-3" style={{ height: TOP }}>
+            <div className="flex w-[260px] shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-surface">
+              <div className="font-display text-[64px] leading-none tracking-display text-gold">JCL</div>
+              <div className="text-[22px] font-bold tracking-[0.3em] text-white">AUCTION 2026</div>
+            </div>
+            <SponsorStrip list={TOP_SET} count={5} h={TOP - 24} />
+          </div>
+
+          {/* Camera + live panel */}
+          <div className="flex min-h-0 flex-1">
+            <div className="min-w-0 flex-1"><Camera showControls={controls} /></div>
+            <div className="flex shrink-0 flex-col gap-3 border-l border-line bg-surface p-4" style={{ width: PANEL }}>
+              <div className="shrink-0 text-center">
+                <div className="font-display text-[40px] leading-none tracking-display text-white">JCL AUCTION 2026</div>
+                <div className="mt-1 flex items-center justify-center gap-2 text-[20px] font-bold text-red-400">
+                  <span className="inline-block h-3 w-3 animate-pulse rounded-full bg-red-500" /> LIVE
+                </div>
               </div>
-              <div className="text-4xl font-bold text-white mb-3">
-                {profileByKey.get(normName(lastSoldPlayer.name))?.fullName || lastSoldPlayer.name}
-              </div>
-              <div className="text-3xl text-brand-soft font-semibold mb-2 flex flex-col items-center gap-3">
-                <TeamLogo name={lastSoldPlayer.team} size={120} className="rounded-2xl shadow-2xl" />
-                {lastSoldPlayer.team}
-              </div>
-              <div className="text-5xl font-bold text-gold">
-                {lastSoldPlayer.points} Points
-              </div>
-              {(() => {
-                const prof = profileByKey.get(normName(lastSoldPlayer.name))
-                return prof && prof.fairPrice != null ? (
-                  <div className="mt-6">
-                    <StealMeter verdict={verdict(lastSoldPlayer.points, prof.fairPrice)} price={lastSoldPlayer.points} fair={prof.fairPrice} />
+
+              <div className="rounded-2xl border-2 border-gold bg-surface-2 p-3 text-center text-fg">
+                <div className="text-[18px] font-bold uppercase tracking-widest text-gold">Current player</div>
+                {current ? (
+                  <div className="mt-2 flex items-center gap-3 text-left">
+                    <PlayerPhoto url={info?.photoUrl} name={current} size={150} className="rounded-xl border-4 border-gold bg-black/30" />
+                    <div className="min-w-0 flex-1">
+                      <div className={`truncate text-[30px] font-bold leading-tight ${age >= 35 ? 'text-gold' : ''}`}>{current}</div>
+                      <div className="mt-2 grid grid-cols-2 gap-1.5">
+                        {[
+                          ['Serial', info?.serialNumber ?? '–'],
+                          ['Age', Number.isFinite(age) ? age : '–'],
+                          ['Style', info?.playingStyle || '–'],
+                          ['T-shirt', info?.tshirtSize || '–'],
+                        ].map(([k, v]) => (
+                          <div key={String(k)} className="flex items-baseline justify-between gap-2 rounded-lg bg-surface-3 px-2 py-1">
+                            <span className="text-[14px] text-muted">{k}</span>
+                            <span className="truncate text-[19px] font-bold">{v}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 ) : (
-                  <div className="mt-6 flex justify-center gap-4">
-                    <div className="text-6xl animate-bounce" style={{ animationDelay: '0.1s' }}>🏏</div>
-                    <div className="text-6xl animate-bounce" style={{ animationDelay: '0.2s' }}>⭐</div>
-                    <div className="text-6xl animate-bounce" style={{ animationDelay: '0.3s' }}>🎊</div>
-                  </div>
-                )
-              })()}
+                  <div className="py-8 text-[26px] text-muted">Next player coming up…</div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3 rounded-2xl border border-brand/60 bg-surface-2 p-3 text-fg">
+                {sold ? (
+                  <>
+                    <TeamLogo name={sold.team} size={64} className="rounded-xl" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[14px] font-bold uppercase tracking-widest text-brand-soft">Last sold</div>
+                      <div className="truncate text-[24px] font-bold">{soldProfile?.fullName || sold.name}</div>
+                      <div className="text-[17px] text-muted">{sold.team}</div>
+                    </div>
+                    <div className="text-right font-display text-[40px] leading-none text-gold">{sold.points}<div className="text-[14px] font-sans text-muted">points</div></div>
+                  </>
+                ) : (
+                  <div className="w-full text-center text-[20px] text-muted">No player sold yet</div>
+                )}
+              </div>
+
+              <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-line bg-surface-2 p-3 text-fg">
+                <div className="mb-2 flex text-[15px] font-bold uppercase tracking-widest text-muted">
+                  <span className="flex-1">Team purses</span><span className="w-20 text-right">Squad</span><span className="w-24 text-right">Left</span>
+                </div>
+                <div className="grid min-h-0 flex-1 gap-1 overflow-hidden" style={{ gridTemplateRows: `repeat(${Math.max(teams.length, 1)}, minmax(0, 1fr))` }}>
+                  {teams.map(([name, s]) => (
+                    <div key={name} className="flex min-h-0 items-center gap-2 rounded-lg bg-surface-3 px-2">
+                      <TeamLogo name={name} size={24} className="rounded" />
+                      <span className="flex-1 truncate text-[19px] font-semibold">{name}</span>
+                      <span className="w-20 text-right text-[18px] text-muted">{s.players ?? s.count}</span>
+                      <span className="w-24 text-right text-[22px] font-bold text-gold">{s.remaining}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
-        )}
 
-        {loading && (
-          <div className="text-center text-white text-2xl">Loading auction data...</div>
-        )}
+          {/* Bottom: media partner fixed, event partners rotating */}
+          <div className="flex gap-3 p-3" style={{ height: BOTTOM }}>
+            {MEDIA.length > 0 && (
+              <div className="flex w-[840px] shrink-0 gap-3">
+                {MEDIA.map((s) => <SponsorTile key={s.name} s={s} h={BOTTOM - 24} big />)}
+              </div>
+            )}
+            <SponsorStrip list={BOTTOM_SET.length ? BOTTOM_SET : TOP_SET} count={MEDIA.length ? 4 : 7} h={BOTTOM - 24} offset={1500} />
+          </div>
+        </div>
 
-        {error && (
-          <div className="text-center text-red-300 text-xl">{error}</div>
-        )}
-
-        {!loading && !error && (
-          <>
-            {/* Current Player Being Sold */}
-            <div className="bg-gradient-to-r from-brand-strong to-surface-3 rounded-xl p-4 shadow-2xl border-4 border-gold">
-              <div className="text-center">
-                <div className="text-gold-soft text-xl font-semibold mb-2 uppercase tracking-wider">
-                  Current Player
+        {/* SOLD celebration */}
+        {celebrate && sold && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-ink/95">
+            <div className="text-center text-white">
+              <div className="font-display text-[160px] leading-none tracking-display text-gold drop-shadow-2xl">SOLD!</div>
+              <div className="mt-4 text-[64px] font-bold">{soldProfile?.fullName || sold.name}</div>
+              <div className="mt-4 flex items-center justify-center gap-5 text-[44px] font-semibold">
+                <TeamLogo name={sold.team} size={140} className="rounded-2xl" />
+                {sold.team}
+              </div>
+              <div className="mt-4 font-display text-[90px] text-gold">{sold.points} points</div>
+              {soldProfile?.fairPrice != null && (
+                <div className="mt-4 flex justify-center">
+                  <StealMeter verdict={verdict(sold.points, soldProfile.fairPrice)} price={sold.points} fair={soldProfile.fairPrice} />
                 </div>
-                {currentPlayer ? (
-                  <>
-                    <div className="flex flex-col items-center justify-center gap-3 mb-3">
-                      {/* Player Photo */}
-                      {currentPlayerInfo?.photoUrl && !imgError ? (
-                        <div className="w-40 h-40 bg-ink/40 rounded-xl flex items-center justify-center overflow-hidden border-4 border-gold shadow-2xl relative">
-                          <img
-                            src={driveThumbUrl(currentPlayerInfo.photoUrl)}
-                            alt={currentPlayer}
-                            onLoad={() => setImgLoaded(true)}
-                            onError={(e) => {
-                              console.error('Failed to load thumbnail, trying view URL:', currentPlayerInfo?.photoUrl)
-                              const img = e.target as HTMLImageElement
-                              if (img.src.includes('thumbnail') && currentPlayerInfo?.photoUrl) {
-                                img.src = driveViewUrl(currentPlayerInfo.photoUrl)
-                              } else {
-                                setImgError(true)
-                              }
-                            }}
-                            className={`max-w-full max-h-full object-contain transition-opacity duration-500 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
-                          />
-                          {!imgLoaded && !imgError && (
-                            <div className="absolute text-gold-soft text-sm">Loading...</div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="w-40 h-40 bg-ink/40 rounded-xl flex items-center justify-center border-4 border-gold">
-                          <div className="text-gold-soft text-sm">{imgError ? 'Photo Load Failed' : 'No Photo'}</div>
-                        </div>
-                      )}
-                      
-                      {/* Player Name */}
-                      <div className="w-full">
-                        {(() => {
-                          const age = currentPlayerInfo?.age
-                          const n = typeof age === 'number' ? age : parseInt(String(age ?? ''), 10)
-                          const is35Plus = Number.isFinite(n) && (n as number) >= 35
-                          return (
-                            <div className={`text-3xl font-bold drop-shadow-lg ${is35Plus ? 'text-gold' : 'text-white'}`}>
-                              {currentPlayer}
-                            </div>
-                          )
-                        })()}
-                      </div>
-                    </div>
-                    
-                    {currentPlayerInfo && (() => {
-                      const age = currentPlayerInfo.age
-                      const n = typeof age === 'number' ? age : parseInt(String(age ?? ''), 10)
-                      const is35Plus = Number.isFinite(n) && (n as number) >= 35
-                      return (
-                        <div className="grid grid-cols-4 gap-2 mt-3 text-white">
-                          <div className="bg-ink/40 rounded-lg p-2">
-                            <div className="text-gold-soft text-xs mb-1">Serial #</div>
-                            <div className={`text-xl font-bold ${is35Plus ? 'text-gold' : 'text-white'}`}>{currentPlayerInfo.serialNumber || '-'}</div>
-                          </div>
-                          <div className="bg-ink/40 rounded-lg p-2">
-                            <div className="text-gold-soft text-xs mb-1">Age</div>
-                            <div className={`text-xl font-bold ${is35Plus ? 'text-gold' : 'text-white'}`}>{currentPlayerInfo.age || '-'}</div>
-                          </div>
-                          <div className="bg-ink/40 rounded-lg p-2">
-                            <div className="text-gold-soft text-xs mb-1">Style</div>
-                            <div className="text-sm font-semibold truncate">{currentPlayerInfo.playingStyle || '-'}</div>
-                          </div>
-                          <div className="bg-ink/40 rounded-lg p-2">
-                            <div className="text-gold-soft text-xs mb-1">T-Shirt</div>
-                            <div className="text-xl font-bold">{currentPlayerInfo.tshirtSize || '-'}</div>
-                          </div>
-                        </div>
-                      )
-                    })()}
-                    <FairPricePanel profile={profileByKey.get(normName(currentPlayer))} />
-                  </>
-                ) : (
-                  <div className="text-white text-2xl">
-                    Waiting for random pick...
-                  </div>
-                )}
-              </div>
+              )}
             </div>
-
-            {/* Previous Player Sold */}
-            <div className="bg-gradient-to-r from-surface-3 to-surface rounded-xl p-3 shadow-xl border-2 border-brand">
-              <div className="text-center">
-                <div className="text-muted text-sm font-semibold mb-2 uppercase tracking-wider">
-                  Last Player Sold
-                </div>
-                {previousPlayer ? (
-                  <>
-                    <div className="text-white text-2xl font-bold mb-2">
-                      {profileByKey.get(normName(previousPlayer.name))?.fullName || previousPlayer.name}
-                    </div>
-                    <div className="flex justify-center gap-6 text-white text-base">
-                      <div>
-                        <span className="text-muted">Team:</span> <span className="font-semibold">{previousPlayer.team}</span>
-                      </div>
-                      <div>
-                        <span className="text-muted">Points:</span> <span className="font-bold text-gold">{previousPlayer.points}</span>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-white text-lg opacity-60">
-                    No player sold yet
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Team Balances */}
-            <div className="bg-gradient-to-br from-surface-3 to-ink rounded-xl p-3 shadow-xl border-2 border-gold/60">
-              <div className="text-center mb-2">
-                <h2 className="text-xl font-bold text-white uppercase tracking-wider">Team Balances</h2>
-              </div>
-              <div className="space-y-1">
-                {Object.entries(state?.summary || {}).map(([name, s]) => {
-                  const regIndex = new Map(regs.map(r => [norm(r.fullName), r]))
-                  const baseFee = Number((s as any).baseFee) || 0
-                  const spent = s.spent + baseFee
-                  const remaining = s.budget - spent
-
-                  return (
-                    <div key={name} className="bg-white/10 backdrop-blur-sm rounded-lg px-3 py-2 border border-line flex justify-between items-center">
-                      <div className="text-white font-bold text-sm truncate flex-1" title={name}>
-                        {name}
-                      </div>
-                      <div className="text-gold font-bold text-base ml-2">
-                        {remaining}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Control Panel */}
-            <div className="bg-gray-800 rounded-lg p-2 border border-gray-600">
-              <div className="flex items-center justify-between">
-                <div className="text-muted text-xs">
-                  Auto-refresh: 3s
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={load}
-                    className="px-3 py-1 rounded-lg bg-gold text-ink text-xs font-semibold hover:bg-gold-strong transition"
-                  >
-                    Refresh
-                  </button>
-                  <button
-                    onClick={async () => {
-                      try {
-                        await fetch('/api/auction/state', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ action: 'clearCurrentPick' })
-                        })
-                        await load()
-                      } catch (err) {
-                        console.error('Failed to clear current pick:', err)
-                      }
-                    }}
-                    className="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 transition"
-                  >
-                    Clear
-                  </button>
-                </div>
-              </div>
-            </div>
-          </>
+          </div>
         )}
       </div>
     </div>
