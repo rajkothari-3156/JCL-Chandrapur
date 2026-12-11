@@ -153,6 +153,12 @@ function squadTable(doc: jsPDF, y: number, s: Squad, colour?: TeamColour | null)
   return lastY(doc) + 10
 }
 
+// Only this season's fixtures (old saved schedules can still carry last year's dates).
+const inDays = (list: Fixture[] | undefined, days: { date: string }[]) => (list || []).filter((m) => days.some((d) => d.date === m.date))
+const seasonPractice = (d: PostAuctionData) => inDays(d.practice?.matches, PRACTICE_DAYS)
+const seasonMatches = (d: PostAuctionData) => inDays(d.matches?.matches, TOURNAMENT_DAYS)
+const NOT_YET = 'Not generated for this season yet. Draw team numbers and press Generate on the Team Numbers page.'
+
 const opponent = (m: Fixture, team: string) => (m.teamA === team ? m.teamB : m.teamA)
 const fixturesFor = (list: Fixture[] | undefined, team: string) =>
   (list || []).filter((m) => m.teamA === team || m.teamB === team).sort((a, b) => a.date.localeCompare(b.date) || (a.matchNumber ?? 0) - (b.matchNumber ?? 0) || a.time.localeCompare(b.time))
@@ -173,7 +179,7 @@ export async function teamPackagePdf(d: PostAuctionData, team: string) {
   y = squadTable(doc, y, squad, colour)
 
   y = sectionTitle(doc, y, 'Practice schedule')
-  const practice = fixturesFor(d.practice?.matches, team)
+  const practice = fixturesFor(seasonPractice(d), team)
   if (practice.length) {
     autoTable(doc, {
       startY: y,
@@ -182,10 +188,10 @@ export async function teamPackagePdf(d: PostAuctionData, team: string) {
       ...tableStyle(colour),
     })
     y = lastY(doc) + 10
-  } else y = note(doc, y, 'Practice schedule not generated yet.') + 6
+  } else y = note(doc, y, NOT_YET) + 6
 
   y = sectionTitle(doc, y, 'Tournament matches')
-  const games = fixturesFor(d.matches?.matches, team)
+  const games = fixturesFor(seasonMatches(d), team)
   if (games.length) {
     autoTable(doc, {
       startY: y,
@@ -195,7 +201,7 @@ export async function teamPackagePdf(d: PostAuctionData, team: string) {
     })
     y = lastY(doc) + 4
     y = note(doc, y, `Matches are played in order from ${MATCH_START}; be at the ground 30 minutes before your match. Semi-finals and the final are on ${KNOCKOUT_DAY.day}, ${prettyDate(KNOCKOUT_DAY.date)}.`) + 6
-  } else y = note(doc, y, 'Match schedule not generated yet.') + 6
+  } else y = note(doc, y, NOT_YET) + 6
 
   doc.setFont('courier', 'normal')
   doc.setFontSize(9)
@@ -272,7 +278,7 @@ export function practicePdf(d: PostAuctionData) {
   const range = `${prettyDate(PRACTICE_DAYS[0].date)} – ${prettyDate(PRACTICE_DAYS[PRACTICE_DAYS.length - 1].date)}`
   let y = titleBand(doc, 'Practice Schedule', `${range}  ·  ${VENUE}`)
   const list = d.practice?.matches || []
-  if (!list.length) note(doc, y, 'Practice schedule not generated yet.')
+  if (!list.length) note(doc, y, NOT_YET)
   for (const day of PRACTICE_DAYS) {
     const ms = list.filter((m) => m.date === day.date)
     if (!ms.length) continue
@@ -301,8 +307,8 @@ export function matchesPdf(d: PostAuctionData) {
     })
     y = lastY(doc) + 10
   }
-  const list = d.matches?.matches || []
-  if (!list.length) y = note(doc, y, 'Group matches not generated yet.') + 6
+  const list = seasonMatches(d)
+  if (!list.length) y = note(doc, y, NOT_YET) + 6
   for (const day of TOURNAMENT_DAYS) {
     const ms = list.filter((m) => m.date === day.date).sort((a, b) => (a.matchNumber ?? 0) - (b.matchNumber ?? 0))
     const ko = day.date === KNOCKOUT_DAY.date ? KNOCKOUTS : []

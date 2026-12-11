@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
+import { withCurrentTeamNames } from '@/lib/teamRenames'
 
 const TEAM_NUMBERS_KEY = 'jcl:team_numbers'
 
@@ -13,7 +14,7 @@ type TeamNumberAssignment = {
 async function getTeamNumbers(): Promise<TeamNumberAssignment> {
   const data = await kv.get(TEAM_NUMBERS_KEY)
   if (data) {
-    return typeof data === 'string' ? JSON.parse(data) : data
+    return withCurrentTeamNames(typeof data === 'string' ? JSON.parse(data) : data)
   }
   
   return {
