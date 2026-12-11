@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
+import { withCurrentTeamNames } from '@/lib/teamRenames'
 import { PRACTICE_DAYS, PRACTICE_ROUNDS, PRACTICE_SLOTS } from '@/lib/season'
 
 const PRACTICE_SCHEDULE_KEY = 'jcl:practice_schedule'
@@ -34,7 +35,7 @@ function shuffleArray<T>(array: T[]): T[] {
 async function getPracticeSchedule(): Promise<PracticeSchedule> {
   const data = await kv.get(PRACTICE_SCHEDULE_KEY)
   if (data) {
-    return typeof data === 'string' ? JSON.parse(data) : data
+    return withCurrentTeamNames(typeof data === 'string' ? JSON.parse(data) : data)
   }
   
   return {
@@ -95,7 +96,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Team numbers not assigned yet' }, { status: 400 })
       }
 
-      const teamNumbers = typeof teamNumbersData === 'string' ? JSON.parse(teamNumbersData) : teamNumbersData
+      const teamNumbers = await withCurrentTeamNames(typeof teamNumbersData === 'string' ? JSON.parse(teamNumbersData) : teamNumbersData)
       const { groupA, groupB, teamNumbers: numbers } = teamNumbers
 
       if (!groupA || !groupB || groupA.length !== 4 || groupB.length !== 4) {
