@@ -1,74 +1,15 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
+import { Reg, buildSquads, sizeTally as tally, tshirtAllMessage, tshirtMessage } from '@/lib/squads'
 
-type Reg = { fullName: string; tshirtSize: string | null }
-type State = {
-  teams: Record<string, { players: Array<{ fullName: string }> }>
-  owners?: Record<string, { name: string; playing: boolean }>
-  retentions?: Record<string, Array<{ fullName: string }>>
-}
-
-const norm = (s: string) => String(s || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()
-const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '2XL', '3XL', '4XL']
-
-function cleanSize(s: string | null | undefined) {
-  const v = String(s || '').trim().toUpperCase()
-  return v || null
-}
-
-function tally(rows: Array<{ size: string | null }>) {
-  const counts: Record<string, number> = {}
-  for (const r of rows) counts[r.size || '?'] = (counts[r.size || '?'] || 0) + 1
-  const rank = (k: string) => (k === '?' ? 999 : SIZE_ORDER.indexOf(k) === -1 ? 500 : SIZE_ORDER.indexOf(k))
-  return Object.entries(counts)
-    .sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]))
-    .map(([k, n]) => `${k === '?' ? '❓' : k} × ${n}`)
-    .join(', ')
-}
+type State = Parameters<typeof buildSquads>[0]
 
 export default function TshirtSizes({ state, regs, onClose }: { state: State | null; regs: Reg[]; onClose: () => void }) {
   const [copied, setCopied] = useState<string | null>(null)
 
-  const teams = useMemo(() => {
-    const exact = new Map(regs.map((r) => [norm(r.fullName), r]))
-    // Fallback: same first and last word (catches middle names / "Ji" etc.)
-    const loose = new Map<string, Reg | null>()
-    for (const r of regs) {
-      const w = norm(r.fullName).split(' ')
-      const k = `${w[0]}|${w[w.length - 1]}`
-      loose.set(k, loose.has(k) ? null : r) // null = ambiguous
-    }
-    const find = (name: string) => {
-      const n = norm(name)
-      if (exact.has(n)) return exact.get(n)!
-      const w = n.split(' ')
-      return loose.get(`${w[0]}|${w[w.length - 1]}`) || null
-    }
-
-    return Object.entries(state?.teams || {}).map(([team, t]) => {
-      const names: Array<{ name: string; tag?: string }> = []
-      const seen = new Set<string>()
-      const add = (name: string, tag?: string) => {
-        if (!name || seen.has(norm(name))) return
-        seen.add(norm(name))
-        names.push({ name, tag })
-      }
-      const owner = state?.owners?.[team]
-      if (owner?.name) add(owner.name, owner.playing ? 'Owner' : 'Owner, non-playing')
-      for (const r of state?.retentions?.[team] || []) add(r.fullName)
-      for (const p of t.players || []) add(p.fullName)
-      const rows = names.map((x) => ({ ...x, size: cleanSize(find(x.name)?.tshirtSize) }))
-      return { team, rows }
-    })
-  }, [state, regs])
-
-  const teamText = (t: (typeof teams)[number]) => {
-    const lines = t.rows.map((r, i) => `${i + 1}. ${r.name}${r.tag ? ` (${r.tag})` : ''} – ${r.size || '❓ please share'}`)
-    return [`*${t.team}*`, ...lines, `_Sizes: ${tally(t.rows)}_`].join('\n')
-  }
-  const header = '👕 *JCL 2026 – T-shirt sizes*\nPlease check your name and size, and reply with any corrections.'
-  const allText = [header, ...teams.map(teamText), `*All teams:* ${tally(teams.flatMap((t) => t.rows))}`].join('\n\n')
+  const teams = useMemo(() => buildSquads(state, regs), [state, regs])
+  const allText = tshirtAllMessage(teams)
 
   const copy = async (key: string, text: string) => {
     try {
@@ -106,7 +47,7 @@ export default function TshirtSizes({ state, regs, onClose }: { state: State | n
         {teams.length === 0 && <div className="text-muted">No teams yet.</div>}
         <div className="grid gap-3 md:grid-cols-2">
           {teams.map((t) => {
-            const text = `${header}\n\n${teamText(t)}`
+            const text = tshirtMessage(t)
             return (
               <div key={t.team} className="rounded-xl border border-line bg-surface/60 p-3">
                 <div className="mb-2 flex items-center gap-2">

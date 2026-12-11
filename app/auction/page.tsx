@@ -561,6 +561,7 @@ export default function AuctionPage() {
               <div className="ml-auto flex gap-2">
                 <button type="button" onClick={downloadTeamsPdf} className="btn-secondary text-sm">Teams PDF</button>
                 <button type="button" onClick={() => setShowSizes(true)} className="btn-secondary text-sm">T-shirt sizes</button>
+                <a href="/auction/post" className="btn-secondary text-sm">Post-auction checklist</a>
                 <button type="button" onClick={() => window.location.href = '/auction/participants'} className="btn-secondary text-sm">Participants</button>
                 <button type="button" onClick={() => window.location.href = '/auction/team-numbers'} className="btn-secondary text-sm">Team Numbers</button>
                 <button type="button" onClick={() => window.location.href = '/auction/colors'} className="btn-secondary text-sm">Colour Auction</button>

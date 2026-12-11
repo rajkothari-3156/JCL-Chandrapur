@@ -1,5 +1,7 @@
 'use client'
 
+import { PRACTICE_DAYS } from '@/lib/season'
+
 import React, { useEffect, useState, useRef } from 'react'
 import { adminLogin, adminStatus } from '@/lib/adminClient'
 import { Hash, Shuffle, Trophy, Calendar, Download, FileText } from 'lucide-react'
@@ -434,7 +436,7 @@ export default function TeamNumbersPage() {
                 </div>
               ) : (
                 <div className="space-y-6">
-                  {['2025-12-22', '2025-12-23', '2025-12-24', '2025-12-25'].map((date, idx) => {
+                  {PRACTICE_DAYS.map((d) => d.date).map((date, idx) => {
                     const dayMatches = practiceSchedule.matches.filter(m => m.date === date)
                     if (!dayMatches.length) return null
                     return (

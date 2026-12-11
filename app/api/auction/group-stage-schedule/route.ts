@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
+import { GROUP_FIXTURES, MATCH_START, TOURNAMENT_DAYS } from '@/lib/season'
 
 const GROUP_STAGE_SCHEDULE_KEY = 'jcl:group_stage_schedule'
 const TEAM_NUMBERS_KEY = 'jcl:team_numbers'
@@ -21,13 +22,6 @@ type GroupStageSchedule = {
   groupA: string[]
   groupB: string[]
 }
-
-const DAYS = [
-  { date: '2025-12-26', day: 'Friday' },
-  { date: '2025-12-27', day: 'Saturday' },
-]
-
-const START_TIME = '06:30 PM'
 
 function shuffleArray<T>(array: T[]): T[] {
   const shuffled = [...array]
@@ -57,71 +51,16 @@ async function saveGroupStageSchedule(data: GroupStageSchedule) {
 }
 
 function generateGroupStageSchedule(groupA: string[], groupB: string[], teamNumbers: Record<string, number>): Match[] {
+  const byNumber: Record<number, string> = {}
+  Object.entries(teamNumbers).forEach(([name, num]) => (byNumber[num] = name))
   const matches: Match[] = []
-  
-  // Create team number to name mapping
-  const teamNumberToName: Record<number, string> = {}
-  Object.entries(teamNumbers).forEach(([name, num]) => {
-    teamNumberToName[num] = name
-  })
-  
-  // Fixed master schedule for tournament matches
-  // Day 1 - Friday, Dec 26
-  const day1Schedule = [
-    { matchNumber: 1, group: 'A', teamANum: 1, teamBNum: 2 },
-    { matchNumber: 2, group: 'B', teamANum: 5, teamBNum: 6 },
-    { matchNumber: 3, group: 'A', teamANum: 3, teamBNum: 4 },
-    { matchNumber: 4, group: 'B', teamANum: 7, teamBNum: 8 },
-    { matchNumber: 5, group: 'A', teamANum: 1, teamBNum: 3 },
-    { matchNumber: 6, group: 'B', teamANum: 5, teamBNum: 7 },
-  ]
-  
-  // Day 2 - Saturday, Dec 27
-  const day2Schedule = [
-    { matchNumber: 7, group: 'A', teamANum: 2, teamBNum: 4 },
-    { matchNumber: 8, group: 'B', teamANum: 6, teamBNum: 8 },
-    { matchNumber: 9, group: 'A', teamANum: 1, teamBNum: 4 },
-    { matchNumber: 10, group: 'B', teamANum: 5, teamBNum: 8 },
-    { matchNumber: 11, group: 'A', teamANum: 2, teamBNum: 3 },
-    { matchNumber: 12, group: 'B', teamANum: 6, teamBNum: 7 },
-  ]
-  
-  // Create matches for Day 1
-  day1Schedule.forEach(slot => {
-    const teamA = teamNumberToName[slot.teamANum]
-    const teamB = teamNumberToName[slot.teamBNum]
-    
-    if (teamA && teamB) {
-      matches.push({
-        id: `${teamA}-${teamB}-day1`,
-        teamA,
-        teamB,
-        date: DAYS[0].date,
-        time: START_TIME,
-        day: DAYS[0].day,
-        matchNumber: slot.matchNumber,
-      })
-    }
-  })
-  
-  // Create matches for Day 2
-  day2Schedule.forEach(slot => {
-    const teamA = teamNumberToName[slot.teamANum]
-    const teamB = teamNumberToName[slot.teamBNum]
-    
-    if (teamA && teamB) {
-      matches.push({
-        id: `${teamA}-${teamB}-day2`,
-        teamA,
-        teamB,
-        date: DAYS[1].date,
-        time: START_TIME,
-        day: DAYS[1].day,
-        matchNumber: slot.matchNumber,
-      })
-    }
-  })
-  
+  for (const f of GROUP_FIXTURES) {
+    const teamA = byNumber[f.a]
+    const teamB = byNumber[f.b]
+    const d = TOURNAMENT_DAYS[f.dayIndex]
+    if (!teamA || !teamB || !d) continue
+    matches.push({ id: `${teamA}-${teamB}-m${f.matchNumber}`, teamA, teamB, date: d.date, time: MATCH_START, day: d.day, matchNumber: f.matchNumber })
+  }
   return matches
 }
 

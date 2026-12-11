@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { adminLogin, adminStatus } from '@/lib/adminClient'
 import { Calendar, Clock, Shuffle } from 'lucide-react'
+import { PRACTICE_DAYS, PRACTICE_SLOTS, VENUE, prettyDate } from '@/lib/season'
 
 type Match = {
   id: string
@@ -20,19 +21,8 @@ type PracticeSchedule = {
   groupB: string[]
 }
 
-const DAYS = [
-  { date: '2024-12-22', day: 'Monday', label: 'Day 1' },
-  { date: '2024-12-23', day: 'Tuesday', label: 'Day 2' },
-  { date: '2024-12-24', day: 'Wednesday', label: 'Day 3' },
-  { date: '2024-12-25', day: 'Thursday', label: 'Day 4' },
-]
-
-const TIME_SLOTS = [
-  '06:00 AM', '07:00 AM', '08:00 AM', '09:00 AM',
-  '10:00 AM', '11:00 AM', '12:00 PM', '01:00 PM',
-  '02:00 PM', '03:00 PM', '04:00 PM', '05:00 PM',
-  '06:00 PM', '07:00 PM', '08:00 PM', '09:00 PM',
-]
+const DAYS = PRACTICE_DAYS.map((d, i) => ({ ...d, label: `Day ${i + 1}` }))
+const DATE_RANGE = `${prettyDate(PRACTICE_DAYS[0].date)} – ${prettyDate(PRACTICE_DAYS[PRACTICE_DAYS.length - 1].date)}`
 
 export default function PracticeSchedulePage() {
   const [auth, setAuth] = useState(false)
@@ -183,7 +173,7 @@ export default function PracticeSchedulePage() {
             <Calendar className="w-10 h-10 text-cricket-gold" />
             <div>
               <h1 className="page-title text-gold">Practice Match Schedule</h1>
-              <p className="text-muted text-sm mt-1">December 22-25, 2024</p>
+              <p className="text-muted text-sm mt-1">{DATE_RANGE} · {VENUE}</p>
             </div>
           </div>
           <div className="flex gap-3">
@@ -210,8 +200,8 @@ export default function PracticeSchedulePage() {
         <div className="bg-brand/10 border border-brand/30 rounded-lg p-4 mb-6">
           <h3 className="text-brand-soft font-bold mb-2">Practice Match Format</h3>
           <ul className="text-muted text-sm space-y-1">
-            <li>• Each team plays 4 practice matches against 4 teams from the opposite group</li>
-            <li>• Matches are scheduled across 4 days (Monday to Thursday, Dec 22-25)</li>
+            <li>• Each team plays {PRACTICE_DAYS.length} practice matches, one per night, against teams from the opposite group</li>
+            <li>• Practice nights: {DATE_RANGE}, {PRACTICE_SLOTS[0].split(' - ')[0]} to {PRACTICE_SLOTS[PRACTICE_SLOTS.length - 1].split(' - ')[1]}</li>
             <li>• Each team gets a different time slot each day (no team plays at the same time twice)</li>
             <li>• One hour per match slot</li>
           </ul>
