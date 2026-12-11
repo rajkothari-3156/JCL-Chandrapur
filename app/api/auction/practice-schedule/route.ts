@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
+import { PRACTICE_DAYS, PRACTICE_ROUNDS, PRACTICE_SLOTS } from '@/lib/season'
 
 const PRACTICE_SCHEDULE_KEY = 'jcl:practice_schedule'
 const TEAM_NUMBERS_KEY = 'jcl:team_numbers'
@@ -20,20 +21,6 @@ type PracticeSchedule = {
   groupA: string[]
   groupB: string[]
 }
-
-const DAYS = [
-  { date: '2025-12-22', day: 'Monday' },
-  { date: '2025-12-23', day: 'Tuesday' },
-  { date: '2025-12-24', day: 'Wednesday' },
-  { date: '2025-12-25', day: 'Thursday' },
-]
-
-const TIME_SLOTS = [
-  '08:00 PM - 09:00 PM',
-  '09:00 PM - 10:00 PM',
-  '10:00 PM - 11:00 PM',
-  '11:00 PM - 12:00 AM',
-]
 
 function shuffleArray<T>(array: T[]): T[] {
   const shuffled = [...array]
@@ -63,61 +50,20 @@ async function savePracticeSchedule(data: PracticeSchedule) {
 }
 
 function generateSchedule(groupA: string[], groupB: string[]): Match[] {
+  // Group A = team numbers 1-4, Group B = 5-8 (each list sorted by number)
+  const byNumber: Record<number, string> = {}
+  groupA.forEach((t, i) => (byNumber[i + 1] = t))
+  groupB.forEach((t, i) => (byNumber[i + 5] = t))
   const matches: Match[] = []
-  
-  // Master schedule based on team numbers
-  // Group A = Teams 1-4, Group B = Teams 5-8
-  const masterSchedule = [
-    // Dec 22
-    { date: '2025-12-22', day: 'Monday', time: '08:00 PM - 09:00 PM', teamANum: 1, teamBNum: 5 },
-    { date: '2025-12-22', day: 'Monday', time: '09:00 PM - 10:00 PM', teamANum: 2, teamBNum: 6 },
-    { date: '2025-12-22', day: 'Monday', time: '10:00 PM - 11:00 PM', teamANum: 3, teamBNum: 7 },
-    { date: '2025-12-22', day: 'Monday', time: '11:00 PM - 12:00 AM', teamANum: 4, teamBNum: 8 },
-    // Dec 23
-    { date: '2025-12-23', day: 'Tuesday', time: '08:00 PM - 09:00 PM', teamANum: 3, teamBNum: 8 },
-    { date: '2025-12-23', day: 'Tuesday', time: '09:00 PM - 10:00 PM', teamANum: 4, teamBNum: 7 },
-    { date: '2025-12-23', day: 'Tuesday', time: '10:00 PM - 11:00 PM', teamANum: 1, teamBNum: 6 },
-    { date: '2025-12-23', day: 'Tuesday', time: '11:00 PM - 12:00 AM', teamANum: 2, teamBNum: 5 },
-    // Dec 24
-    { date: '2025-12-24', day: 'Wednesday', time: '08:00 PM - 09:00 PM', teamANum: 4, teamBNum: 6 },
-    { date: '2025-12-24', day: 'Wednesday', time: '09:00 PM - 10:00 PM', teamANum: 3, teamBNum: 5 },
-    { date: '2025-12-24', day: 'Wednesday', time: '10:00 PM - 11:00 PM', teamANum: 2, teamBNum: 8 },
-    { date: '2025-12-24', day: 'Wednesday', time: '11:00 PM - 12:00 AM', teamANum: 1, teamBNum: 7 },
-    // Dec 25
-    { date: '2025-12-25', day: 'Thursday', time: '08:00 PM - 09:00 PM', teamANum: 2, teamBNum: 7 },
-    { date: '2025-12-25', day: 'Thursday', time: '09:00 PM - 10:00 PM', teamANum: 1, teamBNum: 8 },
-    { date: '2025-12-25', day: 'Thursday', time: '10:00 PM - 11:00 PM', teamANum: 4, teamBNum: 5 },
-    { date: '2025-12-25', day: 'Thursday', time: '11:00 PM - 12:00 AM', teamANum: 3, teamBNum: 6 },
-  ]
-  
-  // Map team numbers to team names
-  // Group A teams are indexed 0-3, mapped to team numbers 1-4
-  // Group B teams are indexed 0-3, mapped to team numbers 5-8
-  const teamNumberToName: Record<number, string> = {}
-  groupA.forEach((team, idx) => {
-    teamNumberToName[idx + 1] = team
+  PRACTICE_DAYS.forEach((d, dayIdx) => {
+    const round = PRACTICE_ROUNDS[dayIdx % PRACTICE_ROUNDS.length]
+    round.forEach(([a, b], slotIdx) => {
+      const teamA = byNumber[a]
+      const teamB = byNumber[b]
+      if (!teamA || !teamB) return
+      matches.push({ id: `${teamA}-${teamB}-${d.date}`, teamA, teamB, date: d.date, time: PRACTICE_SLOTS[slotIdx], day: d.day })
+    })
   })
-  groupB.forEach((team, idx) => {
-    teamNumberToName[idx + 5] = team
-  })
-  
-  // Create matches from master schedule
-  masterSchedule.forEach((slot, index) => {
-    const teamA = teamNumberToName[slot.teamANum]
-    const teamB = teamNumberToName[slot.teamBNum]
-    
-    if (teamA && teamB) {
-      matches.push({
-        id: `${teamA}-${teamB}-${slot.date}`,
-        teamA,
-        teamB,
-        date: slot.date,
-        time: slot.time,
-        day: slot.day,
-      })
-    }
-  })
-  
   return matches
 }
 

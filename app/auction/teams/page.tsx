@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react'
 import { retentionFee } from '@/lib/auctionRules'
 import Papa from 'papaparse'
 import jsPDF from 'jspdf'
-import 'jspdf-autotable'
+import autoTable from 'jspdf-autotable'
 
 type AuctionState = {
   teams: Record<string, { budget: number; players: Array<{ fullName: string; points: number; time: string }> }>
@@ -226,7 +226,7 @@ export default function AuctionTeamsPage() {
       })
     })
     
-    ;(doc as any).autoTable({
+    autoTable(doc, {
       startY: 35,
       head: [['Team', 'Player Name', 'Type', 'Points', 'Phone', 'T-shirt Size']],
       body: tableData,

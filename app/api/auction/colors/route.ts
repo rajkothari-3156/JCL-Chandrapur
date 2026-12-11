@@ -10,31 +10,22 @@ type ColorAuction = {
   ownerTeams: Record<string, string>
 }
 
+// Owners come from the live team setup, so renamed teams and owners are always current.
+async function currentOwners(): Promise<{ owners: string[]; ownerTeams: Record<string, string> }> {
+  const raw = await kv.get('auction:state:v1')
+  const state: any = typeof raw === 'string' ? JSON.parse(raw) : raw || {}
+  const ownerTeams: Record<string, string> = {}
+  for (const team of Object.keys(state.teams || {})) {
+    const name = state.owners?.[team]?.name || team
+    ownerTeams[name] = team
+  }
+  return { owners: Object.keys(ownerTeams), ownerTeams }
+}
+
 async function getColorAuction(): Promise<ColorAuction> {
   const data = await kv.get(COLOR_AUCTION_KEY)
-  if (data) {
-    return typeof data === 'string' ? JSON.parse(data) : data
-  }
-  
-  // Fixed team-to-owner mapping
-  const ownerTeams: Record<string, string> = {
-    'Piyush Dugad': 'Rajwada Royals',
-    'Mayur Bhandari': 'Chandralok Warriors',
-    'Siddhant Puglia': 'Dhansiddh Earthmovers',
-    'Madhur Pugliya': 'Jain United',
-    'Nirav Bohra': 'KT Lions',
-    'Vaibhav Jain': 'Parshv Panthers',
-    'Manav Banthia': 'Falcon Giants',
-    'Jay Baid': 'Dominant Demons',
-  }
-  
-  const owners = Object.keys(ownerTeams)
-  
-  return {
-    colors: {},
-    owners,
-    ownerTeams,
-  }
+  const stored: Partial<ColorAuction> = data ? (typeof data === 'string' ? JSON.parse(data) : data) : {}
+  return { colors: stored.colors || {}, ...(await currentOwners()) }
 }
 
 async function saveColorAuction(data: ColorAuction) {
@@ -58,21 +49,7 @@ export async function POST(req: NextRequest) {
     const { action, color, owner, bidAmount } = body
 
     if (action === 'reset') {
-      // Reset the color auction with fixed team-to-owner mapping
-      const ownerTeams: Record<string, string> = {
-        'Piyush Dugad': 'Rajwada Royals',
-        'Mayur Bhandari': 'Chandralok Warriors',
-        'Siddhant Puglia': 'Dhansiddh Earthmovers',
-        'Madhur Pugliya': 'Jain United',
-        'Nirav Bohra': 'KT Lions',
-        'Vaibhav Jain': 'Parshv Panthers',
-        'Manav Banthia': 'Falcon Giants',
-        'Jay Baid': 'Dominant Demons',
-      }
-      
-      const owners = Object.keys(ownerTeams)
-      
-      await saveColorAuction({ colors: {}, owners, ownerTeams })
+      await saveColorAuction({ colors: {}, ...(await currentOwners()) })
       return NextResponse.json({ success: true })
     }
 

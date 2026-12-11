@@ -3,12 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { adminLogin, adminStatus } from '@/lib/adminClient'
 import { Palette, Trophy, Shuffle } from 'lucide-react'
-
-type ColorOption = {
-  name: string
-  hex: string
-  textColor: string
-}
+import { TEAM_COLOURS } from '@/lib/season'
 
 type ColorAuction = {
   colors: Record<string, { owner: string; bidAmount: number } | null>
@@ -16,16 +11,7 @@ type ColorAuction = {
   ownerTeams: Record<string, string>
 }
 
-const AVAILABLE_COLORS: ColorOption[] = [
-  { name: 'Orange', hex: '#FF6B35', textColor: '#000000' },
-  { name: 'Yellow', hex: '#FFD23F', textColor: '#000000' },
-  { name: 'Royal Blue', hex: '#0047AB', textColor: '#FFFFFF' },
-  { name: 'Red', hex: '#DC143C', textColor: '#FFFFFF' },
-  { name: 'Black', hex: '#000000', textColor: '#FFFFFF' },
-  { name: 'White', hex: '#FFFFFF', textColor: '#000000' },
-  { name: 'Grey', hex: '#808080', textColor: '#FFFFFF' },
-  { name: 'Dark Green', hex: '#006400', textColor: '#FFFFFF' },
-]
+const AVAILABLE_COLORS = TEAM_COLOURS
 
 export default function ColorAuctionPage() {
   const [auth, setAuth] = useState(false)
