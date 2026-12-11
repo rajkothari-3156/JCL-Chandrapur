@@ -2,95 +2,18 @@
 
 // Full broadcast scene for the auction: camera + live auction panel + sponsor strips.
 // Open full screen on the streaming laptop (press F). Press C for camera settings.
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { StealMeter, useProfiles } from '@/components/auction/AnalystGraphics'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { StealMeter } from '@/components/auction/AnalystGraphics'
+import { BOTTOM_SET, MEDIA, SponsorStrip, SponsorTile, TOP_SET } from '@/components/auction/SponsorStrip'
+import { PlayerPhoto, useAuctionFeed, useStage } from '@/components/auction/useAuctionFeed'
 import TeamLogo from '@/components/TeamLogo'
-import { normName, verdict } from '@/lib/playerProfiles'
-import { SPONSOR_GROUPS, Sponsor } from '@/lib/sponsors'
-
-type State = {
-  teams: Record<string, { budget: number; players: Array<{ fullName: string; points: number; time: string }> }>
-  sold: Record<string, { team: string; points: number; time: string }>
-  summary: Record<string, { budget: number; spent: number; remaining: number; count: number; baseFee?: number; players?: number; slotsLeft?: number }>
-  currentPick?: { fullName: string; time: string } | null
-}
-type Reg = { fullName: string; age: string | number | null; playingStyle: string | null; tshirtSize: string | null; photoUrl: string | null; serialNumber?: number }
+import { verdict } from '@/lib/playerProfiles'
 
 const W = 1920
 const H = 1080
 const TOP = 190
 const BOTTOM = 170
 const PANEL = 620
-const ROTATE_MS = 6000
-
-const driveId = (url: string) => url?.match(/drive\.google\.com\/file\/d\/([^/]+)/)?.[1] || url?.match(/[?&]id=([^&]+)/)?.[1] || null
-const thumb = (url: string) => (driveId(url) ? `https://drive.google.com/thumbnail?id=${driveId(url)}&sz=w400` : url)
-const norm = (s: string) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()
-
-// ---------- Sponsors ----------
-type Tile = Sponsor & { role: string }
-const ALL: Tile[] = SPONSOR_GROUPS.flatMap((g) => g.sponsors.map((s) => ({ ...s, role: s.detail?.includes('Partner') || s.detail?.includes('Sponsor') ? s.detail! : g.title.replace(/s$/, '') })))
-const MEDIA = ALL.filter((s) => s.detail === 'Media Partner')
-const ROTATING = ALL.filter((s) => s.detail !== 'Media Partner')
-// Headline sponsors on top, event partners at the bottom; logos first so the strips look full.
-const byLogo = (a: Tile, b: Tile) => Number(!!b.logo) - Number(!!a.logo)
-const TOP_SET = ROTATING.filter((s) => s.role !== 'Event Partner').sort(byLogo)
-const BOTTOM_SET = ROTATING.filter((s) => s.role === 'Event Partner').sort(byLogo)
-
-function SponsorTile({ s, h }: { s: Tile; h: number }) {
-  return (
-    <div className="flex h-full flex-1 flex-col overflow-hidden rounded-xl border-2 border-white/80 bg-white shadow-lg" style={{ height: h }}>
-      <div className="bg-[#7a1020] py-1 text-center text-[15px] font-bold uppercase tracking-wider text-white">{s.role}</div>
-      <div className="relative flex flex-1 items-center justify-center p-2">
-        {s.logo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={s.logo} alt={s.name} className="max-h-full max-w-full object-contain" />
-        ) : (
-          <div className="text-center">
-            <div className="font-display text-[40px] leading-none tracking-display text-[#7a1020]">{s.name}</div>
-            {s.detail && s.detail !== s.role && <div className="mt-1 text-[16px] font-semibold text-gray-600">{s.detail}</div>}
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/** Shows `count` tiles from `list`, moving on by one page every ROTATE_MS. */
-function SponsorStrip({ list, count, h, offset = 0 }: { list: Tile[]; count: number; h: number; offset?: number }) {
-  const [page, setPage] = useState(0)
-  const [fade, setFade] = useState(true)
-  useEffect(() => {
-    if (list.length <= count) return
-    const t = setInterval(() => {
-      setFade(false)
-      setTimeout(() => { setPage((p) => p + 1); setFade(true) }, 400)
-    }, ROTATE_MS + offset)
-    return () => clearInterval(t)
-  }, [list.length, count, offset])
-  if (!list.length) return null
-  const shown = Array.from({ length: Math.min(count, list.length) }, (_, i) => list[(page * count + i) % list.length])
-  return (
-    <div className={`flex h-full w-full gap-3 transition-opacity duration-500 ${fade ? 'opacity-100' : 'opacity-0'}`}>
-      {shown.map((s, i) => <SponsorTile key={`${s.name}-${i}`} s={s} h={h} />)}
-    </div>
-  )
-}
-
-function PlayerPhoto({ url, name }: { url?: string | null; name: string }) {
-  const [failed, setFailed] = useState(false)
-  useEffect(() => setFailed(false), [url])
-  return (
-    <div className="flex h-[150px] w-[150px] shrink-0 items-center justify-center overflow-hidden rounded-xl border-4 border-gold bg-black/30">
-      {url && !failed ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={thumb(url)} alt="" onError={() => setFailed(true)} className="h-full w-full object-cover" />
-      ) : (
-        <span className="font-display text-[60px] text-gold">{name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>
-      )}
-    </div>
-  )
-}
 
 // ---------- Camera ----------
 function Camera({ showControls }: { showControls: boolean }) {
@@ -161,69 +84,12 @@ function Camera({ showControls }: { showControls: boolean }) {
 
 // ---------- Page ----------
 export default function BroadcastPage() {
-  const [state, setState] = useState<State | null>(null)
-  const [regs, setRegs] = useState<Reg[]>([])
-  const [scale, setScale] = useState(1)
+  const { state, current, info, age, sold, celebrate, profileOf } = useAuctionFeed()
   const [controls, setControls] = useState(true)
-  const [sold, setSold] = useState<{ name: string; team: string; points: number } | null>(null)
-  const [celebrate, setCelebrate] = useState(false)
-  const lastKey = useRef<string>('')
-  const first = useRef(true)
-  const profiles = useProfiles(sold ? `${sold.name}|${sold.team}|${sold.points}` : null)
-  const profileByKey = useMemo(() => new Map(profiles.map((p) => [p.key, p])), [profiles])
-
-  useEffect(() => {
-    const fit = () => setScale(Math.min(window.innerWidth / W, window.innerHeight / H))
-    fit()
-    window.addEventListener('resize', fit)
-    const key = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
-      if (e.key === 'f' || e.key === 'F') {
-        if (document.fullscreenElement) document.exitFullscreen()
-        else document.documentElement.requestFullscreen().catch(() => {})
-      }
-      if (e.key === 'c' || e.key === 'C') setControls((c) => !c)
-    }
-    window.addEventListener('keydown', key)
-    const hide = setTimeout(() => setControls(false), 15000)
-    return () => { window.removeEventListener('resize', fit); window.removeEventListener('keydown', key); clearTimeout(hide) }
-  }, [])
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const [s, r] = await Promise.all([
-          fetch('/api/auction/state', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)),
-          regs.length ? Promise.resolve(null) : fetch('/api/registrations/sorted', { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)),
-        ])
-        if (r?.data) setRegs(r.data)
-        if (!s) return
-        setState(s)
-        const last = Object.entries<any>(s.sold || {}).sort((a, b) => new Date(b[1].time).getTime() - new Date(a[1].time).getTime())[0]
-        if (last) {
-          const k = `${last[0]}|${last[1].team}|${last[1].points}`
-          if (k !== lastKey.current) {
-            lastKey.current = k
-            setSold({ name: last[0], team: last[1].team, points: last[1].points })
-            // Celebrate new sales only, not the one already on screen when the page opens.
-            if (!first.current) {
-              setCelebrate(true)
-              setTimeout(() => setCelebrate(false), 8000)
-            }
-          }
-        }
-        first.current = false
-      } catch {}
-    }
-    load()
-    const t = setInterval(load, 3000)
-    return () => clearInterval(t)
-  }, [regs.length])
-
-  const current = state?.currentPick?.fullName || ''
-  const info = current ? regs.find((r) => norm(r.fullName) === norm(current)) : null
-  const age = info ? parseInt(String(info.age ?? ''), 10) : NaN
-  const soldProfile = sold ? profileByKey.get(normName(sold.name)) : undefined
+  const onKey = useCallback((e: KeyboardEvent) => { if (e.key === 'c' || e.key === 'C') setControls((c) => !c) }, [])
+  const scale = useStage(W, H, onKey)
+  useEffect(() => { const t = setTimeout(() => setControls(false), 15000); return () => clearTimeout(t) }, [])
+  const soldProfile = sold ? profileOf(sold.name) : undefined
   const teams = Object.entries(state?.summary || {})
 
   return (
@@ -254,7 +120,7 @@ export default function BroadcastPage() {
                 <div className="text-[18px] font-bold uppercase tracking-widest text-yellow-100">Current player</div>
                 {current ? (
                   <div className="mt-2 flex items-center gap-3 text-left">
-                    <PlayerPhoto url={info?.photoUrl} name={current} />
+                    <PlayerPhoto url={info?.photoUrl} name={current} size={150} className="rounded-xl border-4 border-gold bg-black/30" />
                     <div className="min-w-0 flex-1">
                       <div className={`truncate text-[30px] font-bold leading-tight ${age >= 35 ? 'text-yellow-200' : ''}`}>{current}</div>
                       <div className="mt-2 grid grid-cols-2 gap-1.5">
