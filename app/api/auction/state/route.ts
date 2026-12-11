@@ -22,6 +22,8 @@ type State = {
   settings?: typeof DEFAULT_SETTINGS
   /** Set when the first player goes up; locks fans' pre-auction price predictions. */
   startedAt?: string | null
+  /** Registered players taken out of the auction (e.g. not available on tournament dates). */
+  withdrawn: Array<{ fullName: string; reason?: string; time: string }>
 }
 
 async function readState(): Promise<State> {
@@ -36,6 +38,7 @@ async function readState(): Promise<State> {
     currentPick: base.currentPick || null,
     settings: settingsOf(base),
     startedAt: base.startedAt || null,
+    withdrawn: base.withdrawn || [],
   }
 }
 
@@ -233,6 +236,27 @@ export async function POST(req: Request) {
         state.unsold[idx] = { ...existing, rounds: Math.max(1, Number(existing.rounds || 1)) + 1, time: new Date().toISOString() }
       }
       state.currentPick = null
+      await writeState(state)
+      return respond(state)
+    }
+
+    if (action === 'withdraw') {
+      const fullName = String(body.fullName || '').trim()
+      if (!fullName) return fail('fullName required')
+      const key = normName(fullName)
+      if (state.sold[key]) return fail('Player already sold', 409)
+      if (!state.withdrawn.some((w) => normName(w.fullName) === key)) {
+        state.withdrawn.push({ fullName, reason: String(body.reason || '').trim() || undefined, time: new Date().toISOString() })
+      }
+      state.unsold = state.unsold.filter((u) => normName(u.fullName) !== key)
+      if (state.currentPick && normName(state.currentPick.fullName) === key) state.currentPick = null
+      await writeState(state)
+      return respond(state)
+    }
+
+    if (action === 'reinstate') {
+      const key = normName(String(body.fullName || ''))
+      state.withdrawn = state.withdrawn.filter((w) => normName(w.fullName) !== key)
       await writeState(state)
       return respond(state)
     }

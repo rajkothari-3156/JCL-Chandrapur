@@ -31,6 +31,7 @@ type AuctionState = {
   currentPick?: { fullName: string; time: string } | null
   unsold?: Array<{ fullName: string; time: string; rounds?: number; unassigned?: boolean }>
   startedAt?: string | null
+  withdrawn?: Array<{ fullName: string; reason?: string; time: string }>
 }
 
 function norm(s: string) {
@@ -257,6 +258,7 @@ export default function AuctionPage() {
         .flat()
         .map(r => norm(r.fullName))
     )
+    const withdrawnSet = new Set((state?.withdrawn || []).map(w => norm(w.fullName)))
     const unassignedSet = new Set(
       (state?.unsold || [])
         .filter(u => u.unassigned)
@@ -270,7 +272,7 @@ export default function AuctionPage() {
     return regs.filter(r => {
       const key = norm(r.fullName)
       // Default pool excludes: sold, retained, unassigned, and currently in unsold queue (i.e., will be retried in next round)
-      return !soldMap[key] && !retSet.has(key) && !unassignedSet.has(key) && !queuedUnsoldSet.has(key)
+      return !soldMap[key] && !retSet.has(key) && !unassignedSet.has(key) && !queuedUnsoldSet.has(key) && !withdrawnSet.has(key)
     })
   }, [regs, state])
 
@@ -877,6 +879,17 @@ export default function AuctionPage() {
                 <button onClick={restoreUnassigned} className="btn-secondary text-sm">Restore Unassigned</button>
                 <button onClick={downloadTeamsPdf} className="btn-secondary text-sm">Download Teams PDF</button>
               </div>
+              {(state?.withdrawn || []).length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-muted">Withdrawn (not in the auction):</span>
+                  {(state?.withdrawn || []).map(w => (
+                    <span key={w.fullName} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1 text-fg" title={w.reason || ''}>
+                      {w.fullName}{w.reason ? <span className="text-muted">· {w.reason}</span> : null}
+                      <button type="button" className="text-gold hover:underline" onClick={async () => { const r = await api('reinstate', { fullName: w.fullName }); if (!failed(r)) notify(`${w.fullName} is back in the pool`, 'success') }}>Reinstate</button>
+                    </span>
+                  ))}
+                </div>
+              )}
 
               <div className="mt-6 grid md:grid-cols-2 gap-4">
                 {Object.entries(state?.summary || {}).map(([name, s]) => (
