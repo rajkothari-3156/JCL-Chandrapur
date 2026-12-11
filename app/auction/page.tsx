@@ -5,6 +5,7 @@ import Papa from 'papaparse'
 import Navbar from '@/components/layout/Navbar'
 import PageHeader from '@/components/layout/PageHeader'
 import SendSoldCards from '@/components/auction/SendSoldCards'
+import TshirtSizes from '@/components/auction/TshirtSizes'
 import { adminLogin, adminStatus } from '@/lib/adminClient'
 import TeamSetup from '@/components/auction/TeamSetup'
 import { AuctionSettings, Retention, SLOT_LABEL, TeamSummary, slotOf, ageIndex } from '@/lib/auctionRules'
@@ -69,6 +70,7 @@ export default function AuctionPage() {
   const [pass, setPass] = useState('')
 
   const [regs, setRegs] = useState<Registration[]>([])
+  const [showSizes, setShowSizes] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -558,12 +560,14 @@ export default function AuctionPage() {
               <button type="button" onClick={() => setActiveTab('budgets')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='budgets' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Team Budgets</button>
               <div className="ml-auto flex gap-2">
                 <button type="button" onClick={downloadTeamsPdf} className="btn-secondary text-sm">Teams PDF</button>
+                <button type="button" onClick={() => setShowSizes(true)} className="btn-secondary text-sm">T-shirt sizes</button>
                 <button type="button" onClick={() => window.location.href = '/auction/participants'} className="btn-secondary text-sm">Participants</button>
                 <button type="button" onClick={() => window.location.href = '/auction/team-numbers'} className="btn-secondary text-sm">Team Numbers</button>
                 <button type="button" onClick={() => window.location.href = '/auction/colors'} className="btn-secondary text-sm">Colour Auction</button>
                 <button type="button" onClick={() => window.location.href = '/auction/practice-schedule'} className="btn-secondary text-sm">Practice Schedule</button>
               </div>
             </div>
+            {showSizes && <TshirtSizes state={state} regs={regs} onClose={() => setShowSizes(false)} />}
             {activeTab==='setup' && (
             <div className="space-y-4">
             <TeamSetup key={Object.keys(state?.teams || {}).join('|') || 'new'} state={state} regs={regs} save={saveSetup} />
