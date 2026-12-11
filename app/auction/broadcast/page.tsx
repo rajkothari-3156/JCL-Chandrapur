@@ -180,11 +180,11 @@ export default function BroadcastPage() {
           {/* Bottom: media partner fixed, event partners rotating */}
           <div className="flex gap-3 p-3" style={{ height: BOTTOM }}>
             {MEDIA.length > 0 && (
-              <div className="flex w-[560px] shrink-0 gap-3">
-                {MEDIA.map((s) => <SponsorTile key={s.name} s={s} h={BOTTOM - 24} />)}
+              <div className="flex w-[840px] shrink-0 gap-3">
+                {MEDIA.map((s) => <SponsorTile key={s.name} s={s} h={BOTTOM - 24} big />)}
               </div>
             )}
-            <SponsorStrip list={BOTTOM_SET.length ? BOTTOM_SET : TOP_SET} count={MEDIA.length ? 5 : 7} h={BOTTOM - 24} offset={1500} />
+            <SponsorStrip list={BOTTOM_SET.length ? BOTTOM_SET : TOP_SET} count={MEDIA.length ? 4 : 7} h={BOTTOM - 24} offset={1500} />
           </div>
         </div>
 
