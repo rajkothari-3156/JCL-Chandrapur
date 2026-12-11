@@ -1,6 +1,6 @@
 // Team logos live in public/teams/<slug>.jpg. Teams without a file fall back to initials.
 
-const LOGOS = new Set(['chandralok-warriors', 'rising-knights', 'power-hitters', 'kt-lions', 'parshv-panthers', 'kb-challengers', 'rajwada-royals'])
+const LOGOS = new Set(['chandralok-warriors', 'rising-knights', 'power-hitters', 'kt-lions', 'parshv-panthers', 'kb-challengers', 'rajwada-royals','falcon-giants'])
 
 export const teamSlug = (name: string) => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
