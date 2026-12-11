@@ -184,12 +184,19 @@ function normalizeRowFromObject(r: Record<string, any>) {
   return { timestamp, fullName, age, contact, playingStyle, tshirtSize, photoUrl }
 }
 
+// Form names that should use the name we print everywhere else (team setup, cards).
+// Keys are lower-case with single spaces.
+const RENAMES: Record<string, string> = {
+  'shanti dugad': 'Shantikumar Shubhash Ji Dugad',
+}
+const canonicalName = (name: any) => RENAMES[String(name).toLowerCase().replace(/\s+/g, ' ').trim()] || name
+
 function selectImportant(rows: Array<{ timestamp: any; fullName: any; age: any; contact: any; playingStyle: any; tshirtSize: any; photoUrl: any }>) {
   return rows
     .filter((r) => r.fullName)
     .map((r) => ({
       timestamp: r.timestamp || null,
-      fullName: r.fullName,
+      fullName: canonicalName(r.fullName),
       age: normalizeAge(r.age),
       contact: r.contact || null,
       playingStyle: r.playingStyle || null,
