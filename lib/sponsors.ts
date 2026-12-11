@@ -30,7 +30,7 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
     title: 'Official Partners',
     size: 'md',
     sponsors: [
-      { name: 'Nitin Pugliya', detail: 'Presentation Sponsor' },
+      { name: 'NMCRETE', detail: 'Media Partner', logo: '/sponsors/media-partner-nmcrete.png' },
       { name: 'Rajesh Jewellers', detail: 'Entry Gate Partner', logo: '/sponsors/entry-gate-rajesh-jewellers.png' },
       { name: 'Jain Trading Company', detail: 'Water Bottle Partner', logo: '/sponsors/water-bottle-jain-trading.png' },
       { name: 'Kajri', detail: 'Man of the Match Partner' },
