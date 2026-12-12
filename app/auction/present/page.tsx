@@ -74,7 +74,8 @@ export default function PresentPage() {
             )}
           </div>
 
-          {/* Last sold */}
+          {/* Last sold: only without a set; the set column already shows each result */}
+          {!set && (
           <div className="mx-12 mb-4 flex h-[90px] items-center gap-6 rounded-3xl bg-white/[0.06] px-8">
             <span className="text-[26px] font-bold uppercase tracking-[0.2em] text-white/50">Last sold</span>
             {sold ? (
@@ -88,6 +89,7 @@ export default function PresentPage() {
               <span className="text-[40px] text-white/40">No one yet</span>
             )}
           </div>
+          )}
 
           {/* Team purses */}
           <div className="grid h-[200px] gap-3 px-12 pb-8" style={{ gridTemplateColumns: `repeat(${Math.max(teams.length, 1)}, minmax(0, 1fr))` }}>
