@@ -22,7 +22,7 @@ export const teamInitials = (name: string) =>
 
 /** JCL 2026 line-up as sent by the organisers (used to prefill team setup after a reset). */
 export const SEASON_TEAMS: Array<{ name: string; owner?: { name: string; playing: boolean }; below35: string; plus35: string }> = [
-  { name: 'Chandralok Warriors', owner: { name: 'Mayur Bhandari', playing: true }, below35: 'Siddhu Puglia', plus35: 'Mayur Bhandari' },
+  { name: 'Chandralok Warriors', owner: { name: 'Mayur Bhandari', playing: true }, below35: 'Jay Baid', plus35: 'Mayur Bhandari' },
   { name: 'Rising Knights', below35: 'Ansh Doshi', plus35: 'Dr Yash kumar Jain' },
   { name: 'Power Hitters', below35: 'Madhur Pugliya', plus35: 'Sajan Jain' },
   { name: 'KT Lions', below35: 'Nirav Bohra', plus35: 'PRANAY GANDHI' },
