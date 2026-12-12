@@ -32,7 +32,12 @@ type AuctionState = {
   unsold?: Array<{ fullName: string; time: string; rounds?: number; unassigned?: boolean }>
   startedAt?: string | null
   withdrawn?: Array<{ fullName: string; reason?: string; time: string }>
+  currentSet?: { no: number; players: string[]; done: string[]; drawnAt: string } | null
+  setCount?: number
+  predictionsClosed?: boolean
 }
+
+const SET_SIZE = 10
 
 function norm(s: string) {
   return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim()
@@ -280,22 +285,70 @@ export default function AuctionPage() {
     .filter(u => !u.unassigned)
     .map(u => u.fullName), [state])
 
+  // The set being auctioned: drawn at random (10 at a time), shown on the big screens and on /play.
+  const setInfo = useMemo(() => {
+    const set = state?.currentSet
+    if (!set) return null
+    const done = new Set(set.done.map(norm))
+    const up = norm(state?.currentPick?.fullName || '')
+    const players = set.players.map((name) => {
+      const key = norm(name)
+      const sale = state?.sold?.[key]
+      const status: 'sold' | 'up' | 'unsold' | 'open' = sale ? 'sold' : key === up ? 'up' : done.has(key) ? 'unsold' : 'open'
+      const reg = regs.find((r) => norm(r.fullName) === key) || null
+      return { name, key, status, sale, reg }
+    })
+    return { no: set.no, players, open: players.filter((p) => p.status === 'open'), done }
+  }, [state, regs])
+
+  const drawSet = async () => {
+    if (picked || pickedAnimating) { notify('Finish the player on the block first (sell, unsold or put back)', 'error'); return }
+    const unsoldQueueNorm = new Set(unsoldQueue.map(norm))
+    const fromQueue = () => regs.filter(r => unsoldQueueNorm.has(norm(r.fullName)) && !setInfo?.done.has(norm(r.fullName)))
+    let source = useUnsoldPool ? fromQueue() : unsold
+    if (!source.length && !useUnsoldPool && fromQueue().length) {
+      setUseUnsoldPool(true)
+      source = fromQueue()
+      notify('First round complete — drawing from the Unsold Queue', 'success')
+    }
+    if (!source.length) { notify('No players left to draw', 'error'); return }
+    let force = false
+    if (setInfo?.open.length) {
+      if (!confirm(`Set ${setInfo.no} still has ${setInfo.open.length} player(s) to go. Draw a new set anyway? They go back into the pool.`)) return
+      force = true
+    }
+    const pool = [...source]
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]] }
+    const players = pool.slice(0, SET_SIZE).map(r => r.fullName)
+    const r = await api('drawSet', { players, force })
+    if (!failed(r)) notify(`Set ${r.state?.currentSet?.no ?? ''} drawn — ${players.length} players. Fans can call them on /play.`, 'success')
+  }
+
+  const cancelSet = async () => {
+    if (!setInfo) return
+    if (!confirm(`Cancel set ${setInfo.no}? The ${setInfo.open.length} player(s) still to go return to the pool.`)) return
+    const r = await api('clearSet')
+    if (!failed(r)) notify('Set cancelled', 'success')
+  }
+
+  const putUp = async (p: { name: string; reg: Registration | null }) => {
+    if (picked || pickedAnimating) { notify('Finish the player on the block first', 'error'); return }
+    setPicked(p.reg || { fullName: p.name, age: null, contact: null, playingStyle: null, tshirtSize: null, photoUrl: null })
+    setSellTeam('')
+    setSellPoints('')
+    const r = await api('setCurrentPick', { fullName: p.name })
+    if (failed(r)) setPicked(null)
+  }
+
   const startRandomPick = async () => {
     if (pickedAnimating) { setActionMsg('Random pick already in progress'); return }
     if (picked) { setActionMsg('Finish action on current player (sell or mark unsold) before picking next'); return }
-    const unsoldQueueNorm = new Set(unsoldQueue.map(norm))
-    let pool = useUnsoldPool ? regs.filter(r => unsoldQueueNorm.has(norm(r.fullName))) : unsold
+    const pool = (setInfo?.open || []).map((p) => p.reg).filter((r): r is Registration => !!r)
     if (!pool.length) {
-      // If first-round pool is empty but unsold queue has players, auto-switch to Unsold Queue
-      const fallback = regs.filter(r => unsoldQueueNorm.has(norm(r.fullName)))
-      if (fallback.length) {
-        setUseUnsoldPool(true)
-        pool = fallback
-        setActionMsg('First round complete. Rotating Unsold Queue...')
-      } else {
-        setActionMsg('No players available in selected pool');
-        return
-      }
+      const m = setInfo ? `Set ${setInfo.no} is done — draw the next set` : 'Draw a set first'
+      setActionMsg(m)
+      notify(m, 'error')
+      return
     }
     setPickedAnimating(true)
     setPicked(null)
@@ -580,31 +633,31 @@ export default function AuctionPage() {
               <div className="flex-1 min-w-[240px]">
                 <div className="font-display text-2xl tracking-display text-fg">Fan price predictions</div>
                 <div className="text-sm text-muted">
-                  {state?.startedAt
-                    ? `Locked since ${new Date(state.startedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}. They lock by themselves when the first player is put up.`
-                    : 'Open — fans can set and change prices on /play. They lock by themselves when the first player is put up.'}
+                  {state?.predictionsClosed
+                    ? 'Closed — fans can’t change any price or team call on /play.'
+                    : 'Open — fans can call prices and teams on /play, before and during the auction. Each player’s call locks by itself when that player goes under the hammer.'}
                 </div>
               </div>
-              <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${state?.startedAt ? 'bg-red-500/15 text-red-300' : 'bg-brand/20 text-brand-soft'}`}>
-                {state?.startedAt ? 'Locked' : 'Open'}
+              <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${state?.predictionsClosed ? 'bg-red-500/15 text-red-300' : 'bg-brand/20 text-brand-soft'}`}>
+                {state?.predictionsClosed ? 'Closed' : 'Open'}
               </span>
               <button
                 className="btn-secondary"
                 onClick={async () => {
-                  const open = Boolean(state?.startedAt)
-                  if (!confirm(open ? 'Reopen predictions so fans can change prices again?' : 'Lock predictions now? Fans will no longer be able to change prices.')) return
+                  const open = Boolean(state?.predictionsClosed)
+                  if (!confirm(open ? 'Reopen predictions so fans can call prices again?' : 'Close all predictions now? Fans will no longer be able to change any call.')) return
                   const r = await api('setPredictionsOpen', { open })
-                  if (!failed(r)) notify(open ? 'Predictions reopened' : 'Predictions locked', 'success')
+                  if (!failed(r)) notify(open ? 'Predictions reopened' : 'Predictions closed', 'success')
                 }}
               >
-                {state?.startedAt ? 'Reopen' : 'Lock now'}
+                {state?.predictionsClosed ? 'Reopen' : 'Close all'}
               </button>
             </div>
             <div className="card p-5 flex flex-wrap items-center gap-3">
               <div className="flex-1 min-w-[240px]">
                 <div className="font-display text-2xl tracking-display text-fg">Restart auction</div>
                 <div className="text-sm text-muted">
-                  Undoes all sales ({Object.keys(state?.sold || {}).length}), clears the unsold queue ({(state?.unsold || []).length}) and the player on the block{state?.currentPick ? ` (${state.currentPick.fullName})` : ''}, resets the fans' Play game (calls, results, leaderboard) and reopens pre-auction predictions. Teams, budgets, owners, base players and withdrawn players stay.
+                  Undoes all sales ({Object.keys(state?.sold || {}).length}), clears the unsold queue ({(state?.unsold || []).length}) and the player on the block{state?.currentPick ? ` (${state.currentPick.fullName})` : ''}, clears the current set, resets the fans' Play game (calls, results, leaderboard). Teams, budgets, owners, base players and withdrawn players stay.
                 </div>
               </div>
               <button
@@ -650,7 +703,10 @@ export default function AuctionPage() {
             {activeTab==='auction' && (
             <div className="card p-5">
               <div className="flex items-center gap-3 mb-3">
-                <button onClick={startRandomPick} disabled={pickedAnimating || !!picked} className="btn-primary">Random Pick</button>
+                <button onClick={drawSet} disabled={pickedAnimating || !!picked} className={setInfo?.open.length ? 'btn-secondary' : 'btn-primary'}>
+                  Draw next set ({SET_SIZE})
+                </button>
+                <button onClick={startRandomPick} disabled={pickedAnimating || !!picked || !setInfo?.open.length} className={setInfo?.open.length ? 'btn-primary' : 'btn-secondary'}>Random Pick</button>
                 {picked && !pickedAnimating && (
                   <button
                     onClick={async () => {
@@ -664,11 +720,48 @@ export default function AuctionPage() {
                   </button>
                 )}
                 <label className="inline-flex items-center gap-2 text-fg">
-                  <input type="checkbox" checked={useUnsoldPool} onChange={(e)=>setUseUnsoldPool(e.target.checked)} /> Use Unsold Queue ({unsoldQueue.length})
+                  <input type="checkbox" checked={useUnsoldPool} onChange={(e)=>setUseUnsoldPool(e.target.checked)} /> Draw from Unsold Queue ({unsoldQueue.length})
                 </label>
-                <div className="text-muted text-sm">Available: {useUnsoldPool ? unsoldQueue.length : unsold.length}</div>
+                <div className="text-muted text-sm">Left to draw: {useUnsoldPool ? unsoldQueue.length : unsold.length}</div>
                 {actionMsg && <div className="text-fg text-sm">{actionMsg}</div>}
               </div>
+
+              {setInfo ? (
+                <div className="mb-3 rounded-lg border border-gold/40 bg-surface-2 p-3">
+                  <div className="mb-2 flex flex-wrap items-center gap-3">
+                    <div className="font-display text-2xl tracking-display text-gold">Set {setInfo.no}</div>
+                    <div className="text-sm text-muted">{setInfo.open.length} of {setInfo.players.length} still to go · on the big screens and /play</div>
+                    <button type="button" onClick={cancelSet} disabled={!!picked || pickedAnimating} className="ml-auto text-xs text-muted underline hover:text-fg disabled:opacity-40">Cancel set</button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {setInfo.players.map((p) => (
+                      <button
+                        key={p.key}
+                        type="button"
+                        title={p.status === 'open' ? `Put ${p.name} up now` : undefined}
+                        disabled={p.status !== 'open' || !!picked || pickedAnimating}
+                        onClick={() => putUp(p)}
+                        className={`rounded-md border px-2.5 py-1.5 text-sm transition ${
+                          p.status === 'up' ? 'border-gold bg-gold/20 font-bold text-gold'
+                          : p.status === 'sold' ? 'border-brand/40 bg-brand/10 text-brand-soft'
+                          : p.status === 'unsold' ? 'border-line text-muted line-through'
+                          : 'border-line bg-surface hover:border-gold hover:text-gold disabled:hover:border-line disabled:hover:text-fg'
+                        }`}
+                      >
+                        {p.reg?.serialNumber != null && <span className="mr-1 text-muted">#{p.reg.serialNumber}</span>}
+                        {p.name}
+                        {p.status === 'sold' && p.sale && <span className="ml-1 text-xs">· {p.sale.team} {p.sale.points}</span>}
+                        {p.status === 'up' && <span className="ml-1 text-xs">· on the block</span>}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-2 text-xs text-muted">Random Pick chooses from this set. Or click a name to put that player up.</div>
+                </div>
+              ) : (
+                <div className="mb-3 rounded-lg border border-dashed border-line p-3 text-sm text-muted">
+                  No set drawn yet. Click <b className="text-fg">Draw next set</b> to pick {SET_SIZE} players at random — they show on the presentation and OBS screens, and fans can call all of them on /play.
+                </div>
+              )}
 
               <div className={`relative overflow-hidden rounded-lg border border-line ${pickedAnimating ? 'animate-pulse' : ''}`}>
                 <div className="p-4 grid md:grid-cols-[160px_1fr] gap-4 items-center">

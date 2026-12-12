@@ -1,6 +1,8 @@
-// Pre-auction price predictions: before the first player goes up, fans enter a price for as many
-// players as they like (steps of 100) and can change them until the auction starts. Each player's
-// predictions are scored the moment that player is sold, into the same leaderboard as live calls.
+// Price predictions: fans enter a price (steps of 100) and optionally the buying team for as many
+// players as they like, before and during the auction. A player's call can be changed until that
+// player goes under the hammer. During the auction the desk draws sets of 10 and fans call the whole
+// set at once. Each player's predictions are scored the moment that player is sold, into the same
+// leaderboard as live calls.
 
 import { kv } from '@/lib/kv'
 import { normKey } from '@/lib/auctionRules'
@@ -15,8 +17,10 @@ export const MAX_PRICE = 10000
 export const STEP = 100
 /** A fan must predict at least this many players to appear on the leaderboard. */
 export const MIN_TO_QUALIFY = 30
+/** Points for naming the team that buys the player. */
+export const TEAM_POINTS = 50
 
-export type BulkEntry = { prices: Record<string, number>; at: string; name?: string }
+export type BulkEntry = { prices: Record<string, number>; teams?: Record<string, string>; at: string; name?: string }
 
 /** Up to 50 points, falling off linearly to 0 at 100% error; within ±5% earns +20. */
 export function scorePrice(guess: number, price: number) {
@@ -31,6 +35,18 @@ export function cleanPrices(input: any, pool: Set<string>): Record<string, numbe
     const key = normKey(k)
     const n = Math.round(Number(v) / STEP) * STEP
     if (pool.has(key) && Number.isFinite(n) && n >= MIN_PRICE && n <= MAX_PRICE) out[key] = n
+  }
+  return out
+}
+
+/** Keeps only team calls for players in the pool, naming a real team. */
+export function cleanTeams(input: any, pool: Set<string>, teams: string[]): Record<string, string> {
+  const out: Record<string, string> = {}
+  const byLower = new Map(teams.map((t) => [t.toLowerCase(), t]))
+  for (const [k, v] of Object.entries(input && typeof input === 'object' ? input : {})) {
+    const key = normKey(k)
+    const team = byLower.get(String(v || '').trim().toLowerCase())
+    if (pool.has(key) && team) out[key] = team
   }
   return out
 }
@@ -61,7 +77,7 @@ export async function bulkScoresFor(phone: string): Promise<Record<string, numbe
 }
 
 /** Called after a sale is recorded. Never throws. */
-export async function scoreBulk(soldName: string, price: number) {
+export async function scoreBulk(soldName: string, price: number, team?: string) {
   try {
     const key = normKey(soldName)
     if (await kv.hget(SCORES, key)) return // already scored
@@ -69,8 +85,9 @@ export async function scoreBulk(soldName: string, price: number) {
     const scores: Record<string, number> = {}
     for (const [phone, e] of Object.entries(all)) {
       const guess = e?.prices?.[key]
-      if (!guess) continue
-      scores[phone] = scorePrice(guess, price)
+      const teamCall = e?.teams?.[key]
+      if (!guess && !teamCall) continue
+      scores[phone] = (guess ? scorePrice(guess, price) : 0) + (teamCall && team && teamCall.toLowerCase() === team.toLowerCase() ? TEAM_POINTS : 0)
       if (scores[phone]) await kv.hincrby(LEADERBOARD, phone, scores[phone])
     }
     await kv.hset(SCORES, key, scores)

@@ -8,12 +8,13 @@ import { PlayerPhoto, useAuctionFeed, useStage } from '@/components/auction/useA
 import TeamLogo from '@/components/TeamLogo'
 import { verdict, type PublicProfile } from '@/lib/playerProfiles'
 import { AuctionPartnerBadge, SoldBackdrop } from '@/components/auction/AuctionPartner'
+import { SetGrid, SetStrip } from '@/components/auction/SetBoard'
 
 const W = 1920
 const H = 1080
 
 export default function PresentPage() {
-  const { state, current, info, age, sold, celebrate, profileOf } = useAuctionFeed()
+  const { state, current, info, age, sold, celebrate, profileOf, set } = useAuctionFeed()
   const scale = useStage(W, H)
   const teams = Object.entries(state?.summary || {})
   const soldCount = Object.keys(state?.sold || {}).length
@@ -43,7 +44,7 @@ export default function PresentPage() {
           <div className="flex min-h-0 flex-1 items-center gap-16 px-16">
             {current ? (
               <>
-                <PlayerPhoto url={info?.photoUrl} name={current} size={470} className="shrink-0 rounded-[40px] border-[10px] border-gold bg-white/5 shadow-2xl" />
+                <PlayerPhoto url={info?.photoUrl} name={current} size={set ? 420 : 470} className="shrink-0 rounded-[40px] border-[10px] border-gold bg-white/5 shadow-2xl" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-6">
                     {info?.serialNumber != null && <div className="font-display text-[80px] leading-none text-gold">#{info.serialNumber}</div>}
@@ -63,6 +64,8 @@ export default function PresentPage() {
                   <PlayerStats profile={profile} />
                 </div>
               </>
+            ) : set ? (
+              <SetGrid set={set} scale={0.92} />
             ) : (
               <div className="w-full text-center">
                 <div className="font-display text-[150px] leading-none tracking-display text-white/90">Next player</div>
@@ -71,7 +74,10 @@ export default function PresentPage() {
             )}
           </div>
 
-          {/* Last sold */}
+          {/* While a set is on: its strip (with each result) replaces the Last sold bar */}
+          {set ? (
+            current ? <SetStrip set={set} height={90} label={20} name={26} className="mx-12 mb-4" /> : <div className="h-4" />
+          ) : (
           <div className="mx-12 mb-4 flex h-[90px] items-center gap-6 rounded-3xl bg-white/[0.06] px-8">
             <span className="text-[26px] font-bold uppercase tracking-[0.2em] text-white/50">Last sold</span>
             {sold ? (
@@ -85,6 +91,7 @@ export default function PresentPage() {
               <span className="text-[40px] text-white/40">No one yet</span>
             )}
           </div>
+          )}
 
           {/* Team purses */}
           <div className="grid h-[200px] gap-3 px-12 pb-8" style={{ gridTemplateColumns: `repeat(${Math.max(teams.length, 1)}, minmax(0, 1fr))` }}>

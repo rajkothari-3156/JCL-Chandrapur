@@ -10,7 +10,9 @@ export type FeedState = {
   sold: Record<string, { team: string; points: number; time: string }>
   summary: Record<string, { budget: number; spent: number; remaining: number; count: number; baseFee?: number; players?: number; slotsLeft?: number; maxBid?: number }>
   currentPick?: { fullName: string; time: string } | null
+  currentSet?: { no: number; players: string[]; done: string[]; drawnAt: string } | null
 }
+export type SetPlayer = { name: string; status: 'open' | 'up' | 'sold' | 'unsold'; sale?: { team: string; points: number }; reg: FeedReg | null }
 export type FeedReg = { fullName: string; age: string | number | null; playingStyle: string | null; tshirtSize: string | null; photoUrl: string | null; serialNumber?: number }
 export type Sale = { name: string; team: string; points: number }
 
@@ -67,7 +69,23 @@ export function useAuctionFeed() {
   const info = current ? regs.find((r) => norm(r.fullName) === norm(current)) || null : null
   const age = info ? parseInt(String(info.age ?? ''), 10) : NaN
   const profileOf = (name: string) => profileByKey.get(normName(name))
-  return { state, regs, current, info, age, sold, celebrate: celebrate || (preview && !!sold), profileOf }
+  const set = useMemo(() => {
+    const cs = state?.currentSet
+    if (!cs) return null
+    const done = new Set(cs.done.map(norm))
+    const players: SetPlayer[] = cs.players.map((name) => {
+      const key = norm(name)
+      const sale = state?.sold?.[key]
+      return {
+        name,
+        status: sale ? 'sold' : key === norm(current) ? 'up' : done.has(key) ? 'unsold' : 'open',
+        sale: sale ? { team: sale.team, points: sale.points } : undefined,
+        reg: regs.find((r) => norm(r.fullName) === key) || null,
+      }
+    })
+    return { no: cs.no, players, left: players.filter((p) => p.status === 'open').length }
+  }, [state, regs, current])
+  return { state, regs, current, info, age, sold, celebrate: celebrate || (preview && !!sold), profileOf, set }
 }
 
 /** Fits a fixed-size stage (e.g. 1920x1080) to the window; F toggles full screen. */
