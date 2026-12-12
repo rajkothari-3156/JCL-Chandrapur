@@ -600,6 +600,27 @@ export default function AuctionPage() {
                 {state?.startedAt ? 'Reopen' : 'Lock now'}
               </button>
             </div>
+            <div className="card p-5 flex flex-wrap items-center gap-3">
+              <div className="flex-1 min-w-[240px]">
+                <div className="font-display text-2xl tracking-display text-fg">Restart auction</div>
+                <div className="text-sm text-muted">
+                  Undoes all sales ({Object.keys(state?.sold || {}).length}), clears the unsold queue ({(state?.unsold || []).length}) and the player on the block{state?.currentPick ? ` (${state.currentPick.fullName})` : ''}, and reopens fan predictions. Teams, budgets, owners, base players and withdrawn players stay.
+                </div>
+              </div>
+              <button
+                className="btn-danger"
+                onClick={async () => {
+                  if (!confirm('Restart the auction? All sales and the unsold queue will be cleared. Teams and base players stay.')) return
+                  const r = await api('restartAuction')
+                  if (failed(r)) return
+                  setPicked(null)
+                  setUseUnsoldPool(false)
+                  notify('Auction restarted', 'success')
+                }}
+              >
+                Restart auction
+              </button>
+            </div>
             <div className="card p-5">
               <div>
                 <div className="font-display text-2xl tracking-display text-fg mb-3">Danger Zone</div>
@@ -630,6 +651,18 @@ export default function AuctionPage() {
             <div className="card p-5">
               <div className="flex items-center gap-3 mb-3">
                 <button onClick={startRandomPick} disabled={pickedAnimating || !!picked} className="btn-primary">Random Pick</button>
+                {picked && !pickedAnimating && (
+                  <button
+                    onClick={async () => {
+                      if (!confirm(`Put ${picked.fullName} back in the pool without selling or marking unsold?`)) return
+                      const r = await api('clearCurrentPick')
+                      if (!failed(r)) { setPicked(null); notify(`${picked.fullName} put back in the pool`, 'success') }
+                    }}
+                    className="btn-secondary"
+                  >
+                    Put back
+                  </button>
+                )}
                 <label className="inline-flex items-center gap-2 text-fg">
                   <input type="checkbox" checked={useUnsoldPool} onChange={(e)=>setUseUnsoldPool(e.target.checked)} /> Use Unsold Queue ({unsoldQueue.length})
                 </label>

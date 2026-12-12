@@ -302,6 +302,19 @@ export async function POST(req: Request) {
       return respond(state)
     }
 
+    // Start the auction over: undo every sale and clear the unsold queue and the player on the block.
+    // Keeps teams, budgets, owners, base players, rules and withdrawn players.
+    if (action === 'restartAuction') {
+      for (const t of Object.values(state.teams)) for (const p of t.players || []) await unscoreBulk(p.fullName)
+      for (const name of Object.keys(state.teams)) state.teams[name] = { ...state.teams[name], players: [] }
+      state.sold = {}
+      state.unsold = []
+      state.currentPick = null
+      state.startedAt = null
+      await writeState(state)
+      return respond(state)
+    }
+
     if (action === 'clearCurrentPick') {
       state.currentPick = null
       await writeState(state)
