@@ -1,8 +1,8 @@
 'use client'
 
-// Pre-auction price predictions, one player card at a time: photo, past JCL seasons, and a price
-// slider (steps of 100). "Lock in" saves the price and moves on; prices can be changed until the
-// first player goes under the hammer.
+// Price predictions: the current auction set (10 players) called all at once — price and team —
+// plus every player one card at a time (photo, past JCL seasons, price slider). A player's call can
+// be changed until that player goes under the hammer.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, ChevronLeft, ChevronRight, Lock, Minus, Plus } from 'lucide-react'
@@ -32,9 +32,13 @@ type Player = {
   isNew: boolean
   sold: { team: string; price: number } | null
   mine: number | null
+  myTeam: string | null
+  locked: boolean
+  onBlock: boolean
   points: number | null
 }
-type Feed = { locked: boolean; fans: number; minToQualify: number; savedAt: string | null; players: Player[] }
+type SetInfo = { no: number; players: Array<{ key: string; status: 'open' | 'up' | 'sold' | 'unsold' }> }
+type Feed = { locked: boolean; fans: number; minToQualify: number; teamPoints: number; teams: string[]; set: SetInfo | null; savedAt: string | null; players: Player[] }
 
 const STEP = 100
 const MIN = 100
@@ -46,6 +50,7 @@ const fmt = (n: number) => n.toLocaleString('en-IN')
 export function BulkPredictions() {
   const [feed, setFeed] = useState<Feed | null>(null)
   const [prices, setPrices] = useState<Record<string, number>>({})
+  const [teams, setTeams] = useState<Record<string, string>>({})
   const [draft, setDraft] = useState<number | null>(null)
   const [idx, setIdx] = useState(0)
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
@@ -59,7 +64,10 @@ export function BulkPredictions() {
     if (!r?.players) return
     setFeed(r)
     const saved: Record<string, number> = Object.fromEntries(r.players.filter((p: Player) => p.mine).map((p: Player) => [p.key, p.mine as number]))
-    if (!pending.current) setPrices(saved)
+    if (!pending.current) {
+      setPrices(saved)
+      setTeams(Object.fromEntries(r.players.filter((p: Player) => p.myTeam).map((p: Player) => [p.key, p.myTeam as string])))
+    }
     // first visit: open on the first player without a price
     if (!started.current) {
       started.current = true
@@ -70,7 +78,7 @@ export function BulkPredictions() {
 
   useEffect(() => {
     load()
-    const id = setInterval(() => !document.hidden && load(), 30_000)
+    const id = setInterval(() => !document.hidden && load(), 10_000)
     return () => clearInterval(id)
   }, [load])
 
@@ -87,13 +95,13 @@ export function BulkPredictions() {
   }, [idx])
 
   const save = useCallback(
-    async (next: Record<string, number>) => {
+    async (next: Record<string, number>, nextTeams: Record<string, string> = teams) => {
       pending.current = true
       setStatus('saving')
       const res = await fetch('/api/predict/bulk', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prices: next }),
+        body: JSON.stringify({ prices: next, teams: nextTeams }),
       }).catch(() => null)
       const j = await res?.json().catch(() => ({}))
       pending.current = false
@@ -104,9 +112,10 @@ export function BulkPredictions() {
         return false
       }
       setStatus('saved')
+      if (j?.skipped) load() // someone went under the hammer meanwhile
       return true
     },
-    [load],
+    [load, teams],
   )
 
   const go = (i: number) => setIdx(Math.max(0, Math.min(players.length - 1, i)))
@@ -119,14 +128,14 @@ export function BulkPredictions() {
   }
 
   const lockIn = async () => {
-    if (!p || feed?.locked) return
+    if (!p || feed?.locked || p.locked) return
     if (saved !== undefined && (draft === null || draft === saved)) return go(nextOpen(idx, prices))
     const next = { ...prices, [p.key]: clamp(value) }
     setPrices(next)
     if (await save(next)) go(nextOpen(idx, next))
   }
   const clear = async () => {
-    if (!p || feed?.locked) return
+    if (!p || feed?.locked || p.locked) return
     const next = { ...prices }
     delete next[p.key]
     setPrices(next)
@@ -139,16 +148,45 @@ export function BulkPredictions() {
 
   if (!feed) return <section className="card text-center text-sm text-muted">Loading players…</section>
   if (!p) return null
-  const locked = feed.locked
+  const locked = feed.locked || p.locked
   const need = Math.max(0, feed.minToQualify - done)
   const changed = saved !== undefined && draft !== null && draft !== saved
 
+  const byKey = new Map(players.map((x) => [x.key, x]))
+  const saveSet = async (calls: Record<string, { price?: number; team?: string }>) => {
+    const nextPrices = { ...prices }
+    const nextTeams = { ...teams }
+    for (const [k, c] of Object.entries(calls)) {
+      if (c.price) nextPrices[k] = c.price
+      else delete nextPrices[k]
+      if (c.team) nextTeams[k] = c.team
+      else delete nextTeams[k]
+    }
+    setPrices(nextPrices)
+    setTeams(nextTeams)
+    return save(nextPrices, nextTeams)
+  }
+
   return (
+    <>
+    {feed.set && feed.set.players.length > 0 && (
+      <SetCall
+        set={feed.set}
+        byKey={byKey}
+        prices={prices}
+        teams={teams}
+        teamNames={feed.teams}
+        teamPoints={feed.teamPoints}
+        closed={feed.locked}
+        saving={status === 'saving'}
+        onSave={saveSet}
+      />
+    )}
     <section className="card space-y-4 border-brand/40">
       {/* header + progress */}
       <div>
-        <div className="text-xs font-bold uppercase tracking-widest text-brand-soft">{locked ? 'Your price predictions' : 'Before the auction'}</div>
-        <div className="font-display text-3xl leading-tight">{locked ? 'Predictions locked' : 'Predict every price'}</div>
+        <div className="text-xs font-bold uppercase tracking-widest text-brand-soft">{feed.set ? 'All players' : 'Your price predictions'}</div>
+        <div className="font-display text-3xl leading-tight">{feed.locked ? 'Predictions closed' : 'Predict every price'}</div>
         <div className="mt-2 flex items-center justify-between text-sm">
           <span>
             <b className="text-gold">{done}</b> of {players.length} predicted
@@ -167,11 +205,11 @@ export function BulkPredictions() {
           <div className="h-full bg-gold transition-all" style={{ width: `${(100 * done) / players.length}%` }} />
         </div>
         <div className="mt-1 text-xs text-muted">
-          {locked
+          {feed.locked
             ? `Points land as each player is sold${earned ? ` — ${earned} earned so far` : ''}.`
             : need
               ? `Predict ${need} more to qualify for the leaderboard (minimum ${feed.minToQualify}).`
-              : '✓ You qualify for the leaderboard. Keep going — every player can score up to 70 points.'}
+              : `✓ You qualify for the leaderboard. Keep going — every player can score up to ${70 + feed.teamPoints} points.`}
         </div>
       </div>
 
@@ -259,6 +297,7 @@ export function BulkPredictions() {
             <div className="flex items-center justify-between text-sm">
               <span>
                 Your price: <b className="font-display text-2xl text-gold">{p.mine ? fmt(p.mine) : '—'}</b>
+                {p.myTeam && <div className="text-xs text-muted">Team: {p.myTeam}</div>}
               </span>
               {p.sold ? (
                 <span className="text-right">
@@ -269,7 +308,7 @@ export function BulkPredictions() {
                   {p.points !== null && <div className="font-display text-xl text-brand-soft">+{p.points} pts</div>}
                 </span>
               ) : (
-                <span className="text-muted">Not sold yet</span>
+                <span className="text-muted">{p.onBlock ? 'On the block now — locked' : 'Not sold yet'}</span>
               )}
             </div>
           ) : (
@@ -305,6 +344,25 @@ export function BulkPredictions() {
                 <span>5,250</span>
                 <span>7,000</span>
               </div>
+              {feed.teams.length > 0 && (
+                <select
+                  value={teams[p.key] || ''}
+                  onChange={async (e) => {
+                    const next = { ...teams }
+                    if (e.target.value) next[p.key] = e.target.value
+                    else delete next[p.key]
+                    setTeams(next)
+                    await save(prices, next)
+                  }}
+                  aria-label="Which team buys?"
+                  className="mt-3 w-full rounded-md border border-line bg-surface px-2 py-2 text-sm"
+                >
+                  <option value="">Who buys? (optional, +{feed.teamPoints} if right)</option>
+                  {feed.teams.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              )}
               <button
                 onClick={lockIn}
                 disabled={status === 'saving'}
@@ -347,8 +405,134 @@ export function BulkPredictions() {
       </div>
 
       <div className="flex items-center justify-center gap-1 text-xs text-muted">
-        <Lock className="h-3.5 w-3.5" /> {locked ? 'Locked when the auction started' : 'Change any price until the auction starts'} · {feed.fans} fans playing
+        <Lock className="h-3.5 w-3.5" /> {feed.locked ? 'Predictions are closed' : 'Change a call until that player goes under the hammer'} · {feed.fans} fans playing
       </div>
+    </section>
+    </>
+  )
+}
+
+const PRICE_OPTIONS = Array.from({ length: SLIDER_MAX / STEP }, (_, i) => (i + 1) * STEP)
+
+/** The set on the block right now: call price and team for all of them, saved in one go. */
+function SetCall(props: {
+  set: SetInfo
+  byKey: Map<string, Player>
+  prices: Record<string, number>
+  teams: Record<string, string>
+  teamNames: string[]
+  teamPoints: number
+  closed: boolean
+  saving: boolean
+  onSave: (calls: Record<string, { price?: number; team?: string }>) => Promise<boolean>
+}) {
+  const { set, byKey, prices, teams, teamNames, teamPoints, closed, saving, onSave } = props
+  const [draft, setDraft] = useState<Record<string, { price?: number; team?: string }>>({})
+  const [msg, setMsg] = useState<string | null>(null)
+  useEffect(() => {
+    setDraft({})
+    setMsg(null)
+  }, [set.no])
+
+  const rows = set.players.map((sp) => ({ ...sp, p: byKey.get(sp.key) })).filter((r) => r.p)
+  const openRows = rows.filter((r) => r.status === 'open' && !r.p!.locked)
+  const callOf = (k: string) => ({ price: draft[k] && 'price' in draft[k] ? draft[k].price : prices[k], team: draft[k] && 'team' in draft[k] ? draft[k].team : teams[k] })
+  const dirty = openRows.some((r) => {
+    const c = callOf(r.key)
+    return (c.price || 0) !== (prices[r.key] || 0) || (c.team || '') !== (teams[r.key] || '')
+  })
+  const called = openRows.filter((r) => callOf(r.key).price).length
+  const set1 = (k: string, patch: { price?: number; team?: string }) => setDraft((d) => ({ ...d, [k]: { ...callOf(k), ...d[k], ...patch } }))
+
+  const submit = async () => {
+    const calls: Record<string, { price?: number; team?: string }> = {}
+    for (const r of openRows) calls[r.key] = callOf(r.key)
+    if (await onSave(calls)) {
+      setDraft({})
+      setMsg(`Saved ${Object.values(calls).filter((c) => c.price || c.team).length} calls for set ${set.no}.`)
+    }
+  }
+
+  return (
+    <section className="card space-y-3 border-gold/50">
+      <div>
+        <div className="text-xs font-bold uppercase tracking-widest text-gold">On auction now</div>
+        <div className="font-display text-4xl leading-tight">Set {set.no} — call them all</div>
+        <div className="text-sm text-muted">
+          Price (up to 70 pts) and who buys (+{teamPoints}) for each player. Change any call until that player goes under the hammer.
+        </div>
+      </div>
+      <ul className="space-y-2">
+        {rows.map(({ key, status, p }) => {
+          const player = p!
+          const c = callOf(key)
+          const lockedRow = closed || status !== 'open' || player.locked
+          return (
+            <li key={key} className={`rounded-lg border p-2 ${status === 'up' ? 'border-gold bg-gold/10' : 'border-line bg-surface-2'}`}>
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-semibold">{titleCase(player.name)}</div>
+                  <div className="truncate text-[11px] text-muted">
+                    {[player.role, player.lastAuction ? `${player.lastAuction.retained ? 'Retained' : 'Sold'} ${player.lastAuction.year}: ${fmt(player.lastAuction.price)}` : 'First JCL auction'].filter(Boolean).join(' · ')}
+                  </div>
+                </div>
+                {status === 'up' && <span className="shrink-0 rounded bg-gold px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink">On the block</span>}
+              </div>
+              {lockedRow ? (
+                <div className="mt-1 flex items-center justify-between text-xs">
+                  <span className="text-muted">
+                    You: <b className="text-gold">{prices[key] ? fmt(prices[key]) : '—'}</b>
+                    {teams[key] ? ` · ${teams[key]}` : ''}
+                  </span>
+                  {player.sold ? (
+                    <span className="flex items-center gap-1">
+                      <TeamLogo name={player.sold.team} size={16} /> {player.sold.team} · <b>{fmt(player.sold.price)}</b>
+                      {player.points !== null && <b className="ml-1 text-brand-soft">+{player.points}</b>}
+                    </span>
+                  ) : (
+                    <span className="text-muted">{status === 'unsold' ? 'Unsold' : status === 'up' ? 'Locked' : 'Closed'}</span>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <select
+                    value={c.price || ''}
+                    onChange={(e) => set1(key, { price: Number(e.target.value) || undefined })}
+                    aria-label={`Price for ${player.name}`}
+                    className={`rounded-md border bg-surface px-2 py-2 text-sm ${c.price ? 'border-gold/60 font-bold text-gold' : 'border-line'}`}
+                  >
+                    <option value="">Price…</option>
+                    {PRICE_OPTIONS.map((v) => (
+                      <option key={v} value={v}>{fmt(v)}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={c.team || ''}
+                    onChange={(e) => set1(key, { team: e.target.value || undefined })}
+                    aria-label={`Team for ${player.name}`}
+                    className={`rounded-md border bg-surface px-2 py-2 text-sm ${c.team ? 'border-gold/60 text-fg' : 'border-line'}`}
+                  >
+                    <option value="">Who buys?</option>
+                    {teamNames.map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {openRows.length > 0 && !closed && (
+        <button onClick={submit} disabled={saving || !dirty} className="w-full rounded-lg bg-gold py-3 text-lg font-bold text-ink hover:bg-gold-soft disabled:opacity-50">
+          {saving ? 'Saving…' : dirty ? `Save my calls (${called} of ${openRows.length} priced)` : '✓ Calls saved'}
+        </button>
+      )}
+      {msg && !dirty && (
+        <div className="flex items-center gap-2 rounded-md bg-brand/15 px-3 py-2 text-sm text-brand-soft">
+          <CheckCircle2 className="h-4 w-4" /> {msg}
+        </div>
+      )}
     </section>
   )
 }

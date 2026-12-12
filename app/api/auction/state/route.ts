@@ -24,7 +24,16 @@ type State = {
   startedAt?: string | null
   /** Registered players taken out of the auction (e.g. not available on tournament dates). */
   withdrawn: Array<{ fullName: string; reason?: string; time: string }>
+  /** The set of players currently being auctioned (drawn at random, usually 10). `done` = sold or passed. */
+  currentSet: AuctionSet | null
+  /** How many sets have been drawn so far (numbers the next set). */
+  setCount: number
+  /** Manual switch on the desk: closes every fan price prediction. */
+  predictionsClosed: boolean
 }
+type AuctionSet = { no: number; players: string[]; done: string[]; drawnAt: string }
+
+const SET_MAX = 20
 
 async function readState(): Promise<State> {
   // Don't swallow read errors: treating a failed read as "empty" and then saving would wipe the auction.
@@ -39,7 +48,17 @@ async function readState(): Promise<State> {
     settings: settingsOf(base),
     startedAt: base.startedAt || null,
     withdrawn: base.withdrawn || [],
+    currentSet: base.currentSet || null,
+    setCount: Number(base.setCount) || 0,
+    predictionsClosed: Boolean(base.predictionsClosed),
   }
+}
+
+/** A player in the current set has been dealt with (sold, unsold, unassigned or withdrawn). */
+function markDone(state: State, key: string) {
+  const set = state.currentSet
+  if (!set) return
+  if (set.players.some((p) => normName(p) === key) && !set.done.some((d) => normName(d) === key)) set.done.push(key)
 }
 
 const writeState = (state: State) => kv.set(STATE_KEY, state)
@@ -110,13 +129,14 @@ export async function POST(req: Request) {
       state.teams[team].players.push({ fullName, points, time })
       state.sold[key] = { team, points, time }
       state.unsold = state.unsold.filter((u) => normName(u.fullName) !== key)
+      markDone(state, key)
       const pickForScoring = state.currentPick
       state.currentPick = null
       await writeState(state)
       state.startedAt = state.startedAt || new Date().toISOString()
       await writeState(state)
       await scoreRound(pickForScoring, fullName, team, points)
-      await scoreBulk(fullName, points)
+      await scoreBulk(fullName, points, team)
       return respond(state)
     }
 
@@ -127,6 +147,7 @@ export async function POST(req: Request) {
       if (!sale) return fail('Player not sold', 404)
       if (state.teams[sale.team]) state.teams[sale.team].players = state.teams[sale.team].players.filter((p) => normName(p.fullName) !== key)
       delete state.sold[key]
+      if (state.currentSet) state.currentSet.done = state.currentSet.done.filter((d) => normName(d) !== key)
       await writeState(state)
       await unscoreRound(fullName)
       await unscoreBulk(fullName)
@@ -154,7 +175,7 @@ export async function POST(req: Request) {
       await writeState(state)
       if (state.sold[key]) {
         await unscoreBulk(fullName)
-        await scoreBulk(fullName, points)
+        await scoreBulk(fullName, points, state.sold[key].team)
       }
       return respond(state)
     }
@@ -235,6 +256,7 @@ export async function POST(req: Request) {
         const existing = state.unsold[idx]
         state.unsold[idx] = { ...existing, rounds: Math.max(1, Number(existing.rounds || 1)) + 1, time: new Date().toISOString() }
       }
+      markDone(state, key)
       state.currentPick = null
       await writeState(state)
       return respond(state)
@@ -250,6 +272,7 @@ export async function POST(req: Request) {
       }
       state.unsold = state.unsold.filter((u) => normName(u.fullName) !== key)
       if (state.currentPick && normName(state.currentPick.fullName) === key) state.currentPick = null
+      markDone(state, key)
       await writeState(state)
       return respond(state)
     }
@@ -267,6 +290,7 @@ export async function POST(req: Request) {
       if (i === -1) return fail('Player not in unsold queue', 404)
       const existing = state.unsold[i]
       state.unsold[i] = { ...existing, unassigned: true, time: new Date().toISOString(), rounds: Math.max(1, Number(existing.rounds || 1)) }
+      markDone(state, key)
       state.currentPick = null
       await writeState(state)
       return respond(state)
@@ -296,8 +320,40 @@ export async function POST(req: Request) {
       return respond(state)
     }
 
+    // Draw the next set: the desk sends the randomly chosen names; they go on the big screens and
+    // fans can call their prices for the whole set on /play.
+    if (action === 'drawSet') {
+      const names: string[] = Array.isArray(body.players) ? body.players.map((n: any) => String(n || '').trim()).filter(Boolean) : []
+      if (!names.length) return fail('No players to draw')
+      if (names.length > SET_MAX) return fail(`A set can have at most ${SET_MAX} players`)
+      const keys = names.map(normName)
+      if (new Set(keys).size !== keys.length) return fail('The same player is in the set twice')
+      const withdrawn = new Set(state.withdrawn.map((w) => normName(w.fullName)))
+      for (const [i, key] of keys.entries()) {
+        if (state.sold[key]) return fail(`${names[i]} is already sold`, 409)
+        if (retainedBy(state, key)) return fail(`${names[i]} is a base player`, 409)
+        if (withdrawn.has(key)) return fail(`${names[i]} is withdrawn`, 409)
+      }
+      const open = state.currentSet ? state.currentSet.players.filter((p) => !state.currentSet!.done.some((d) => normName(d) === normName(p))) : []
+      if (open.length && !body.force) return fail(`Set ${state.currentSet!.no} still has ${open.length} player(s) to go`, 409)
+      if (state.currentPick) return fail(`Finish ${state.currentPick.fullName} first`, 409)
+      state.setCount = (state.setCount || 0) + 1
+      state.currentSet = { no: state.setCount, players: names, done: [], drawnAt: new Date().toISOString() }
+      await writeState(state)
+      return respond(state)
+    }
+
+    // Drop the current set: players not yet done go back into the pool.
+    if (action === 'clearSet') {
+      if (state.currentPick) return fail(`Finish ${state.currentPick.fullName} first`, 409)
+      if (state.currentSet && !state.currentSet.done.length) state.setCount = Math.max(0, state.setCount - 1) // nothing happened in it: reuse the number
+      state.currentSet = null
+      await writeState(state)
+      return respond(state)
+    }
+
     if (action === 'setPredictionsOpen') {
-      state.startedAt = body.open ? null : state.startedAt || new Date().toISOString()
+      state.predictionsClosed = !body.open
       await writeState(state)
       return respond(state)
     }
@@ -312,6 +368,8 @@ export async function POST(req: Request) {
       state.unsold = []
       state.currentPick = null
       state.startedAt = null
+      state.currentSet = null
+      state.setCount = 0
       await writeState(state)
       return respond(state)
     }

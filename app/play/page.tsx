@@ -101,7 +101,7 @@ export default function PlayPage() {
 
         {!ready ? null : !fan ? (
           <>
-            <p className="text-muted">Before the auction: predict the price of every player, and change your picks any time until bidding starts. On the night: guess which team buys each player as they come up. Closer guesses score more points. Predict at least 30 players to make the leaderboard. Top of the leaderboard wins!</p>
+            <p className="text-muted">Predict the price — and the team that buys — for every player, before or during the auction. On the night players come up in sets of 10: call the whole set at once, and change any call until that player goes under the hammer. When a player is up you get one more quick call on the team and price. Closer guesses score more points. Predict at least 30 players to make the leaderboard. Top of the leaderboard wins!</p>
             <FanGate onFan={setFan} />
           </>
         ) : (

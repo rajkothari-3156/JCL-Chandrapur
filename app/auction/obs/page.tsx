@@ -9,6 +9,7 @@ import { PlayerPhoto, useAuctionFeed, useStage } from '@/components/auction/useA
 import TeamLogo from '@/components/TeamLogo'
 import { SoldBackdrop } from '@/components/auction/AuctionPartner'
 import { verdict } from '@/lib/playerProfiles'
+import { SetStrip } from '@/components/auction/SetBoard'
 
 const W = 1920
 const H = 1080
@@ -85,7 +86,7 @@ function Camera({ showControls }: { showControls: boolean }) {
 
 // ---------- Page ----------
 export default function BroadcastPage() {
-  const { state, current, info, age, sold, celebrate, profileOf } = useAuctionFeed()
+  const { state, current, info, age, sold, celebrate, profileOf, set } = useAuctionFeed()
   const [controls, setControls] = useState(true)
   const onKey = useCallback((e: KeyboardEvent) => { if (e.key === 'c' || e.key === 'C') setControls((c) => !c) }, [])
   const scale = useStage(W, H, onKey)
@@ -108,7 +109,10 @@ export default function BroadcastPage() {
 
           {/* Camera + live panel */}
           <div className="flex min-h-0 flex-1">
-            <div className="min-w-0 flex-1"><Camera showControls={controls} /></div>
+            <div className="relative min-w-0 flex-1">
+              <Camera showControls={controls} />
+              {set && <SetStrip set={set} height={88} label={18} name={21} className="absolute inset-x-3 bottom-3 rounded-2xl bg-ink/70 px-2 backdrop-blur" />}
+            </div>
             <div className="flex shrink-0 flex-col gap-3 border-l border-line bg-surface p-4" style={{ width: PANEL }}>
               <div className="shrink-0 text-center">
                 <div className="font-display text-[40px] leading-none tracking-display text-white">JCL AUCTION 2026</div>
