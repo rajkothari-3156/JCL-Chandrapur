@@ -19,19 +19,19 @@ async function roundInfo(req: Request) {
     const sm = teamSummary(state, name, ageOf)
     return { name, remaining: sm.remaining, maxBid: sm.maxBid, slotsLeft: sm.slotsLeft }
   })
-  if (!pick || state.sold?.[String(pick.fullName).toLowerCase().replace(/\s+/g, ' ').trim()]) return { round: null, teams }
+  if (!pick || state.sold?.[String(pick.fullName).toLowerCase().replace(/\s+/g, ' ').trim()]) return { round: null, teams, state }
   const { opensAt, closesAt } = roundWindow(pick)
   let profile: any = null
   try {
     const p = (await getProfiles(req)).find((x) => x.key === normName(pick.fullName))
     if (p) profile = { fullName: p.fullName, age: p.age, role: p.role, isNew: p.isNew, career: p.career, lastAuction: p.lastAuction } // fair price revealed only after the sale
   } catch {}
-  return { round: { id: roundIdFor(pick)!, player: pick.fullName, opensAt, closesAt, profile }, teams }
+  return { round: { id: roundIdFor(pick)!, player: pick.fullName, opensAt, closesAt, profile }, teams, state }
 }
 
 export async function GET(req: Request) {
   const fan = await currentFan(req)
-  const { round, teams } = await roundInfo(req)
+  const { round, teams, state } = await roundInfo(req)
   const preds = round ? await getPredictionsCached(round.id) : {}
   const last = await lastResult()
   const lastFair = last ? (await getProfiles(req).catch(() => [])).find((p) => p.key === normName(last.player))?.fairPrice ?? null : null
@@ -45,6 +45,7 @@ export async function GET(req: Request) {
       ? { player: last.player, team: last.team, price: last.price, fairPrice: lastFair, crowd: last.crowd, count: last.count, mine: fan ? last.scores[fan.phone] ?? null : null }
       : null,
     leaderboard: board,
+    auction: { started: Boolean(state.startedAt || state.currentSet), finished: Boolean(state.finishedAt) },
   })
 }
 

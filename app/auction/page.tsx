@@ -35,6 +35,7 @@ type AuctionState = {
   currentSet?: { no: number; players: string[]; done: string[]; drawnAt: string } | null
   setCount?: number
   predictionsClosed?: boolean
+  finishedAt?: string | null
 }
 
 const SET_SIZE = 10
@@ -651,6 +652,30 @@ export default function AuctionPage() {
                 }}
               >
                 {state?.predictionsClosed ? 'Reopen' : 'Close all'}
+              </button>
+            </div>
+            <div className="card p-5 flex flex-wrap items-center gap-3">
+              <div className="flex-1 min-w-[240px]">
+                <div className="font-display text-2xl tracking-display text-fg">Auction finished</div>
+                <div className="text-sm text-muted">
+                  {state?.finishedAt
+                    ? `Marked finished ${new Date(state.finishedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}. Fantasy is open on /play.`
+                    : 'When the last player is done, mark the auction finished — this opens the Fantasy tab on /play. The Leaderboard tab opens by itself when the first set is drawn.'}
+                </div>
+              </div>
+              <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${state?.finishedAt ? 'bg-brand/20 text-brand-soft' : 'bg-surface-2 text-muted'}`}>
+                {state?.finishedAt ? 'Finished' : state?.startedAt ? 'In progress' : 'Not started'}
+              </span>
+              <button
+                className={state?.finishedAt ? 'btn-secondary' : 'btn-primary'}
+                onClick={async () => {
+                  const finished = !state?.finishedAt
+                  if (!confirm(finished ? 'Mark the auction finished and open Fantasy for fans?' : 'Reopen the auction? Fantasy closes again on /play.')) return
+                  const r = await api('setFinished', { finished })
+                  if (!failed(r)) notify(finished ? 'Auction finished — Fantasy is open' : 'Auction reopened', 'success')
+                }}
+              >
+                {state?.finishedAt ? 'Reopen' : 'Mark finished'}
               </button>
             </div>
             <div className="card p-5 flex flex-wrap items-center gap-3">

@@ -24,7 +24,11 @@ async function pool(req: Request, fresh = false) {
   const s = state || {}
   // A player's call locks once they are sold or on the block (so nobody can copy the live bidding).
   const onBlock = s.currentPick ? normKey(s.currentPick.fullName) : null
-  const isLocked = (key: string) => Boolean(s.sold?.[key]) || key === onBlock
+  // Once the auction has started, only players in the current set (not yet up) can be called.
+  const setOpen = new Set<string>(
+    (s.currentSet?.players || []).map(normKey).filter((k: string) => !(s.currentSet?.done || []).some((d: string) => normKey(d) === k)),
+  )
+  const isLocked = (key: string) => Boolean(s.sold?.[key]) || key === onBlock || (Boolean(s.startedAt || s.currentSet) && !setOpen.has(key))
   return { players, state: s, onBlock, isLocked }
 }
 
@@ -48,6 +52,7 @@ export async function GET(req: Request) {
   const [mine, scores, fans] = await Promise.all([fan ? getBulk(fan.phone) : null, fan ? bulkScoresFor(fan.phone) : ({} as Record<string, number>), cached('bulkCount', 10_000, bulkCount)])
   return NextResponse.json({
     locked: Boolean(state.predictionsClosed),
+    started: Boolean(state.startedAt || state.currentSet),
     minToQualify: MIN_TO_QUALIFY,
     teamPoints: TEAM_POINTS,
     teams: Object.keys(state.teams || {}),
