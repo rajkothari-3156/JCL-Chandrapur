@@ -12,6 +12,7 @@ type Data = {
   rules: { size: number; budget: number; maxPerTeam: number }
   lockAt: number | null
   locked: boolean
+  opensAfterAuction?: boolean
   players: Player[]
   squad: null | { players: string[]; captain: string; vice: string; savedAt: string }
   leaderboard: { scoring: boolean; teams: number; top: Array<{ rank: number; name: string; points: number }>; me: { rank: number; points: number } | null }
@@ -121,6 +122,12 @@ export default function FantasyPage() {
           </>
         ) : !data ? (
           <div className="card text-muted">Loading players…</div>
+        ) : data.opensAfterAuction ? (
+          <div className="card space-y-2 text-center">
+            <Lock className="mx-auto h-8 w-8 text-gold" />
+            <div className="font-display text-3xl">Opens after the auction</div>
+            <p className="text-sm text-muted">Fantasy teams are picked from the final squads. Come back once the last player is sold.</p>
+          </div>
         ) : (
           <>
             <LockBanner lockAt={data.lockAt} locked={locked} />

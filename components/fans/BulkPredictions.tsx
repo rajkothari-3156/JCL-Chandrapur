@@ -38,7 +38,7 @@ type Player = {
   points: number | null
 }
 type SetInfo = { no: number; players: Array<{ key: string; status: 'open' | 'up' | 'sold' | 'unsold' }> }
-type Feed = { locked: boolean; fans: number; minToQualify: number; teamPoints: number; teams: string[]; set: SetInfo | null; savedAt: string | null; players: Player[] }
+type Feed = { locked: boolean; started: boolean; fans: number; minToQualify: number; teamPoints: number; teams: string[]; set: SetInfo | null; savedAt: string | null; players: Player[] }
 
 const STEP = 100
 const MIN = 100
@@ -47,7 +47,8 @@ const clamp = (n: number) => Math.min(SLIDER_MAX, Math.max(MIN, Math.round(n / S
 const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 const fmt = (n: number) => n.toLocaleString('en-IN')
 
-export function BulkPredictions() {
+/** mode "all": every player, one card at a time (before the auction). mode "set": only the set on auction now. */
+export function BulkPredictions({ mode = 'all' }: { mode?: 'all' | 'set' }) {
   const [feed, setFeed] = useState<Feed | null>(null)
   const [prices, setPrices] = useState<Record<string, number>>({})
   const [teams, setTeams] = useState<Record<string, string>>({})
@@ -167,21 +168,31 @@ export function BulkPredictions() {
     return save(nextPrices, nextTeams)
   }
 
+  if (mode === 'set') {
+    if (feed.set && feed.set.players.length > 0)
+      return (
+        <SetCall
+          set={feed.set}
+          byKey={byKey}
+          prices={prices}
+          teams={teams}
+          teamNames={feed.teams}
+          teamPoints={feed.teamPoints}
+          closed={feed.locked}
+          saving={status === 'saving'}
+          onSave={saveSet}
+        />
+      )
+    return (
+      <section className="card space-y-1 text-center">
+        <div className="font-display text-3xl">Next set coming up…</div>
+        <div className="text-sm text-muted">10 players at a time. Call their prices here as soon as the set is drawn.</div>
+      </section>
+    )
+  }
+
   return (
     <>
-    {feed.set && feed.set.players.length > 0 && (
-      <SetCall
-        set={feed.set}
-        byKey={byKey}
-        prices={prices}
-        teams={teams}
-        teamNames={feed.teams}
-        teamPoints={feed.teamPoints}
-        closed={feed.locked}
-        saving={status === 'saving'}
-        onSave={saveSet}
-      />
-    )}
     <section className="card space-y-4 border-brand/40">
       {/* header + progress */}
       <div>
@@ -405,14 +416,15 @@ export function BulkPredictions() {
       </div>
 
       <div className="flex items-center justify-center gap-1 text-xs text-muted">
-        <Lock className="h-3.5 w-3.5" /> {feed.locked ? 'Predictions are closed' : 'Change a call until that player goes under the hammer'} · {feed.fans} fans playing
+        <Lock className="h-3.5 w-3.5" /> {feed.locked ? 'Predictions are closed' : 'Change any price until the auction starts — then you call 10 at a time'} · {feed.fans} fans playing
       </div>
     </section>
     </>
   )
 }
 
-const PRICE_OPTIONS = Array.from({ length: SLIDER_MAX / STEP }, (_, i) => (i + 1) * STEP)
+/** Where an untouched slider starts: last auction price, or 500. */
+const suggestOf = (p: Player) => clamp(p.lastAuction?.price || 500)
 
 /** The set on the block right now: call price and team for all of them, saved in one go. */
 function SetCall(props: {
@@ -494,29 +506,46 @@ function SetCall(props: {
                   )}
                 </div>
               ) : (
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <select
-                    value={c.price || ''}
-                    onChange={(e) => set1(key, { price: Number(e.target.value) || undefined })}
-                    aria-label={`Price for ${player.name}`}
-                    className={`rounded-md border bg-surface px-2 py-2 text-sm ${c.price ? 'border-gold/60 font-bold text-gold' : 'border-line'}`}
-                  >
-                    <option value="">Price…</option>
-                    {PRICE_OPTIONS.map((v) => (
-                      <option key={v} value={v}>{fmt(v)}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={c.team || ''}
-                    onChange={(e) => set1(key, { team: e.target.value || undefined })}
-                    aria-label={`Team for ${player.name}`}
-                    className={`rounded-md border bg-surface px-2 py-2 text-sm ${c.team ? 'border-gold/60 text-fg' : 'border-line'}`}
-                  >
-                    <option value="">Who buys?</option>
-                    {teamNames.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
+                <div className="mt-2 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <button type="button" aria-label="Lower by 100" onClick={() => set1(key, { price: clamp((c.price ?? suggestOf(player)) - STEP) })} className="shrink-0 rounded-full border border-line p-1.5 hover:bg-surface">
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <input
+                      type="range"
+                      min={MIN}
+                      max={SLIDER_MAX}
+                      step={STEP}
+                      value={c.price ?? suggestOf(player)}
+                      onChange={(e) => set1(key, { price: Number(e.target.value) })}
+                      aria-label={`Price for ${player.name}`}
+                      className={`h-7 min-w-0 flex-1 cursor-pointer ${c.price ? 'accent-[#FBBF24]' : 'accent-[#64748B] opacity-70'}`}
+                    />
+                    <button type="button" aria-label="Raise by 100" onClick={() => set1(key, { price: clamp((c.price ?? suggestOf(player)) + STEP) })} className="shrink-0 rounded-full border border-line p-1.5 hover:bg-surface">
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                    <div className={`w-16 shrink-0 text-right font-display text-2xl leading-none ${c.price ? 'text-gold' : 'text-muted'}`}>{c.price ? fmt(c.price) : '—'}</div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={c.team || ''}
+                      onChange={(e) => set1(key, { team: e.target.value || undefined })}
+                      aria-label={`Team for ${player.name}`}
+                      className={`min-w-0 flex-1 rounded-md border bg-surface px-2 py-2 text-sm ${c.team ? 'border-gold/60 text-fg' : 'border-line'}`}
+                    >
+                      <option value="">Who buys?</option>
+                      {teamNames.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                    {c.price ? (
+                      <button type="button" onClick={() => set1(key, { price: undefined })} className="shrink-0 text-xs text-muted underline hover:text-fg">
+                        Clear price
+                      </button>
+                    ) : (
+                      <span className="shrink-0 text-[11px] text-muted">Slide to set a price</span>
+                    )}
+                  </div>
                 </div>
               )}
             </li>

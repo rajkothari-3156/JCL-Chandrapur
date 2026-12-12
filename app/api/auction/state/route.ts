@@ -30,6 +30,8 @@ type State = {
   setCount: number
   /** Manual switch on the desk: closes every fan price prediction. */
   predictionsClosed: boolean
+  /** Set by the desk when the auction is over; opens Fantasy on /play. */
+  finishedAt: string | null
 }
 type AuctionSet = { no: number; players: string[]; done: string[]; drawnAt: string }
 
@@ -51,6 +53,7 @@ async function readState(): Promise<State> {
     currentSet: base.currentSet || null,
     setCount: Number(base.setCount) || 0,
     predictionsClosed: Boolean(base.predictionsClosed),
+    finishedAt: base.finishedAt || null,
   }
 }
 
@@ -339,6 +342,7 @@ export async function POST(req: Request) {
       if (state.currentPick) return fail(`Finish ${state.currentPick.fullName} first`, 409)
       state.setCount = (state.setCount || 0) + 1
       state.currentSet = { no: state.setCount, players: names, done: [], drawnAt: new Date().toISOString() }
+      state.startedAt = state.startedAt || state.currentSet.drawnAt // first set drawn: the auction has started
       await writeState(state)
       return respond(state)
     }
@@ -348,6 +352,12 @@ export async function POST(req: Request) {
       if (state.currentPick) return fail(`Finish ${state.currentPick.fullName} first`, 409)
       if (state.currentSet && !state.currentSet.done.length) state.setCount = Math.max(0, state.setCount - 1) // nothing happened in it: reuse the number
       state.currentSet = null
+      await writeState(state)
+      return respond(state)
+    }
+
+    if (action === 'setFinished') {
+      state.finishedAt = body.finished ? state.finishedAt || new Date().toISOString() : null
       await writeState(state)
       return respond(state)
     }
@@ -370,6 +380,7 @@ export async function POST(req: Request) {
       state.startedAt = null
       state.currentSet = null
       state.setCount = 0
+      state.finishedAt = null
       await writeState(state)
       return respond(state)
     }
