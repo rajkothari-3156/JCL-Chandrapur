@@ -81,3 +81,47 @@ export function SetStrip({ set, height, label = 18, name = 22, className = '' }:
     </div>
   )
 }
+
+/** Full-height column of the set (photo + name + result), for the right side of the room screen. */
+export function SetColumn({ set, width = 440 }: { set: SetView; width?: number }) {
+  return (
+    <div className="flex h-full shrink-0 flex-col border-l-2 border-gold/30 bg-white/[0.03] px-4 py-4" style={{ width }}>
+      <div className="mb-3 flex items-baseline justify-between px-1">
+        <div className="font-display text-[56px] leading-none tracking-display text-gold">SET {set.no}</div>
+        <div className="font-display text-[34px] leading-none text-white/70">{set.left} to go</div>
+      </div>
+      <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateRows: `repeat(${set.players.length}, minmax(0, 1fr))` }}>
+        {set.players.map((p) => (
+          <div
+            key={p.name}
+            className={`flex min-h-0 items-center gap-3 rounded-2xl border-2 px-2 ${
+              p.status === 'up' ? 'border-gold bg-gold text-ink' : p.status === 'sold' ? 'border-brand/50 bg-brand/15 text-white' : p.status === 'unsold' ? 'border-white/10 bg-black/30 text-white/40' : 'border-white/15 bg-white/[0.06] text-white'
+            }`}
+          >
+            <PlayerPhoto url={p.reg?.photoUrl} name={p.name} size={66} className={`rounded-xl ${p.status === 'up' ? 'bg-ink/20' : 'bg-white/5'} ${p.status === 'unsold' ? 'opacity-40' : ''}`} />
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className={`truncate text-[30px] font-bold ${p.status === 'unsold' ? 'line-through' : ''}`}>{p.name}</div>
+              <div className={`flex items-center gap-1.5 text-[20px] ${p.status === 'up' ? 'font-bold uppercase' : p.status === 'sold' ? 'text-brand-soft' : 'text-white/50'}`}>
+                {p.status === 'sold' && p.sale ? (
+                  <>
+                    <TeamLogo name={p.sale.team} size={24} className="rounded" />
+                    <span className="truncate">{p.sale.team}</span>
+                    <b className="ml-auto pr-1 font-display text-[30px] leading-none text-gold">{p.sale.points}</b>
+                  </>
+                ) : p.status === 'up' ? (
+                  'On the block now'
+                ) : p.status === 'unsold' ? (
+                  'Unsold'
+                ) : p.reg?.serialNumber != null ? (
+                  `#${p.reg.serialNumber}`
+                ) : (
+                  'Up next'
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
