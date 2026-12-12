@@ -604,13 +604,13 @@ export default function AuctionPage() {
               <div className="flex-1 min-w-[240px]">
                 <div className="font-display text-2xl tracking-display text-fg">Restart auction</div>
                 <div className="text-sm text-muted">
-                  Undoes all sales ({Object.keys(state?.sold || {}).length}), clears the unsold queue ({(state?.unsold || []).length}) and the player on the block{state?.currentPick ? ` (${state.currentPick.fullName})` : ''}, and reopens fan predictions. Teams, budgets, owners, base players and withdrawn players stay.
+                  Undoes all sales ({Object.keys(state?.sold || {}).length}), clears the unsold queue ({(state?.unsold || []).length}) and the player on the block{state?.currentPick ? ` (${state.currentPick.fullName})` : ''}, resets the fans' Play game (calls, results, leaderboard) and reopens pre-auction predictions. Teams, budgets, owners, base players and withdrawn players stay.
                 </div>
               </div>
               <button
                 className="btn-danger"
                 onClick={async () => {
-                  if (!confirm('Restart the auction? All sales and the unsold queue will be cleared. Teams and base players stay.')) return
+                  if (!confirm("Restart the auction? All sales, the unsold queue and the fans' Play leaderboard will be cleared. Teams, base players and fans' pre-auction prices stay.")) return
                   const r = await api('restartAuction')
                   if (failed(r)) return
                   setPicked(null)

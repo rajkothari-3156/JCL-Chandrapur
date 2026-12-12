@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
-import { scoreRound, unscoreRound } from '@/lib/predictions'
+import { resetPlay, scoreRound, unscoreRound } from '@/lib/predictions'
 import { scoreBulk, unscoreBulk } from '@/lib/bulkPredictions'
 import { GET as getSortedRegistrations } from '@/app/api/registrations/sorted/route'
 import { ageIndex, AgeSlot, DEFAULT_SETTINGS, normKey as normName, PRICE_STEP, Retention, settingsOf, summaries, teamSummary } from '@/lib/auctionRules'
@@ -303,9 +303,10 @@ export async function POST(req: Request) {
     }
 
     // Start the auction over: undo every sale and clear the unsold queue and the player on the block.
-    // Keeps teams, budgets, owners, base players, rules and withdrawn players.
+    // Also resets the fans' live game (calls, results, leaderboard). Keeps teams, budgets, owners,
+    // base players, rules, withdrawn players and fans' pre-auction price lists.
     if (action === 'restartAuction') {
-      for (const t of Object.values(state.teams)) for (const p of t.players || []) await unscoreBulk(p.fullName)
+      await resetPlay(state.currentPick)
       for (const name of Object.keys(state.teams)) state.teams[name] = { ...state.teams[name], players: [] }
       state.sold = {}
       state.unsold = []
