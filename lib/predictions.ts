@@ -149,3 +149,24 @@ export async function leaderboard(limit = 10, me?: string) {
     minToQualify: MIN_TO_QUALIFY,
   }
 }
+
+async function clearHash(key: string) {
+  for (const field of Object.keys((await kv.hgetall(key)) || {})) await kv.hdel(key, field)
+}
+
+/**
+ * Wipe the live "Call the bid" game for an auction restart: every round's calls, results,
+ * the leaderboard and the pre-auction price scores. Fans' pre-auction price lists stay.
+ */
+export async function resetPlay(currentPick?: { fullName: string; time: string } | null) {
+  const results: Record<string, RoundResult> = (await kv.hgetall(RESULTS)) || {}
+  const rounds = new Set(Object.keys(results))
+  const live = roundIdFor(currentPick)
+  if (live) rounds.add(live)
+  for (const id of Array.from(rounds)) await clearHash(roundKey(id))
+  await clearHash(RESULTS)
+  await clearHash(BY_PLAYER)
+  await clearHash(LEADERBOARD)
+  await clearHash('pred:bulkScores:v1')
+  await kv.set(LAST, null)
+}
