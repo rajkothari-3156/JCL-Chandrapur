@@ -336,15 +336,20 @@ export const TONE = {
   red: '#EF4444',
 } as const
 
-export type Verdict = { label: 'STEAL!' | 'GREAT BUY' | 'FAIR PRICE' | 'PREMIUM'; tone: 'green' | 'teal' | 'gold' | 'orange' | 'red'; needle: number }
+export type Verdict = { label: 'STEAL!' | 'GREAT BUY' | 'FAIR PRICE' | 'DECENT BUY' | 'PREMIUM'; tone: 'green' | 'teal' | 'gold' | 'orange' | 'red'; needle: number }
 
 /** needle: -1 (massive steal) … 0 (fair) … +1 (big premium) */
+/** Prices below this are never labelled PREMIUM. */
+export const PREMIUM_FROM = 500
+
 export function verdict(price: number, fair: number): Verdict {
   const r = price / Math.max(fair, 1)
   const needle = Math.max(-1, Math.min(1, Math.log2(r) / 1.5))
   if (r <= 0.7) return { label: 'STEAL!', tone: 'green', needle }
   if (r <= 0.9) return { label: 'GREAT BUY', tone: 'teal', needle }
   if (r <= 1.15) return { label: 'FAIR PRICE', tone: 'gold', needle }
+  // Under 500 points is never called a premium (committee's call): it's a decent buy, needle kept near fair.
+  if (price < PREMIUM_FROM) return { label: 'DECENT BUY', tone: 'gold', needle: Math.min(needle, 0.12) }
   // Anything above fair is a "premium" — no harsher label, players and owners see these cards.
   return { label: 'PREMIUM', tone: 'orange', needle }
 }
