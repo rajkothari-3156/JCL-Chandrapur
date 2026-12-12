@@ -90,18 +90,21 @@ export function SetColumn({ set, width = 440 }: { set: SetView; width?: number }
         <div className="font-display text-[56px] leading-none tracking-display text-gold">SET {set.no}</div>
         <div className="font-display text-[34px] leading-none text-white/70">{set.left} to go</div>
       </div>
-      <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateRows: `repeat(${set.players.length}, minmax(0, 1fr))` }}>
-        {set.players.map((p) => (
+      {/* the player on the block gets a much taller row */}
+      <div className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateRows: set.players.map((p) => (p.status === 'up' ? 'minmax(0, 2.6fr)' : 'minmax(0, 1fr)')).join(' ') }}>
+        {set.players.map((p) => {
+          const up = p.status === 'up'
+          return (
           <div
             key={p.name}
-            className={`flex min-h-0 items-center gap-3 rounded-2xl border-2 px-2 ${
+            className={`flex min-h-0 items-center gap-3 rounded-2xl border-2 px-2 ${up ? 'shadow-[0_0_40px_rgba(251,191,36,0.45)]' : ''} ${
               p.status === 'up' ? 'border-gold bg-gold text-ink' : p.status === 'sold' ? 'border-brand/50 bg-brand/15 text-white' : p.status === 'unsold' ? 'border-white/10 bg-black/30 text-white/40' : 'border-white/15 bg-white/[0.06] text-white'
             }`}
           >
-            <PlayerPhoto url={p.reg?.photoUrl} name={p.name} size={66} className={`rounded-xl ${p.status === 'up' ? 'bg-ink/20' : 'bg-white/5'} ${p.status === 'unsold' ? 'opacity-40' : ''}`} />
+            <PlayerPhoto url={p.reg?.photoUrl} name={p.name} size={up ? 150 : 56} className={`rounded-xl ${up ? 'border-4 border-ink/40 bg-ink' : 'bg-white/5'} ${p.status === 'unsold' ? 'opacity-40' : ''}`} />
             <div className="min-w-0 flex-1 leading-tight">
-              <div className={`truncate text-[30px] font-bold ${p.status === 'unsold' ? 'line-through' : ''}`}>{p.name}</div>
-              <div className={`flex items-center gap-1.5 text-[20px] ${p.status === 'up' ? 'font-bold uppercase' : p.status === 'sold' ? 'text-brand-soft' : 'text-white/50'}`}>
+              <div className={`font-bold ${up ? 'line-clamp-2 font-display text-[52px] leading-[0.95] tracking-display' : 'truncate text-[28px]'} ${p.status === 'unsold' ? 'line-through' : ''}`}>{p.name}</div>
+              <div className={`flex items-center gap-1.5 ${up ? 'mt-1 text-[22px]' : 'text-[18px]'} ${p.status === 'up' ? 'font-bold uppercase' : p.status === 'sold' ? 'text-brand-soft' : 'text-white/50'}`}>
                 {p.status === 'sold' && p.sale ? (
                   <>
                     <TeamLogo name={p.sale.team} size={24} className="rounded" />
@@ -120,7 +123,8 @@ export function SetColumn({ set, width = 440 }: { set: SetView; width?: number }
               </div>
             </div>
           </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )
