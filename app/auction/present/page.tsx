@@ -6,7 +6,7 @@ import React from 'react'
 import { StealMeter } from '@/components/auction/AnalystGraphics'
 import { PlayerPhoto, useAuctionFeed, useStage } from '@/components/auction/useAuctionFeed'
 import TeamLogo from '@/components/TeamLogo'
-import { verdict } from '@/lib/playerProfiles'
+import { verdict, type PublicProfile } from '@/lib/playerProfiles'
 import { AuctionPartnerBadge, SoldBackdrop } from '@/components/auction/AuctionPartner'
 
 const W = 1920
@@ -19,6 +19,7 @@ export default function PresentPage() {
   const soldCount = Object.keys(state?.sold || {}).length
   const soldProfile = sold ? profileOf(sold.name) : undefined
   const style = info?.playingStyle || ''
+  const profile = current ? profileOf(current) : undefined
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-black">
@@ -42,19 +43,24 @@ export default function PresentPage() {
           <div className="flex min-h-0 flex-1 items-center gap-16 px-16">
             {current ? (
               <>
-                <PlayerPhoto url={info?.photoUrl} name={current} size={500} className="rounded-[40px] border-[10px] border-gold bg-white/5 shadow-2xl" />
+                <PlayerPhoto url={info?.photoUrl} name={current} size={470} className="shrink-0 rounded-[40px] border-[10px] border-gold bg-white/5 shadow-2xl" />
                 <div className="min-w-0 flex-1">
-                  {info?.serialNumber != null && (
-                    <div className="font-display text-[90px] leading-none text-gold">#{info.serialNumber}</div>
-                  )}
-                  <div className="mt-2 font-display text-[150px] leading-[0.95] tracking-display" style={{ overflowWrap: 'anywhere' }}>
-                    {current}
+                  <div className="flex items-baseline gap-6">
+                    {info?.serialNumber != null && <div className="font-display text-[80px] leading-none text-gold">#{info.serialNumber}</div>}
+                    <div className="min-w-0 truncate font-display text-[116px] leading-none tracking-display">{current}</div>
                   </div>
-                  <div className="mt-10 flex flex-wrap gap-5">
+                  <div className="mt-5 flex flex-wrap gap-4">
                     {Number.isFinite(age) && <Fact label="Age" value={String(age)} />}
                     {style && <Fact label="Plays as" value={style} />}
-                    {Number.isFinite(age) && age >= 35 && <div className="flex items-center rounded-3xl bg-gold px-8 font-display text-[64px] text-ink">35+</div>}
+                    {Number.isFinite(age) && age >= 35 && <div className="flex items-center rounded-3xl bg-gold px-7 font-display text-[56px] text-ink">35+</div>}
+                    {profile?.lastAuction && (
+                      <Fact
+                        label={profile.lastAuction.retained ? `Base player ${profile.lastAuction.year}` : `Sold ${profile.lastAuction.year}`}
+                        value={profile.lastAuction.retained ? profile.lastAuction.team : `${profile.lastAuction.price} · ${profile.lastAuction.team}`}
+                      />
+                    )}
                   </div>
+                  <PlayerStats profile={profile} />
                 </div>
               </>
             ) : (
@@ -120,9 +126,72 @@ export default function PresentPage() {
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-3xl bg-white/[0.08] px-8 py-4">
-      <div className="text-[24px] uppercase tracking-[0.2em] text-white/50">{label}</div>
-      <div className="font-display text-[72px] leading-none">{value}</div>
+    <div className="rounded-3xl bg-white/[0.08] px-7 py-3">
+      <div className="text-[20px] uppercase tracking-[0.2em] text-white/50">{label}</div>
+      <div className="max-w-[560px] truncate font-display text-[56px] leading-none">{value}</div>
+    </div>
+  )
+}
+
+/** JCL career totals and the last three seasons, large enough to read from the back of the room. */
+function PlayerStats({ profile }: { profile?: PublicProfile }) {
+  if (!profile) return null
+  const c = profile.career
+  if (!c.matches) {
+    return (
+      <div className="mt-6 rounded-3xl border-2 border-dashed border-white/20 px-8 py-6 text-[40px] text-white/70">
+        {profile.isNew ? 'New to JCL – first season' : 'No JCL match stats yet'}
+      </div>
+    )
+  }
+  const tiles: Array<[string, string | number]> = [
+    ['Matches', c.matches],
+    ['Runs', c.runs],
+    ['Best', c.highest],
+    ['Sixes', c.sixes],
+    ['Wickets', c.wickets],
+    ['Catches', c.catches],
+  ]
+  const seasons = [...profile.seasons].sort((a, b) => b.year - a.year).slice(0, 3)
+  return (
+    <div className="mt-6">
+      <div className="mb-2 text-[20px] font-bold uppercase tracking-[0.25em] text-gold">JCL career</div>
+      <div className="grid grid-cols-6 gap-3">
+        {tiles.map(([k, v]) => (
+          <div key={k} className="rounded-2xl bg-white/[0.08] py-2 text-center">
+            <div className="font-display text-[64px] leading-none text-white">{v}</div>
+            <div className="text-[18px] uppercase tracking-[0.18em] text-white/50">{k}</div>
+          </div>
+        ))}
+      </div>
+      {seasons.length > 0 && (
+        <table className="mt-3 w-full text-[26px] tabular-nums">
+          <thead>
+            <tr className="text-left text-[17px] uppercase tracking-[0.18em] text-white/45">
+              <th className="py-1 font-semibold">Season</th>
+              <th className="font-semibold">Team</th>
+              <th className="text-right font-semibold">M</th>
+              <th className="text-right font-semibold">Runs</th>
+              <th className="text-right font-semibold">SR</th>
+              <th className="text-right font-semibold">Wkts</th>
+              <th className="pr-2 text-right font-semibold">Econ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {seasons.map((y) => (
+              <tr key={y.year} className="border-t border-white/10">
+                <td className="py-1 font-bold text-gold">{y.year}</td>
+                <td className="max-w-[360px] truncate text-white/85">{y.team || '—'}</td>
+                <td className="text-right">{y.matches}</td>
+                <td className="text-right">{y.runs}</td>
+                <td className="text-right">{y.balls ? Math.round(y.strikeRate) : '—'}</td>
+                <td className="text-right">{y.wickets}</td>
+                <td className="pr-2 text-right">{y.overs ? y.economy.toFixed(1) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   )
 }

@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { Trophy, Timer, CheckCircle2, LogOut } from 'lucide-react'
 import { FanGate, useFan } from '@/components/fans/FanGate'
 import { BulkPredictions } from '@/components/fans/BulkPredictions'
+import { PREMIUM_FROM } from '@/lib/playerProfiles'
 
 type Feed = {
   now: number
@@ -195,7 +196,7 @@ export default function PlayPage() {
                 {feed.last.fairPrice != null && (
                   <div className="text-sm text-muted">
                     AI fair price was <b className="text-fg">{feed.last.fairPrice}</b>
-                    {feed.last.price < feed.last.fairPrice ? ' — a bargain!' : feed.last.price > feed.last.fairPrice ? ' — paid a premium.' : ' — spot on.'}
+                    {feed.last.price < feed.last.fairPrice ? ' — a bargain!' : feed.last.price > feed.last.fairPrice ? (feed.last.price < PREMIUM_FROM ? ' — a decent buy.' : ' — paid a premium.') : ' — spot on.'}
                   </div>
                 )}
                 {feed.last.mine !== null && (
