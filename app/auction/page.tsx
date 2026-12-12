@@ -1188,7 +1188,7 @@ function AvailabilityEdit({ name, note, onSave }: { name: string; note?: { text:
   }
   return (
     <div className="flex items-center gap-2 pt-1">
-      {note?.text ? <AvailabilityNote note={note as any} className="px-2 py-1 text-sm font-semibold" dot={8} /> : <span className="text-sm text-muted">Availability: not known</span>}
+      {note?.text ? <AvailabilityNote note={note as any} className="px-2 py-1 text-sm font-semibold" dot={8} all /> : <span className="text-sm text-muted">Availability: not known</span>}
       <button type="button" className="text-xs text-gold underline" onClick={() => setEditing(true)}>{note?.text ? 'Edit' : 'Add'}</button>
     </div>
   )
@@ -1204,7 +1204,7 @@ function AvailabilityList({ notes, names, onSave }: { notes: Availability; names
     <div className="mt-4 rounded-lg border border-line bg-surface-2 p-3 text-sm">
       <button type="button" className="flex w-full items-center justify-between text-left" onClick={() => setOpen(!open)}>
         <span className="font-semibold text-fg">Availability notes ({list.length})</span>
-        <span className="text-muted">{open ? 'Hide' : 'Show'} · shown with the player on the block on the desk, presentation and OBS</span>
+        <span className="text-muted">{open ? 'Hide' : 'Show'} · big screens show only players who are unavailable or partly available</span>
       </button>
       {open && (
         <>
@@ -1221,7 +1221,7 @@ function AvailabilityList({ notes, names, onSave }: { notes: Availability; names
             {list.map((n) => (
               <div key={n.fullName} className="flex items-center gap-2">
                 <span className="w-44 shrink-0 truncate text-fg">{n.fullName}</span>
-                <AvailabilityNote note={n} className="min-w-0 flex-1 px-2 py-0.5 text-xs" dot={7} />
+                <AvailabilityNote note={n} className="min-w-0 flex-1 px-2 py-0.5 text-xs" dot={7} all />
                 <button type="button" className="text-xs text-gold underline" onClick={() => { setName(n.fullName); setText(n.text) }}>Edit</button>
               </div>
             ))}

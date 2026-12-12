@@ -8,9 +8,12 @@ const TONE = {
   out: { box: 'border-red-400/70 bg-red-500/20 text-red-100', dot: 'bg-red-400' },
 }
 
-export function AvailabilityNote({ note, className = '', dot = 14 }: { note?: Note | null; className?: string; dot?: number }) {
+/** `all` also shows fully available players (desk only); the big screens show only limits and absences. */
+export function AvailabilityNote({ note, className = '', dot = 14, all = false }: { note?: Note | null; className?: string; dot?: number; all?: boolean }) {
   if (!note?.text) return null
-  const t = TONE[availabilityTone(note.text)]
+  const tone = availabilityTone(note.text)
+  if (tone === 'ok' && !all) return null
+  const t = TONE[tone]
   return (
     <div className={`flex items-center gap-[0.6em] rounded-[0.6em] border-2 ${t.box} ${className}`}>
       <span className={`shrink-0 rounded-full ${t.dot}`} style={{ width: dot, height: dot }} />
