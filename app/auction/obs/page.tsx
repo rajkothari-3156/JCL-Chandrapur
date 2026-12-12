@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { StealMeter } from '@/components/auction/AnalystGraphics'
 import { BOTTOM_SET, MEDIA, SponsorStrip, SponsorTile, TOP_SET } from '@/components/auction/SponsorStrip'
 import { PlayerPhoto, useAuctionFeed, useStage } from '@/components/auction/useAuctionFeed'
+import { AvailabilityNote } from '@/components/auction/AvailabilityNote'
 import TeamLogo from '@/components/TeamLogo'
 import { SoldBackdrop } from '@/components/auction/AuctionPartner'
 import { verdict } from '@/lib/playerProfiles'
@@ -86,7 +87,7 @@ function Camera({ showControls }: { showControls: boolean }) {
 
 // ---------- Page ----------
 export default function BroadcastPage() {
-  const { state, current, info, age, sold, celebrate, profileOf, set } = useAuctionFeed()
+  const { state, current, info, age, sold, celebrate, profileOf, set, availability } = useAuctionFeed()
   const [controls, setControls] = useState(true)
   const onKey = useCallback((e: KeyboardEvent) => { if (e.key === 'c' || e.key === 'C') setControls((c) => !c) }, [])
   const scale = useStage(W, H, onKey)
@@ -145,6 +146,9 @@ export default function BroadcastPage() {
                   </div>
                 ) : (
                   <div className="py-8 text-[26px] text-muted">Next player coming up…</div>
+                )}
+                {current && (
+                  <AvailabilityNote note={availability} className="mt-2 px-3 py-1.5 text-left text-[19px] font-semibold leading-snug" dot={12} />
                 )}
               </div>
 

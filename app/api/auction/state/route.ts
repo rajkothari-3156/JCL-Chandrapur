@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
 import { resetPlay, scoreRound, unscoreRound } from '@/lib/predictions'
 import { scoreBulk, unscoreBulk } from '@/lib/bulkPredictions'
+import { Availability, seedAvailability } from '@/lib/availability'
 import { GET as getSortedRegistrations } from '@/app/api/registrations/sorted/route'
 import { ageIndex, AgeSlot, DEFAULT_SETTINGS, normKey as normName, PRICE_STEP, Retention, settingsOf, summaries, teamSummary } from '@/lib/auctionRules'
 
@@ -32,6 +33,8 @@ type State = {
   predictionsClosed: boolean
   /** Set by the desk when the auction is over; opens Fantasy on /play. */
   finishedAt: string | null
+  /** Availability note per player (key = normalized name), shown for the player on the block. */
+  availability: Availability
 }
 type AuctionSet = { no: number; players: string[]; done: string[]; drawnAt: string }
 
@@ -54,6 +57,7 @@ async function readState(): Promise<State> {
     setCount: Number(base.setCount) || 0,
     predictionsClosed: Boolean(base.predictionsClosed),
     finishedAt: base.finishedAt || null,
+    availability: base.availability || seedAvailability(),
   }
 }
 
@@ -358,6 +362,21 @@ export async function POST(req: Request) {
 
     if (action === 'setFinished') {
       state.finishedAt = body.finished ? state.finishedAt || new Date().toISOString() : null
+      await writeState(state)
+      return respond(state)
+    }
+
+    // Add, change or clear (empty text) availability notes: { entries: [{ fullName, text }] }
+    if (action === 'setAvailability') {
+      const entries = Array.isArray(body.entries) ? body.entries : [{ fullName: body.fullName, text: body.text }]
+      for (const e of entries) {
+        const fullName = String(e?.fullName || '').trim()
+        if (!fullName) continue
+        const text = String(e?.text || '').trim().slice(0, 200)
+        const key = normName(fullName)
+        if (text) state.availability[key] = { fullName, text, time: new Date().toISOString() }
+        else delete state.availability[key]
+      }
       await writeState(state)
       return respond(state)
     }
