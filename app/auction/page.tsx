@@ -10,6 +10,8 @@ import { adminLogin, adminStatus } from '@/lib/adminClient'
 import TeamSetup from '@/components/auction/TeamSetup'
 import { AuctionSettings, Retention, SLOT_LABEL, TeamSummary, slotOf, ageIndex } from '@/lib/auctionRules'
 import { teamLogo } from '@/lib/teams'
+import { availabilityOf, type Availability } from '@/lib/availability'
+import { AvailabilityNote } from '@/components/auction/AvailabilityNote'
 
 type Registration = {
   fullName: string
@@ -36,6 +38,7 @@ type AuctionState = {
   setCount?: number
   predictionsClosed?: boolean
   finishedAt?: string | null
+  availability?: Availability
 }
 
 const SET_SIZE = 10
@@ -823,6 +826,13 @@ export default function AuctionPage() {
                       )
                     })()}
                     <div className="text-muted text-sm">Style: {picked?.playingStyle ?? ''}</div>
+                    {picked && (
+                      <AvailabilityEdit
+                        name={picked.fullName}
+                        note={availabilityOf(state?.availability, picked.fullName)}
+                        onSave={async (text) => { const r = await api('setAvailability', { fullName: picked.fullName, text }); if (!failed(r)) notify(text ? 'Availability saved' : 'Availability cleared', 'success') }}
+                      />
+                    )}
                   </div>
                 </div>
                 {/* pseudo graphic bar */}
@@ -1042,6 +1052,12 @@ export default function AuctionPage() {
                 </div>
               )}
 
+              <AvailabilityList
+                notes={state?.availability || {}}
+                names={regs.map(r => r.fullName.trim())}
+                onSave={async (fullName, text) => { const r = await api('setAvailability', { fullName, text }); if (!failed(r)) notify(text ? `Saved for ${fullName}` : `Cleared for ${fullName}`, 'success'); return !failed(r) }}
+              />
+
               <div className="mt-6 grid md:grid-cols-2 gap-4">
                 {Object.entries(state?.summary || {}).map(([name, s]) => (
                   <div key={name} className="rounded-lg border border-line bg-surface-2">
@@ -1153,5 +1169,65 @@ export default function AuctionPage() {
       )}
     </main>
     </>
+  )
+}
+
+/** Availability for the player on the block, with an inline editor. */
+function AvailabilityEdit({ name, note, onSave }: { name: string; note?: { text: string }; onSave: (text: string) => Promise<void> }) {
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState(note?.text || '')
+  useEffect(() => { setEditing(false); setText(note?.text || '') }, [name, note?.text])
+  if (editing) {
+    return (
+      <form className="flex gap-2 pt-1" onSubmit={async (e) => { e.preventDefault(); await onSave(text.trim()); setEditing(false) }}>
+        <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Not available 21st–22nd" className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2 py-1 text-sm text-fg" />
+        <button className="btn-primary text-xs">Save</button>
+        <button type="button" className="text-xs text-muted underline" onClick={() => setEditing(false)}>Cancel</button>
+      </form>
+    )
+  }
+  return (
+    <div className="flex items-center gap-2 pt-1">
+      {note?.text ? <AvailabilityNote note={note as any} className="px-2 py-1 text-sm font-semibold" dot={8} /> : <span className="text-sm text-muted">Availability: not known</span>}
+      <button type="button" className="text-xs text-gold underline" onClick={() => setEditing(true)}>{note?.text ? 'Edit' : 'Add'}</button>
+    </div>
+  )
+}
+
+/** All availability notes, on the setup tab. Shown with the player on the block on every screen. */
+function AvailabilityList({ notes, names, onSave }: { notes: Availability; names: string[]; onSave: (fullName: string, text: string) => Promise<boolean> }) {
+  const [name, setName] = useState('')
+  const [text, setText] = useState('')
+  const [open, setOpen] = useState(false)
+  const list = Object.values(notes).sort((a, b) => a.fullName.localeCompare(b.fullName))
+  return (
+    <div className="mt-4 rounded-lg border border-line bg-surface-2 p-3 text-sm">
+      <button type="button" className="flex w-full items-center justify-between text-left" onClick={() => setOpen(!open)}>
+        <span className="font-semibold text-fg">Availability notes ({list.length})</span>
+        <span className="text-muted">{open ? 'Hide' : 'Show'} · shown with the player on the block on the desk, presentation and OBS</span>
+      </button>
+      {open && (
+        <>
+          <form
+            className="mt-3 flex flex-wrap gap-2"
+            onSubmit={async (e) => { e.preventDefault(); if (!name.trim()) return; if (await onSave(name.trim(), text.trim())) { setName(''); setText('') } }}
+          >
+            <input list="avail-names" value={name} onChange={(e) => { setName(e.target.value); const n = notes[e.target.value.toLowerCase().replace(/\s+/g, ' ').trim()]; if (n) setText(n.text) }} placeholder="Player" className="w-56 rounded-md border border-line bg-surface px-2 py-1 text-fg" />
+            <datalist id="avail-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Note (empty clears it)" className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2 py-1 text-fg" />
+            <button className="btn-primary text-xs">Save</button>
+          </form>
+          <div className="mt-3 grid gap-1.5 md:grid-cols-2">
+            {list.map((n) => (
+              <div key={n.fullName} className="flex items-center gap-2">
+                <span className="w-44 shrink-0 truncate text-fg">{n.fullName}</span>
+                <AvailabilityNote note={n} className="min-w-0 flex-1 px-2 py-0.5 text-xs" dot={7} />
+                <button type="button" className="text-xs text-gold underline" onClick={() => { setName(n.fullName); setText(n.text) }}>Edit</button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   )
 }

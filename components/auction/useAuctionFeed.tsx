@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useProfiles } from '@/components/auction/AnalystGraphics'
 import { normName } from '@/lib/playerProfiles'
+import { availabilityOf, type Availability } from '@/lib/availability'
 
 export type FeedState = {
   teams: Record<string, { budget: number; players: Array<{ fullName: string; points: number; time: string }> }>
@@ -11,6 +12,7 @@ export type FeedState = {
   summary: Record<string, { budget: number; spent: number; remaining: number; count: number; baseFee?: number; players?: number; slotsLeft?: number; maxBid?: number }>
   currentPick?: { fullName: string; time: string } | null
   currentSet?: { no: number; players: string[]; done: string[]; drawnAt: string } | null
+  availability?: Availability
 }
 export type SetPlayer = { name: string; status: 'open' | 'up' | 'sold' | 'unsold'; sale?: { team: string; points: number }; reg: FeedReg | null }
 export type FeedReg = { fullName: string; age: string | number | null; playingStyle: string | null; tshirtSize: string | null; photoUrl: string | null; serialNumber?: number }
@@ -85,7 +87,8 @@ export function useAuctionFeed() {
     })
     return { no: cs.no, players, left: players.filter((p) => p.status === 'open').length }
   }, [state, regs, current])
-  return { state, regs, current, info, age, sold, celebrate: celebrate || (preview && !!sold), profileOf, set }
+  const availability = availabilityOf(state?.availability, current)
+  return { state, regs, current, info, age, sold, celebrate: celebrate || (preview && !!sold), profileOf, set, availability }
 }
 
 /** Fits a fixed-size stage (e.g. 1920x1080) to the window; F toggles full screen. */

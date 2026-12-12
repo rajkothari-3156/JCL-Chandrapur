@@ -9,12 +9,13 @@ import TeamLogo from '@/components/TeamLogo'
 import { verdict, type PublicProfile } from '@/lib/playerProfiles'
 import { AuctionPartnerBadge, SoldBackdrop } from '@/components/auction/AuctionPartner'
 import { SetColumn } from '@/components/auction/SetBoard'
+import { AvailabilityNote } from '@/components/auction/AvailabilityNote'
 
 const W = 1920
 const H = 1080
 
 export default function PresentPage() {
-  const { state, current, info, age, sold, celebrate, profileOf, set } = useAuctionFeed()
+  const { state, current, info, age, sold, celebrate, profileOf, set, availability } = useAuctionFeed()
   const scale = useStage(W, H)
   const teams = Object.entries(state?.summary || {})
   const soldCount = Object.keys(state?.sold || {}).length
@@ -63,6 +64,7 @@ export default function PresentPage() {
                       />
                     )}
                   </div>
+                  <AvailabilityNote note={availability} className="mt-5 w-fit max-w-full px-6 py-3 text-[38px] font-semibold leading-tight" dot={22} />
                   <PlayerStats profile={profile} />
                 </div>
               </>
