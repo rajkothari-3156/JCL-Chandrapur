@@ -1040,6 +1040,10 @@ export default function AuctionPage() {
                 <button onClick={restoreUnassigned} className="btn-secondary text-sm">Restore Unassigned</button>
                 <button onClick={downloadTeamsPdf} className="btn-secondary text-sm">Download Teams PDF</button>
               </div>
+              <WithdrawForm
+                names={regs.map(r => r.fullName.trim()).filter(n => !(state?.withdrawn || []).some(w => norm(w.fullName) === norm(n)) && !state?.sold?.[norm(n)])}
+                onWithdraw={async (fullName, reason) => { const r = await api('withdraw', { fullName, reason }); if (!failed(r)) { notify(`${fullName} withdrawn from the auction`, 'success'); return true } return false }}
+              />
               {(state?.withdrawn || []).length > 0 && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-muted">Withdrawn (not in the auction):</span>
@@ -1229,5 +1233,28 @@ function AvailabilityList({ notes, names, onSave }: { notes: Availability; names
         </>
       )}
     </div>
+  )
+}
+
+/** Take a registered player out of the auction (e.g. not available for the tournament). Reinstate undoes it. */
+function WithdrawForm({ names, onWithdraw }: { names: string[]; onWithdraw: (fullName: string, reason: string) => Promise<boolean> }) {
+  const [name, setName] = useState('')
+  const [reason, setReason] = useState('')
+  return (
+    <form
+      className="mt-3 flex flex-wrap items-center gap-2 text-sm"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        const n = names.find((x) => x.toLowerCase() === name.trim().toLowerCase())
+        if (!n) return
+        if (await onWithdraw(n, reason.trim())) { setName(''); setReason('') }
+      }}
+    >
+      <span className="text-muted">Withdraw a player:</span>
+      <input list="withdraw-names" value={name} onChange={(e) => setName(e.target.value)} placeholder="Player" className="w-56 rounded-md border border-line bg-surface px-2 py-1 text-fg" />
+      <datalist id="withdraw-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
+      <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" className="w-56 rounded-md border border-line bg-surface px-2 py-1 text-fg" />
+      <button className="btn-secondary text-xs" disabled={!names.some((x) => x.toLowerCase() === name.trim().toLowerCase())}>Withdraw</button>
+    </form>
   )
 }
