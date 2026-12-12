@@ -43,6 +43,12 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
         <div style={{ position: 'absolute', top: -300, right: -300, width: 900, height: 900, borderRadius: 900, background: 'radial-gradient(circle, rgba(251,191,36,0.35) 0%, rgba(251,191,36,0) 65%)', display: 'flex' }} />
         <div style={{ position: 'absolute', top: 520, left: -200, width: 1600, height: 160, transform: 'rotate(-12deg)', background: 'linear-gradient(90deg, rgba(20,184,166,0) 0%, rgba(20,184,166,0.25) 50%, rgba(20,184,166,0) 100%)', display: 'flex' }} />
 
+        {/* team logo as a faded backdrop */}
+        {logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo} width={1040} height={1040} style={{ position: 'absolute', top: 150, left: 20, width: 1040, height: 1040, borderRadius: 520, objectFit: 'cover', opacity: 0.13 }} alt="" />
+        ) : null}
+
         {/* header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '56px 64px 0' }}>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
