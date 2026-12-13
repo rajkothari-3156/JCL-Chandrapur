@@ -191,13 +191,19 @@ const RENAMES: Record<string, string> = {
 }
 const canonicalName = (name: any) => RENAMES[String(name).toLowerCase().replace(/\s+/g, ' ').trim()] || name
 
+// Ages entered wrongly on the form (key = lower-cased registered name). Confirmed by the committee.
+const AGE_FIXES: Record<string, number> = {
+  'aditya jain': 35,
+}
+const fixedAge = (name: any, age: string | number | null) => AGE_FIXES[String(name).toLowerCase().replace(/\s+/g, ' ').trim()] ?? age
+
 function selectImportant(rows: Array<{ timestamp: any; fullName: any; age: any; contact: any; playingStyle: any; tshirtSize: any; photoUrl: any }>) {
   return rows
     .filter((r) => r.fullName)
     .map((r) => ({
       timestamp: r.timestamp || null,
       fullName: canonicalName(r.fullName),
-      age: normalizeAge(r.age),
+      age: fixedAge(canonicalName(r.fullName), normalizeAge(r.age)),
       contact: r.contact || null,
       playingStyle: r.playingStyle || null,
       tshirtSize: r.tshirtSize || null,
