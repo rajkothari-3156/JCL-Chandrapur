@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
 import { resetPlay, scoreRound, unscoreRound } from '@/lib/predictions'
 import { scoreBulk, unscoreBulk } from '@/lib/bulkPredictions'
-import { Availability, seedAvailability } from '@/lib/availability'
+import { applySeedUpdates, Availability, SEED_VERSION, seedAvailability } from '@/lib/availability'
 import { GET as getSortedRegistrations } from '@/app/api/registrations/sorted/route'
 import { ageIndex, AgeSlot, DEFAULT_SETTINGS, normKey as normName, PRICE_STEP, Retention, settingsOf, summaries, teamSummary } from '@/lib/auctionRules'
 
@@ -35,6 +35,8 @@ type State = {
   finishedAt: string | null
   /** Availability note per player (key = normalized name), shown for the player on the block. */
   availability: Availability
+  /** Which batch of built-in notes has been merged (see SEED_UPDATES). */
+  availabilityVersion: number
 }
 type AuctionSet = { no: number; players: string[]; done: string[]; drawnAt: string }
 
@@ -57,7 +59,8 @@ async function readState(): Promise<State> {
     setCount: Number(base.setCount) || 0,
     predictionsClosed: Boolean(base.predictionsClosed),
     finishedAt: base.finishedAt || null,
-    availability: base.availability || seedAvailability(),
+    availability: base.availability ? applySeedUpdates(base.availability, Number(base.availabilityVersion) || 1) : seedAvailability(),
+    availabilityVersion: SEED_VERSION,
   }
 }
 
