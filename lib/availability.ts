@@ -34,10 +34,32 @@ const SEED: Array<[string, string]> = [
   ['Tanish Chordiya', '50-50 for all matches · to confirm'],
 ]
 
+/** Notes added after the first list went live. Each batch is merged once (key not already there), then the desk owns them. */
+export const SEED_UPDATES: Array<Array<[string, string]>> = [
+  [
+    ['TEJAS RAJESH JI JAIN', 'Back injury · can bowl, cannot field'],
+    ['Dhawal Pankaj Jain', 'Not available for practice matches · available for tournament matches'],
+  ],
+]
+export const SEED_VERSION = 1 + SEED_UPDATES.length
+
+/** Merge the batches newer than `version` into stored notes without touching notes already there. */
+export function applySeedUpdates(stored: Availability, version: number): Availability {
+  const out = { ...stored }
+  SEED_UPDATES.forEach((batch, i) => {
+    if (version >= i + 2) return
+    for (const [fullName, text] of batch) {
+      const key = normKey(fullName)
+      if (!out[key]) out[key] = { fullName, text }
+    }
+  })
+  return out
+}
+
 export function seedAvailability(): Availability {
   const out: Availability = {}
   for (const [fullName, text] of SEED) out[normKey(fullName)] = { fullName, text }
-  return out
+  return applySeedUpdates(out, 1)
 }
 
 export const availabilityOf = (all: Availability | undefined | null, name: string | null | undefined) =>
