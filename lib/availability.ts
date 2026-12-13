@@ -7,53 +7,40 @@ export type AvailabilityNote = { fullName: string; text: string; time?: string }
 export type Availability = Record<string, AvailabilityNote>
 export type AvailabilityTone = 'ok' | 'partial' | 'out'
 
-const ALL = 'Available for practice & tournament matches'
-
-/** First roll-call (Dec 2026). Names as registered. */
+/** First roll-call (Dec 2026): only players with a limit. Names as registered. */
 const SEED: Array<[string, string]> = [
-  ['Priyanshu Khajanchi', ALL],
-  ['Rahul Gandhi', ALL],
-  ['Rahul Kothari', ALL],
-  ['RAJIV KHAJANCHI', ALL],
-  ['RISHAB SAKLECHA', ALL],
-  ['Ritesh Ashok Sanghavi', ALL],
-  ['Rohan Dinesh Banthia', ALL],
-  ['Roshan Jain', ALL],
   ['Raj Kothari', 'Available for practice on 22nd & 23rd · then available from 25th December, 8 PM'],
-  ['Shantikumar Shubhash Ji Dugad', ALL],
-  ['Shashank Jain', ALL],
-  ['Shreyans Kothari', ALL],
-  ['Siddharth Chopda', ALL],
-  ['Siddharth Jain', ALL],
-  ['Sushil puglia', ALL],
-  ['Suyash Kothari', ALL],
-  ['Tanay Abhijit Puglia', ALL],
-  ['Tarun Jain', ALL],
   ['Shreyas Surana', 'Not available for practice matches · available for tournament matches'],
   ['Siddhu Puglia', 'Not available 21st & 22nd · 23rd 50-50 · available 24th onwards'],
   ['Tanish Chordiya', '50-50 for all matches · to confirm'],
 ]
 
-/** Notes added after the first list went live. Each batch is merged once (key not already there), then the desk owns them. */
-export const SEED_UPDATES: Array<Array<[string, string]>> = [
-  [
+const add = (rows: Array<[string, string]>) => (a: Availability) => {
+  const out = { ...a }
+  for (const [fullName, text] of rows) {
+    const key = normKey(fullName)
+    if (!out[key]) out[key] = { fullName, text }
+  }
+  return out
+}
+
+/**
+ * Changes made after the first list went live. Each runs once on the stored list (the state keeps
+ * the version it has reached), so the desk owns the notes afterwards.
+ */
+const UPDATES: Array<(a: Availability) => Availability> = [
+  add([
     ['TEJAS RAJESH JI JAIN', 'Back injury · can bowl, cannot field'],
     ['Dhawal Pankaj Jain', 'Not available for practice matches · available for tournament matches'],
-  ],
+  ]),
+  // Keep only players with a limit: drop "available for everything" notes.
+  (a) => Object.fromEntries(Object.entries(a).filter(([, n]) => availabilityTone(n.text) !== 'ok')),
 ]
-export const SEED_VERSION = 1 + SEED_UPDATES.length
+export const SEED_VERSION = 1 + UPDATES.length
 
-/** Merge the batches newer than `version` into stored notes without touching notes already there. */
+/** Apply the updates newer than `version` to the stored notes. */
 export function applySeedUpdates(stored: Availability, version: number): Availability {
-  const out = { ...stored }
-  SEED_UPDATES.forEach((batch, i) => {
-    if (version >= i + 2) return
-    for (const [fullName, text] of batch) {
-      const key = normKey(fullName)
-      if (!out[key]) out[key] = { fullName, text }
-    }
-  })
-  return out
+  return UPDATES.reduce((a, fn, i) => (version >= i + 2 ? a : fn(a)), stored)
 }
 
 export function seedAvailability(): Availability {
