@@ -16,7 +16,7 @@ export default function SponsorsBar() {
     { label: 'Product Stall Partner', icon: Store, color: 'teal', logoPath: '/sponsors/product-stall-kalptree.png', name: 'Kalptree' },
     { label: 'Hospitality Partner', icon: Home, color: 'emerald', logoPath: '/sponsors/hospitality-partner-chandralok.png', name: 'Chandralok Creations' },
     { label: 'Media Partner', icon: Radio, color: 'red', logoPath: '/sponsors/media-partner-arihant-new.jpg', name: 'Arihant Furniture' },
-    { label: '11K Sponsor', icon: Heart, color: 'rose', logoPath: '/sponsors/first-aid-jain-hospital.jpeg', name: 'First Aid Jain Hospital' },
+    { label: '11K Sponsor', icon: Heart, color: 'rose', logoPath: '/sponsors/tshirt-jain-hospital.jpeg', name: 'First Aid Jain Hospital' },
     { label: 'Event Partners', icon: Users, color: 'pink', logoPath: null, name: 'Event Partners' },
   ]
 

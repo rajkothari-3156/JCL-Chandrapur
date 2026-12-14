@@ -8,6 +8,8 @@ export type Sponsor = {
   /** Second line under the name, e.g. the business behind a person. */
   detail?: string
   logo?: string
+  /** Small round logo for the auction screens' partner badge, when different from `logo`. */
+  badge?: string
 }
 
 export type SponsorGroup = {
@@ -23,14 +25,14 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
     id: 'tshirt',
     title: 'T-shirt Sponsor',
     size: 'lg',
-    sponsors: [{ name: 'Jain Hospital', logo: '/sponsors/first-aid-jain-hospital.jpeg' }],
+    sponsors: [{ name: 'Jain Hospital', logo: '/sponsors/tshirt-jain-hospital.jpeg' }],
   },
   {
     id: 'partners',
     title: 'Official Partners',
     size: 'md',
     sponsors: [
-      { name: 'NMCRETE', detail: 'Auction Partner', logo: '/sponsors/auction-partner-nmcrete.png' },
+      { name: 'NMCRETE', detail: 'Auction Partner', logo: '/sponsors/auction-partner-nmcrete-full.jpeg', badge: '/sponsors/auction-partner-nmcrete.png' },
       { name: 'Manidhari Industries', detail: 'Media Partner' },
       { name: 'Rajesh Jewellers', detail: 'Entry Gate Partner', logo: '/sponsors/entry-gate-rajesh-jewellers.png' },
       { name: 'Jain Trading Company', detail: 'Water Bottle Partner', logo: '/sponsors/water-bottle-jain-trading.png' },
@@ -43,7 +45,7 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
     size: 'md',
     sponsors: [
       { name: 'Vivek Jain' },
-      { name: 'Raj Puglia' },
+      { name: 'Raj Puglia', detail: 'Raj Construction / Mahaveer Transport Services', logo: '/sponsors/sponsor-raj-construction.jpeg' },
       { name: 'Rishabh Jain' },
       { name: 'Ashish Khajanchi' },
       { name: 'AJ Traders', detail: 'Aniket Jain' },

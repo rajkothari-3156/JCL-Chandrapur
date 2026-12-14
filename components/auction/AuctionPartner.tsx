@@ -13,7 +13,7 @@ export function AuctionPartnerBadge({ logo = 120, label = 22 }: { logo?: number;
         Auction<br />partner
       </span>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={AUCTION_PARTNER.logo} alt={AUCTION_PARTNER.name} className="object-contain" style={{ width: logo, height: logo }} />
+      <img src={AUCTION_PARTNER.badge || AUCTION_PARTNER.logo} alt={AUCTION_PARTNER.name} className="object-contain" style={{ width: logo, height: logo }} />
     </div>
   )
 }
@@ -25,7 +25,7 @@ export function SoldBackdrop() {
     <>
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={AUCTION_PARTNER.logo} alt="" className="h-[1000px] w-[1000px] rounded-full object-contain opacity-[0.16]" />
+        <img src={AUCTION_PARTNER.badge || AUCTION_PARTNER.logo} alt="" className="h-[1000px] w-[1000px] rounded-full object-contain opacity-[0.16]" />
       </div>
       <div className="absolute bottom-10 right-10">
         <AuctionPartnerBadge logo={130} label={24} />
