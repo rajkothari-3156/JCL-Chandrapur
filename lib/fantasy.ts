@@ -3,7 +3,7 @@
 // 1 above 2500, 2 from 800–2500, 3 from 300–700, 3 from 50–200 (bids move in 100s, so no gaps). At least 3 players aged 35+.
 // Captain 2x, vice-captain 1.5x. Points are Dream11-style, read live from CricHeroes scorecards.
 //
-// Opens when the auction begins. Locks at FANTASY_LOCK_AT (Vercel env, ISO time) or when the first
+// Opens when the auction begins. Locks 25 Dec 2026 6 PM IST (or FANTASY_LOCK_AT), or when the first
 // tracked CricHeroes match starts, whichever comes first.
 
 import { kv } from '@/lib/kv'
@@ -60,8 +60,10 @@ type LiveStore = {
 // Prices are multiples of 100, so 701–799 and 201–299 never happen; they fall to the lower band.
 const slotFor = (price: number): SlotId => (price > 2500 ? 'a' : price >= 800 ? 'b' : price >= 300 ? 'c' : 'd')
 
+/** Squads lock at the first match: 25 Dec 2026, 6 PM IST (FANTASY_LOCK_AT overrides). */
+const DEFAULT_LOCK_AT = '2026-12-25T18:00:00+05:30'
 export function lockTime(): number | null {
-  const t = Date.parse(process.env.FANTASY_LOCK_AT || '')
+  const t = Date.parse(process.env.FANTASY_LOCK_AT || DEFAULT_LOCK_AT)
   return Number.isFinite(t) ? t : null
 }
 
