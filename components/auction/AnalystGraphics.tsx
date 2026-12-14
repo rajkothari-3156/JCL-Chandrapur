@@ -1,11 +1,10 @@
 'use client'
 
-// Broadcast graphics for the AI auction analyst: fair-price panel, steal-o-meter, team radar.
+// Broadcast graphics for the AI auction analyst: steal-o-meter, team radar.
 
 import { useEffect, useState } from 'react'
-import type { PlayerProfile, PublicProfile, Verdict } from '@/lib/playerProfiles'
+import type { PublicProfile, Verdict } from '@/lib/playerProfiles'
 import { AXES, TONE } from '@/lib/playerProfiles'
-import TeamLogo from '@/components/TeamLogo'
 export { TONE }
 
 
@@ -37,67 +36,6 @@ function Stat({ label, value, accent }: { label: string; value: React.ReactNode;
     <div className="rounded-lg bg-ink/50 px-2 py-1.5 text-center">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">{label}</div>
       <div className={`font-display text-2xl leading-tight ${accent ? 'text-gold' : 'text-fg'}`}>{value}</div>
-    </div>
-  )
-}
-
-export function FairPricePanel({ profile }: { profile: PublicProfile | null | undefined }) {
-  if (!profile) return null
-  const c = profile.career
-  const latest = profile.seasons[0]
-  const conf = { high: 'High confidence', medium: 'Limited data', low: 'New face — no JCL record' }[profile.confidence]
-  const balls = profile.seasons.reduce((a, s) => a + s.balls, 0)
-  const sr = balls ? Math.round((100 * c.runs) / balls) : 0
-  const overs = profile.seasons.reduce((a, s) => a + s.overs, 0)
-  const econ = overs ? (profile.seasons.reduce((a, s) => a + s.economy * s.overs, 0) / overs).toFixed(1) : '-'
-  return (
-    <div className="mt-3 rounded-xl border-2 border-gold/60 bg-gradient-to-br from-ink/80 to-surface-2/80 p-3 text-left shadow-[0_0_40px_rgba(251,191,36,0.15)]">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <div className="text-[11px] font-bold uppercase tracking-[0.25em] text-brand-soft">AI Analyst · Fair price</div>
-          {profile.fairPrice == null ? (
-            <>
-              <div className="font-display text-5xl leading-none text-gold/80">🔒 SEALED</div>
-              <div className="text-xs text-muted">Revealed when the hammer falls</div>
-            </>
-          ) : (
-            <>
-              <div className="font-display text-6xl leading-none text-gold drop-shadow-[0_0_18px_rgba(251,191,36,0.45)]">{profile.fairPrice}</div>
-              <div className="text-xs text-muted">{conf}</div>
-            </>
-          )}
-        </div>
-        <div className="text-right text-sm">
-          {profile.lastAuction ? (
-            <>
-              <div className="text-muted">{profile.lastAuction.retained ? 'Retained' : 'Sold'} in {profile.lastAuction.year} for</div>
-              <div className="font-display text-3xl text-fg">{profile.lastAuction.price}</div>
-              <div className="flex items-center justify-end gap-1.5 text-xs text-muted">
-                <TeamLogo name={profile.lastAuction.team} size={22} />
-                {profile.lastAuction.team}
-              </div>
-            </>
-          ) : (
-            <div className="rounded-full bg-brand/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-soft">First JCL auction</div>
-          )}
-        </div>
-      </div>
-      {!profile.isNew && (
-        <div className="mt-3 grid grid-cols-6 gap-1.5">
-          <Stat label="Matches" value={c.matches} />
-          <Stat label="Runs" value={c.runs} accent />
-          <Stat label="SR" value={sr || '-'} />
-          <Stat label="Sixes" value={c.sixes} />
-          <Stat label="Wkts" value={c.wickets} accent />
-          <Stat label="Econ" value={econ} />
-        </div>
-      )}
-      {latest && (
-        <div className="mt-2 text-center text-xs text-muted">
-          JCL {latest.year}: {latest.runs} runs{latest.highest ? ` (best ${latest.highest})` : ''} · {latest.wickets} wkts · {latest.catches} catches
-          {latest.team ? ` · ${latest.team}` : ''}
-        </div>
-      )}
     </div>
   )
 }
