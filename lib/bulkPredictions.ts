@@ -5,14 +5,14 @@
 // leaderboard as live calls.
 
 import { kv } from '@/lib/kv'
-import { normKey } from '@/lib/auctionRules'
+import { normKey, OPENING_BID, snapPrice } from '@/lib/auctionRules'
 import { cached } from '@/lib/cache'
 
 const BULK = 'pred:bulk:v1' // hash phone -> BulkEntry
 const SCORES = 'pred:bulkScores:v1' // hash player key -> { [phone]: points } (for undo / results)
 const LEADERBOARD = 'pred:leaderboard:v1' // shared with live calls
 
-export const MIN_PRICE = 100
+export const MIN_PRICE = OPENING_BID
 export const MAX_PRICE = 10000
 export const STEP = 100
 /** A fan must predict at least this many players to appear on the leaderboard. */
@@ -33,7 +33,7 @@ export function cleanPrices(input: any, pool: Set<string>): Record<string, numbe
   const out: Record<string, number> = {}
   for (const [k, v] of Object.entries(input && typeof input === 'object' ? input : {})) {
     const key = normKey(k)
-    const n = Math.round(Number(v) / STEP) * STEP
+    const n = snapPrice(Number(v))
     if (pool.has(key) && Number.isFinite(n) && n >= MIN_PRICE && n <= MAX_PRICE) out[key] = n
   }
   return out

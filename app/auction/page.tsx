@@ -1,5 +1,6 @@
 'use client'
 
+import { isValidPrice } from '@/lib/auctionRules'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Papa from 'papaparse'
 import Navbar from '@/components/layout/Navbar'
@@ -904,15 +905,15 @@ export default function AuctionPage() {
                 </div>
                 <div>
                   <label className="block text-muted text-sm mb-1">Points</label>
-                  <input type="number" min={0} step={100} value={sellPoints} disabled={!picked || pickedAnimating} onChange={(e)=>{ const v = parseInt(e.target.value,10); setSellPoints(e.target.value === '' || !Number.isFinite(v) ? '' : Math.max(0, v)) }} onKeyDown={(e)=>{ if (e.key === 'Enter') sellPicked() }} onWheel={(e)=>e.currentTarget.blur()} className="input w-40" />
+                  <input type="number" min={0} step={50} value={sellPoints} disabled={!picked || pickedAnimating} onChange={(e)=>{ const v = parseInt(e.target.value,10); setSellPoints(e.target.value === '' || !Number.isFinite(v) ? '' : Math.max(0, v)) }} onKeyDown={(e)=>{ if (e.key === 'Enter') sellPicked() }} onWheel={(e)=>e.currentTarget.blur()} className="input w-40" />
                   {sellTeam && (() => {
                     const sm = state?.summary?.[sellTeam]
                     if (!sm) return null
                     const pts = sellPoints === '' ? null : Number(sellPoints)
-                    const min = state?.settings?.minBid ?? 100
+                    const min = state?.settings?.minBid ?? 50
                     const msg = sm.slotsLeft <= 0 ? `✗ ${sellTeam} squad is full`
                       : pts === null ? `Max bid ${sm.maxBid} · ${sm.remaining} left`
-                      : pts % 100 ? '✗ Must be a multiple of 100'
+                      : !isValidPrice(pts) ? '✗ Must be 50 or a multiple of 100'
                       : pts < min ? `✗ Below minimum bid (${min})`
                       : pts > sm.maxBid ? `✗ Over max bid ${sm.maxBid}`
                       : `✓ OK · ${sm.remaining - pts} left after`
@@ -940,8 +941,8 @@ export default function AuctionPage() {
               <div className="font-display text-2xl tracking-display text-fg mb-3">Team Budgets</div>
               <div className="mb-4 p-3 bg-brand/10 border border-brand/30 rounded-lg">
                 <div className="text-brand-soft text-sm">
-                  <strong>Rules:</strong> squad of {state?.settings?.squadSize ?? 11} including base players · base fee {state?.settings?.feeBelow35 ?? 2500} ({SLOT_LABEL.below35}) / {state?.settings?.fee35 ?? 1000} ({SLOT_LABEL['35plus']}) · minimum bid {state?.settings?.minBid ?? 100}.
-                  <strong> Max bid</strong> keeps {state?.settings?.minBid ?? 100} aside for every other empty slot.
+                  <strong>Rules:</strong> squad of {state?.settings?.squadSize ?? 11} including base players · base fee {state?.settings?.feeBelow35 ?? 2500} ({SLOT_LABEL.below35}) / {state?.settings?.fee35 ?? 1000} ({SLOT_LABEL['35plus']}) · opening bid {state?.settings?.minBid ?? 50} on every player, then steps of 100.
+                  <strong> Max bid</strong> keeps {state?.settings?.minBid ?? 50} aside for every other empty slot.
                 </div>
               </div>
               <div className="grid md:grid-cols-4 gap-3">

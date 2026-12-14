@@ -10,10 +10,23 @@ export type AuctionSettings = { squadSize: number; feeBelow35: number; fee35: nu
 
 /** Every price (bids, predictions, fair prices) moves in steps of this. */
 export const PRICE_STEP = 100
+/** JCL 2026 rule: the first bid on any player is 50 (fewer unsold players); after that bids go 100, 200, … */
+export const OPENING_BID = 50
+export const isValidPrice = (p: number) => p === OPENING_BID || (p >= PRICE_STEP && p % PRICE_STEP === 0)
+/** Nearest valid price (50, 100, 200, …). */
+export const snapPrice = (n: number) => (n < (OPENING_BID + PRICE_STEP) / 2 ? OPENING_BID : Math.round(n / PRICE_STEP) * PRICE_STEP)
+export const priceUp = (p: number) => (p < PRICE_STEP ? PRICE_STEP : p + PRICE_STEP)
+export const priceDown = (p: number) => (p <= PRICE_STEP ? OPENING_BID : p - PRICE_STEP)
 
-export const DEFAULT_SETTINGS: AuctionSettings = { squadSize: 11, feeBelow35: 2500, fee35: 1000, minBid: 100 }
+export const DEFAULT_SETTINGS: AuctionSettings = { squadSize: 11, feeBelow35: 2500, fee35: 1000, minBid: OPENING_BID }
 
-export const settingsOf = (state: any): AuctionSettings => ({ ...DEFAULT_SETTINGS, ...(state?.settings || {}) })
+export const settingsOf = (state: any): AuctionSettings => {
+  const s = { ...DEFAULT_SETTINGS, ...(state?.settings || {}) }
+  // Saved before the 50-point opening bid: the old 100 minimum becomes 50, which also halves the
+  // amount each team keeps aside per empty slot.
+  if (s.minBid === 100) s.minBid = OPENING_BID
+  return s
+}
 
 export const normKey = (s: unknown) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim()
 
