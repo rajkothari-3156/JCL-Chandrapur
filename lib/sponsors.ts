@@ -28,6 +28,15 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
     sponsors: [{ name: 'Jain Hospital', logo: '/sponsors/tshirt-jain-hospital.jpeg' }],
   },
   {
+    id: 'food',
+    title: 'Food Sponsor',
+    size: 'lg',
+    sponsors: [
+      { name: 'Shri Anand Nagari Bank Parivar', detail: 'Chandrapur', logo: '/sponsors/food-anand-nagari-bank.jpeg' },
+      { name: 'Shri Anand Nagari Sahakari Bank Ltd.', detail: 'Chandrapur', logo: '/sponsors/food-anand-nagari-bank-ad.jpeg' },
+    ],
+  },
+  {
     id: 'partners',
     title: 'Official Partners',
     size: 'md',
@@ -37,6 +46,7 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
       { name: 'Rajesh Jewellers', detail: 'Entry Gate Partner', logo: '/sponsors/entry-gate-rajesh-jewellers.jpeg' },
       { name: 'Jain Trading Company', detail: 'Water Bottle Partner', logo: '/sponsors/water-bottle-jain-trading.jpeg' },
       { name: 'Kajri', detail: 'Man of the Match Partner' },
+      { name: 'Chandralok Caterers', detail: 'Official Taste Partner', logo: '/sponsors/sponsor-chandralok-caterers.jpeg' },
     ],
   },
   {
@@ -49,8 +59,6 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
       { name: 'Rishabh Jain' },
       { name: 'Ashish Khajanchi' },
       { name: 'AJ Traders', detail: 'Aniket Jain' },
-      { name: 'Shri Anand Nagari Sahakari Bank', detail: 'Chandrapur', logo: '/sponsors/sponsor-anand-nagari-bank.jpeg' },
-      { name: 'Chandralok Caterers', detail: 'Caterers · Banquet · Lawn · Decorators', logo: '/sponsors/sponsor-chandralok-caterers.jpeg' },
     ],
   },
   {
@@ -63,7 +71,7 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
       { name: 'Maruti Group & CA Preetam Kochar', detail: 'Cotton Ginning & Pressing · CA firm', logo: '/sponsors/event-maruti-group.jpeg' },
       { name: 'Amit Bhalgat' },
       { name: 'Bhupendra Kochar' },
-      { name: 'Jain Farm House', detail: 'Vaibhav Jain' },
+      { name: 'Jain Farm House', detail: 'Lohara Jungle Farm & Lawn · Vaibhav Jain', logo: '/sponsors/event-jain-farm-house-lohara.jpeg' },
       { name: 'Deepak Shashikumar Jain', detail: 'Siddharth Jain' },
       { name: 'Anup Khatod' },
       { name: 'Gautam Kothari' },
