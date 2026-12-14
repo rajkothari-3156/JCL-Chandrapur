@@ -66,7 +66,7 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
       { name: 'Bhupendra Kochar' },
       { name: 'Jain Farm House', detail: 'Lohara Jungle Farm & Lawn · Vaibhav Jain', logo: '/sponsors/event-jain-farm-house-lohara.jpeg' },
       { name: 'Deepak Shashikumar Jain', detail: 'Siddharth Jain' },
-      { name: 'Anup Khatod' },
+      { name: 'Anup Khatod', logo: '/sponsors/event-anup-traders.jpeg', detail: 'Anup Traders · AT Gold' },
       { name: 'Gautam Kothari' },
     ],
   },
