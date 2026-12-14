@@ -5,7 +5,6 @@ import Papa from 'papaparse'
 import Navbar from '@/components/layout/Navbar'
 import PageHeader from '@/components/layout/PageHeader'
 import SendSoldCards from '@/components/auction/SendSoldCards'
-import TshirtSizes from '@/components/auction/TshirtSizes'
 import { adminLogin, adminStatus } from '@/lib/adminClient'
 import TeamSetup from '@/components/auction/TeamSetup'
 import { AuctionSettings, Retention, SLOT_LABEL, TeamSummary, slotOf, ageIndex } from '@/lib/auctionRules'
@@ -81,7 +80,6 @@ export default function AuctionPage() {
   const [pass, setPass] = useState('')
 
   const [regs, setRegs] = useState<Registration[]>([])
-  const [showSizes, setShowSizes] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -476,69 +474,6 @@ export default function AuctionPage() {
   }
 
 
-  const downloadTeamsPdf = () => {
-                  const printWindow = window.open('', '_blank')
-                  if (!printWindow) { notify('Please allow popups to download PDF', 'error'); return }
-                  
-                  const regIndex = new Map(regs.map(r => [norm(r.fullName), r]))
-                  const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c])
-                  let html = `
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                      <title>JCL 2026 Teams & Players</title>
-                      <style>
-                        body { font-family: Arial, sans-serif; padding: 20px; }
-                        h1 { text-align: center; color: #2d5016; margin-bottom: 30px; }
-                        .team { page-break-inside: avoid; margin-bottom: 30px; }
-                        .team-header { background: #4a7c2f; color: white; padding: 10px; font-size: 18px; font-weight: bold; margin-bottom: 10px; }
-                        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-                        th { background: #6b9d47; color: white; padding: 8px; text-align: left; border: 1px solid #ddd; }
-                        td { padding: 8px; border: 1px solid #ddd; }
-                        tr:nth-child(even) { background: #f9f9f9; }
-                        .retained { background: #e8f5e9 !important; }
-                        .owner-info { font-size: 14px; color: #555; margin-bottom: 10px; padding: 5px 10px; background: #f0f0f0; }
-                        @media print {
-                          .team { page-break-inside: avoid; }
-                        }
-                      </style>
-                    </head>
-                    <body>
-                      <h1>JCL 2026 - Teams & Players</h1>
-                  `
-                  
-                  Object.entries(state?.teams || {}).forEach(([teamName, teamData]) => {
-                    const owner = state?.owners?.[teamName]
-                    const retentions = state?.retentions?.[teamName] || []
-                    const players = teamData.players || []
-                    
-                    html += `<div class="team">`
-                    html += `<div class="team-header">${esc(teamName)}</div>`
-                    if (owner?.name) {
-                      html += `<div class="owner-info">Owner: ${esc(owner.name)} ${owner.playing ? '(Playing)' : '(Non-playing)'}</div>`
-                    }
-                    html += `<table><thead><tr><th>Player Name</th><th>Contact</th><th>T-Shirt Size</th><th>Type</th></tr></thead><tbody>`
-                    
-                    retentions.forEach(r => {
-                      const reg = regIndex.get(norm(r.fullName))
-                      html += `<tr class="retained"><td>${esc(r.fullName)}</td><td>${esc(reg?.contact || '—')}</td><td>${esc(reg?.tshirtSize || '—')}</td><td>Base player</td></tr>`
-                    })
-                    
-                    players.forEach(p => {
-                      const reg = regIndex.get(norm(p.fullName))
-                      html += `<tr><td>${esc(p.fullName)}</td><td>${esc(reg?.contact || '—')}</td><td>${esc(reg?.tshirtSize || '—')}</td><td>Auctioned (${p.points} pts)</td></tr>`
-                    })
-                    
-                    html += `</tbody></table></div>`
-                  })
-                  
-                  html += `</body></html>`
-                  printWindow.document.write(html)
-                  printWindow.document.close()
-                  printWindow.focus()
-                  setTimeout(() => printWindow.print(), 250)
-                  }
-
   return (
     <>
       <Navbar />
@@ -620,16 +555,10 @@ export default function AuctionPage() {
               <button type="button" onClick={() => setActiveTab('auction')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='auction' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Player Auction</button>
               <button type="button" onClick={() => setActiveTab('budgets')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='budgets' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Team Budgets</button>
               <div className="ml-auto flex gap-2">
-                <button type="button" onClick={downloadTeamsPdf} className="btn-secondary text-sm">Teams PDF</button>
-                <button type="button" onClick={() => setShowSizes(true)} className="btn-secondary text-sm">T-shirt sizes</button>
                 <a href="/auction/post" className="btn-secondary text-sm">Post-auction checklist</a>
                 <button type="button" onClick={() => window.location.href = '/auction/participants'} className="btn-secondary text-sm">Participants</button>
-                <button type="button" onClick={() => window.location.href = '/auction/team-numbers'} className="btn-secondary text-sm">Team Numbers</button>
-                <button type="button" onClick={() => window.location.href = '/auction/colors'} className="btn-secondary text-sm">Colour Auction</button>
-                <button type="button" onClick={() => window.location.href = '/auction/practice-schedule'} className="btn-secondary text-sm">Practice Schedule</button>
               </div>
             </div>
-            {showSizes && <TshirtSizes state={state} regs={regs} onClose={() => setShowSizes(false)} />}
             {activeTab==='setup' && (
             <div className="space-y-4">
             <TeamSetup key={Object.keys(state?.teams || {}).join('|') || 'new'} state={state} regs={regs} save={saveSetup} />
@@ -1040,7 +969,6 @@ export default function AuctionPage() {
                 <div className="text-muted text-sm">Unassigned: {(state?.unsold || []).filter(u => u.unassigned).length}</div>
                 <button onClick={clearUnsold} className="btn-secondary text-sm">Clear Unsold</button>
                 <button onClick={restoreUnassigned} className="btn-secondary text-sm">Restore Unassigned</button>
-                <button onClick={downloadTeamsPdf} className="btn-secondary text-sm">Download Teams PDF</button>
               </div>
               <WithdrawForm
                 names={regs.map(r => r.fullName.trim()).filter(n => !(state?.withdrawn || []).some(w => norm(w.fullName) === norm(n)) && !state?.sold?.[norm(n)])}
