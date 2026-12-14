@@ -129,7 +129,7 @@ export async function loadProfileData(fetchText: (path: string) => Promise<strin
   return { stats, auctions, mapping, aliases }
 }
 
-function namesFor(reg: string, year: number, data: ProfileData) {
+export function namesFor(reg: string, year: number, data: ProfileData) {
   const n = normName(reg)
   const out = new Set<string>([n, ...(data.aliases[n] || []).map(normName)])
   const fromMap = (obj: any) => {

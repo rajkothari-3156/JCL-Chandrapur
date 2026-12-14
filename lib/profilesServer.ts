@@ -45,3 +45,8 @@ export async function getProfiles(req: Request, force = false): Promise<PlayerPr
   return profiles
 }
 
+/** The past-season stats and name mappings behind the profiles (loaded with them). */
+export async function getProfileData(req: Request): Promise<ProfileData> {
+  if (!DATA) await getProfiles(req, true)
+  return DATA!.data
+}

@@ -1,125 +1,230 @@
-// JCL Fantasy: fans pick a season-long squad of 11 within a credit budget, with a captain (2x) and
-// vice-captain (1.5x). Points come from the 2026 CricHeroes MVP leaderboard once it's dropped into
-// public/data as `${FANTASY_TOURNAMENT_ID}_mvp_leaderboard.csv`.
+// JCL Fantasy, Dream11-style: fans build a squad of 11 from the auction's teams with 11,000 points,
+// like a team owner. Slots: 1 base player under 35, 1 base player 35+, then by auction price
+// 1 above 2500, 2 from 1500–2500, 3 from 500–1499, 3 below 500. At least 3 players aged 35+.
+// Captain 2x, vice-captain 1.5x. Points are Dream11-style, read live from CricHeroes scorecards.
 //
-// Settings (Vercel env vars):
-//   FANTASY_LOCK_AT        ISO time when squads lock, e.g. 2026-12-25T08:00:00+05:30 (unset = always open)
-//   FANTASY_TOURNAMENT_ID  CricHeroes tournament id for 2026 (unset = no points yet)
+// Opens when the auction begins. Locks at FANTASY_LOCK_AT (Vercel env, ISO time) or when the first
+// tracked CricHeroes match starts, whichever comes first.
 
-import Papa from 'papaparse'
 import { kv } from '@/lib/kv'
 import { fanNames } from '@/lib/fans'
-import { getProfiles } from '@/lib/profilesServer'
-import { normName, teamRosters, PlayerProfile } from '@/lib/playerProfiles'
+import { getProfileData, getProfiles } from '@/lib/profilesServer'
+import { namesFor, normName, PlayerProfile, SEASONS } from '@/lib/playerProfiles'
+import { cleanName, fetchMatch, matchIdOf, matchPoints, MatchData, PlayerLine, tournamentIdOf, tournamentMatchIds } from '@/lib/cricheroes'
 
-const SQUADS = 'fantasy:squads:v1' // hash phone -> Squad
+const SQUADS = 'fantasy:squads:v2' // hash phone -> Squad
+const LIVE = 'fantasy:live:v1' // LiveStore
+const MAP = 'fantasy:chmap:v1' // hash "id:123" | "name:x" -> pool key ('' = not a JCL player)
 
-export const RULES = { size: 11, budget: 100, maxPerTeam: 7, minCredit: 6, maxCredit: 11 } as const
+export type SlotId = 'base' | 'base35' | 'a' | 'b' | 'c' | 'd'
+export const SLOTS: Array<{ id: SlotId; label: string; hint: string; count: number }> = [
+  { id: 'base', label: 'Base player · under 35', hint: 'One of the 8 under-35 base players', count: 1 },
+  { id: 'base35', label: 'Base player · 35+', hint: 'One of the 8 base players aged 35+', count: 1 },
+  { id: 'a', label: 'Sold above 2500', hint: 'The big buys', count: 1 },
+  { id: 'b', label: 'Sold 1500 – 2500', hint: '', count: 2 },
+  { id: 'c', label: 'Sold 500 – 1499', hint: '', count: 3 },
+  { id: 'd', label: 'Sold below 500', hint: 'The bargains', count: 3 },
+]
+export const RULES = { size: 11, budget: 11000, min35: 3 } as const
 
 export type Squad = { players: string[]; captain: string; vice: string; savedAt: string }
 export type PoolPlayer = {
   key: string
   name: string
   role: string | null
-  team: string | null
-  credits: number
+  team: string
   photoUrl: string | null
+  cost: number
+  slot: SlotId
+  over35: boolean
   points: number | null
 }
+type LiveStore = {
+  tournament: string | null
+  extra: string[]
+  scannedAt: number
+  error: string | null
+  matches: Record<string, MatchData & { fetchedAt: number; error?: string }>
+}
+
+const slotFor = (price: number): SlotId => (price > 2500 ? 'a' : price >= 1500 ? 'b' : price >= 500 ? 'c' : 'd')
 
 export function lockTime(): number | null {
   const t = Date.parse(process.env.FANTASY_LOCK_AT || '')
   return Number.isFinite(t) ? t : null
 }
-export const isLocked = () => {
-  const t = lockTime()
-  return t !== null && Date.now() >= t
-}
 
-/** Credits 6–11 in half steps, by where the analyst's fair price ranks in the pool. */
-function creditsFor(profiles: PlayerProfile[]) {
-  const sorted = profiles.map((p) => p.fairPrice).sort((a, b) => a - b)
-  const out = new Map<string, number>()
-  for (const p of profiles) {
-    const below = sorted.filter((v) => v < p.fairPrice).length
-    const pct = sorted.length > 1 ? below / (sorted.length - 1) : 0.5
-    const raw = RULES.minCredit + (RULES.maxCredit - RULES.minCredit) * pct
-    out.set(p.key, Math.round(raw * 2) / 2)
-  }
-  return out
-}
+// ---------- live scores ----------
 
-async function scorePoints(req: Request): Promise<Map<string, number> | null> {
-  const id = process.env.FANTASY_TOURNAMENT_ID
-  if (!id) return null
-  const origin = new URL(req.url).origin
-  const res = await fetch(`${origin}/data/${id}_mvp_leaderboard.csv`, { cache: 'no-store' }).catch(() => null)
-  if (!res?.ok) return null
-  const rows = Papa.parse<Record<string, string>>(await res.text(), { header: true, skipEmptyLines: true }).data
-  let aliases: Record<string, unknown> = {}
+export async function liveStore(): Promise<LiveStore> {
+  const s: any = (await kv.get(LIVE)) || {}
+  return { tournament: s.tournament || null, extra: s.extra || [], scannedAt: s.scannedAt || 0, error: s.error || null, matches: s.matches || {} }
+}
+const saveLive = (s: LiveStore) => kv.set(LIVE, s)
+
+/** Pull new and live matches from CricHeroes, at most once a minute (or now, with force). */
+export async function refreshLive(force = false) {
+  const s = await liveStore()
+  if (!s.tournament && !s.extra.length) return s
+  if (!force && Date.now() - s.scannedAt < 60_000) return s
+  s.scannedAt = Date.now()
+  await saveLive(s) // claim this minute so parallel requests don't all hit CricHeroes
   try {
-    aliases = await (await fetch(`${origin}/data/player_aliases.json`, { cache: 'no-store' })).json()
-  } catch {}
-  const byName = new Map<string, number>()
-  for (const r of rows) {
-    const total = parseFloat(String(r.Total || '0'))
-    if (r['Player Name'] && Number.isFinite(total)) byName.set(normName(r['Player Name']), Math.round(total * 10))
-  }
-  const aliasOf: Record<string, string[]> = {}
-  for (const [k, v] of Object.entries(aliases)) if (Array.isArray(v)) aliasOf[normName(k)] = v.map(normName)
-  // returns a lookup from profile key -> points
-  const lookup = new Map<string, number>()
-  const profiles = await getProfiles(req)
-  for (const p of profiles) {
-    for (const n of [p.key, ...(aliasOf[p.key] || [])]) {
-      if (byName.has(n)) {
-        lookup.set(p.key, byName.get(n)!)
-        break
+    const ids = new Set(s.extra)
+    if (s.tournament) for (const id of await tournamentMatchIds(s.tournament)) ids.add(id)
+    const todo = Array.from(ids).filter((id) => s.matches[id]?.status !== 'past' || force)
+    for (const id of todo) {
+      try {
+        s.matches[id] = { ...(await fetchMatch(id)), fetchedAt: Date.now() }
+      } catch (e: any) {
+        s.matches[id] = { ...(s.matches[id] || { id, title: `Match ${id}`, status: 'unknown', summary: '', players: [] }), fetchedAt: Date.now(), error: e?.message || String(e) }
       }
     }
-    if (!lookup.has(p.key)) lookup.set(p.key, 0)
+    s.error = null
+  } catch (e: any) {
+    s.error = e?.message || String(e)
   }
-  return lookup
+  await saveLive(s)
+  return s
 }
 
-/** Everyone a fan can pick. Once the auction has started, only players on a team. */
+export async function setTournament(link: string) {
+  const s = await liveStore()
+  const id = link ? tournamentIdOf(link) : null
+  if (link && !id) throw new Error('That does not look like a CricHeroes tournament link')
+  s.tournament = id
+  await saveLive(s)
+  return refreshLive(true)
+}
+export async function addMatch(link: string) {
+  const id = matchIdOf(link)
+  if (!id) throw new Error('That does not look like a CricHeroes match link')
+  const s = await liveStore()
+  if (!s.extra.includes(id)) s.extra.push(id)
+  await saveLive(s)
+  return refreshLive(true)
+}
+export async function removeMatch(id: string) {
+  const s = await liveStore()
+  s.extra = s.extra.filter((x) => x !== id)
+  delete s.matches[id]
+  await saveLive(s)
+  return s
+}
+export const mapPlayer = (ref: string, key: string | null) => (key === null ? kv.hdel(MAP, ref) : kv.hset(MAP, ref, key))
+
+/** Started matches lock squads. */
+export const matchStarted = (s: LiveStore) => Object.values(s.matches).some((m) => m.status === 'live' || m.status === 'past')
+
+// ---------- who is who ----------
+
+const refOf = (l: PlayerLine) => (l.chId ? `id:${l.chId}` : `name:${cleanName(l.name).toLowerCase()}`)
+
+/** Resolve CricHeroes players to pool players: desk mapping, past CricHeroes ids, names/aliases, initial + surname. */
+async function resolver(req: Request, pool: PoolPlayer[]) {
+  const manual: Record<string, string> = (await kv.hgetall(MAP)) || {}
+  const data = await getProfileData(req)
+  const byId = new Map<number, string>()
+  const byName = new Map<string, string>()
+  for (const p of pool) {
+    for (const s of SEASONS) {
+      const names = namesFor(p.name, s.year, data)
+      for (const n of names) if (!byName.has(n)) byName.set(n, p.key)
+      const st = data.stats[s.year]
+      for (const rows of st ? [st.batting, st.bowling, st.fielding] : [])
+        for (const r of rows) if (r.player_id && names.has(normName(r.name))) byId.set(Number(r.player_id), p.key)
+    }
+    byName.set(p.key, p.key)
+  }
+  const keys = new Set(pool.map((p) => p.key))
+  return (l: PlayerLine): string | null | undefined => {
+    const ref = refOf(l)
+    if (ref in manual) return manual[ref] && keys.has(manual[ref]) ? manual[ref] : null // null = marked "not a JCL player"
+    if (l.chId && byId.has(l.chId)) return byId.get(l.chId)!
+    const n = normName(cleanName(l.name))
+    if (byName.has(n)) return byName.get(n)!
+    // "A Puglia" -> the only pool player whose first name starts with A and surname is Puglia
+    const w = n.split(' ')
+    if (w.length >= 2) {
+      const last = w[w.length - 1]
+      const hits = pool.filter((p) => {
+        const pw = p.key.split(' ')
+        return pw[pw.length - 1] === last && pw[0].startsWith(w[0])
+      })
+      if (hits.length === 1) return hits[0].key
+    }
+    return undefined // unknown
+  }
+}
+
+/** Points per pool player per match, and CricHeroes players we couldn't place. */
+export async function scoring(req: Request, pool: PoolPlayer[], live: LiveStore) {
+  const resolve = await resolver(req, pool)
+  const perPlayer = new Map<string, Array<{ match: string; points: number }>>()
+  const unmatched = new Map<string, { ref: string; name: string; team: string; points: number }>()
+  const matches = Object.values(live.matches).filter((m) => m.players?.length)
+  for (const m of matches) {
+    for (const l of m.players) {
+      const pts = matchPoints(l).total
+      const key = resolve(l)
+      if (key) {
+        const list = perPlayer.get(key) || []
+        const same = list.find((x) => x.match === m.id)
+        if (same) same.points += pts
+        else list.push({ match: m.id, points: pts })
+        perPlayer.set(key, list)
+      } else if (key === undefined) {
+        const ref = refOf(l)
+        const u = unmatched.get(ref) || { ref, name: l.name, team: l.team, points: 0 }
+        u.points += pts
+        unmatched.set(ref, u)
+      }
+    }
+  }
+  return { scoring: matches.length > 0, perPlayer, unmatched: Array.from(unmatched.values()).sort((a, b) => b.points - a.points) }
+}
+
+// ---------- pool, squads, leaderboard ----------
+
+/** Base players and everyone sold so far, with their fantasy cost and slot. */
 export async function pool(req: Request): Promise<PoolPlayer[]> {
-  const profiles = await getProfiles(req)
+  const profiles: PlayerProfile[] = await getProfiles(req)
   const byKey = new Map(profiles.map((p) => [p.key, p]))
-  const state = (await kv.get('auction:state:v1')) || {}
-  const rosters = teamRosters(state, byKey)
-  const teamOf = new Map<string, string>()
-  for (const [team, list] of Object.entries(rosters)) for (const { profile } of list) teamOf.set(profile.key, team)
-  const eligible = teamOf.size ? profiles.filter((p) => teamOf.has(p.key)) : profiles
-  const credits = creditsFor(eligible)
-  const points = await scorePoints(req)
-  return eligible
-    .map((p) => ({
-      key: p.key,
-      name: p.fullName,
-      role: p.role,
-      team: teamOf.get(p.key) || null,
-      credits: credits.get(p.key) ?? RULES.minCredit,
-      photoUrl: p.photoUrl,
-      points: points ? points.get(p.key) ?? 0 : null,
-    }))
-    .sort((a, b) => b.credits - a.credits || a.name.localeCompare(b.name))
+  const state: any = (await kv.get('auction:state:v1')) || {}
+  const fee = { below35: Number(state.settings?.feeBelow35) || 2500, '35plus': Number(state.settings?.fee35) || 1000 }
+  const out = new Map<string, PoolPlayer>()
+  const add = (name: string, team: string, cost: number, slot: SlotId, over35: boolean) => {
+    const key = normName(name)
+    if (out.has(key)) return
+    const p = byKey.get(key)
+    out.set(key, { key, name: p?.fullName || String(name).trim(), role: p?.role || null, team, photoUrl: p?.photoUrl || null, cost, slot, over35, points: null })
+  }
+  for (const [team, list] of Object.entries<any[]>(state.retentions || {}))
+    for (const r of list || []) {
+      const over = r.category === '35plus'
+      add(r.fullName, team, over ? fee['35plus'] : fee.below35, over ? 'base35' : 'base', over)
+    }
+  for (const [team, t] of Object.entries<any>(state.teams || {}))
+    for (const s of t.players || []) {
+      const price = Number(s.points) || 0
+      add(s.fullName, team, price, slotFor(price), Boolean(byKey.get(normName(s.fullName))?.over35))
+    }
+  return Array.from(out.values()).sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name))
 }
 
 export function validate(body: any, players: PoolPlayer[]): Squad | { error: string } {
   const picks: string[] = Array.isArray(body?.players) ? Array.from(new Set(body.players.map(String))) : []
   const byKey = new Map(players.map((p) => [p.key, p]))
-  if (picks.length !== RULES.size) return { error: `Pick exactly ${RULES.size} players` }
   if (picks.some((k) => !byKey.has(k))) return { error: 'One of your players is no longer available — please re-check your team' }
-  const spent = picks.reduce((a, k) => a + byKey.get(k)!.credits, 0)
-  if (spent > RULES.budget) return { error: `Your team costs ${spent} credits — the budget is ${RULES.budget}` }
-  const perTeam: Record<string, number> = {}
-  for (const k of picks) {
-    const t = byKey.get(k)!.team
-    if (t) perTeam[t] = (perTeam[t] || 0) + 1
+  if (picks.length !== RULES.size) return { error: `Pick exactly ${RULES.size} players` }
+  for (const s of SLOTS) {
+    const n = picks.filter((k) => byKey.get(k)!.slot === s.id).length
+    if (n !== s.count) return { error: `Pick ${s.count} from “${s.label}” (you have ${n})` }
   }
-  const over = Object.entries(perTeam).find(([, n]) => n > RULES.maxPerTeam)
-  if (over) return { error: `Max ${RULES.maxPerTeam} players from ${over[0]}` }
+  const spent = picks.reduce((a, k) => a + byKey.get(k)!.cost, 0)
+  if (spent > RULES.budget) return { error: `Your team costs ${spent} — the budget is ${RULES.budget}` }
+  const old = picks.filter((k) => byKey.get(k)!.over35).length
+  if (old < RULES.min35) return { error: `Pick at least ${RULES.min35} players aged 35+ (you have ${old})` }
   const captain = String(body?.captain || '')
   const vice = String(body?.vice || '')
   if (!picks.includes(captain)) return { error: 'Choose a captain from your 11' }
@@ -131,19 +236,15 @@ export function validate(body: any, players: PoolPlayer[]): Squad | { error: str
 export const saveSquad = (phone: string, s: Squad) => kv.hset(SQUADS, phone, s)
 export const getSquad = async (phone: string): Promise<Squad | null> => (await kv.hget(SQUADS, phone)) || null
 
-export function squadPoints(s: Squad, players: PoolPlayer[]) {
-  const pts = new Map(players.map((p) => [p.key, p.points ?? 0]))
-  return Math.round(
-    s.players.reduce((a, k) => a + (pts.get(k) || 0) * (k === s.captain ? 2 : k === s.vice ? 1.5 : 1), 0)
-  )
+export function squadPoints(s: Squad, pts: Map<string, number>) {
+  return Math.round(s.players.reduce((a, k) => a + (pts.get(k) || 0) * (k === s.captain ? 2 : k === s.vice ? 1.5 : 1), 0))
 }
 
-export async function leaderboard(players: PoolPlayer[], me?: string) {
-  const all: Record<string, Squad> = await kv.hgetall(SQUADS)
+export async function leaderboard(pts: Map<string, number>, scoringOn: boolean, me?: string) {
+  const all: Record<string, Squad> = (await kv.hgetall(SQUADS)) || {}
   const names = await fanNames()
-  const scoring = players.some((p) => p.points !== null)
   const rows = Object.entries(all)
-    .map(([phone, s]) => ({ phone, name: names[phone] || 'Fan', points: scoring ? squadPoints(s, players) : 0 }))
+    .map(([phone, s]) => ({ phone, name: names[phone] || 'Fan', points: scoringOn ? squadPoints(s, pts) : 0 }))
     .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
   let rank = 0
   let prev: number | null = null
@@ -154,9 +255,9 @@ export async function leaderboard(players: PoolPlayer[], me?: string) {
   })
   const mine = me ? ranked.find((r) => r.phone === me) : undefined
   return {
-    scoring,
+    scoring: scoringOn,
     teams: ranked.length,
-    top: scoring ? ranked.slice(0, 25).map(({ rank, name, points }) => ({ rank, name, points })) : [],
+    top: scoringOn ? ranked.slice(0, 25).map(({ rank, name, points }) => ({ rank, name, points })) : [],
     me: mine ? { rank: mine.rank, points: mine.points } : null,
   }
 }

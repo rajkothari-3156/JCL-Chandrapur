@@ -12,6 +12,7 @@ import { AuctionSettings, Retention, SLOT_LABEL, TeamSummary, slotOf, ageIndex }
 import { teamLogo } from '@/lib/teams'
 import { availabilityOf, type Availability } from '@/lib/availability'
 import { AvailabilityNote } from '@/components/auction/AvailabilityNote'
+import FantasyDesk from '@/components/auction/FantasyDesk'
 
 type Registration = {
   fullName: string
@@ -661,8 +662,8 @@ export default function AuctionPage() {
                 <div className="font-display text-2xl tracking-display text-fg">Auction finished</div>
                 <div className="text-sm text-muted">
                   {state?.finishedAt
-                    ? `Marked finished ${new Date(state.finishedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}. Fantasy is open on /play.`
-                    : 'When the last player is done, mark the auction finished — this opens the Fantasy tab on /play. The Leaderboard tab opens by itself when the first set is drawn.'}
+                    ? `Marked finished ${new Date(state.finishedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}.`
+                    : 'When the last player is done, mark the auction finished. (Fantasy picking opens by itself when the auction starts.)'}
                 </div>
               </div>
               <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${state?.finishedAt ? 'bg-brand/20 text-brand-soft' : 'bg-surface-2 text-muted'}`}>
@@ -672,9 +673,9 @@ export default function AuctionPage() {
                 className={state?.finishedAt ? 'btn-secondary' : 'btn-primary'}
                 onClick={async () => {
                   const finished = !state?.finishedAt
-                  if (!confirm(finished ? 'Mark the auction finished and open Fantasy for fans?' : 'Reopen the auction? Fantasy closes again on /play.')) return
+                  if (!confirm(finished ? 'Mark the auction finished?' : 'Reopen the auction?')) return
                   const r = await api('setFinished', { finished })
-                  if (!failed(r)) notify(finished ? 'Auction finished — Fantasy is open' : 'Auction reopened', 'success')
+                  if (!failed(r)) notify(finished ? 'Auction marked finished' : 'Auction reopened', 'success')
                 }}
               >
                 {state?.finishedAt ? 'Reopen' : 'Mark finished'}
@@ -726,6 +727,8 @@ export default function AuctionPage() {
             </div>
             </div>
             )}
+
+            {activeTab==='setup' && auth && <FantasyDesk />}
 
             {activeTab==='auction' && (
             <div className="card p-5">
