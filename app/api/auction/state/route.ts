@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 
 const STATE_KEY = 'auction:state:v1'
 
-type Sale = { team: string; points: number; time: string }
+type Sale = { team: string; points: number; time: string; /** set it was sold in */ set?: number }
 type State = {
   teams: Record<string, { budget: number; players: Array<{ fullName: string; points: number; time: string }> }>
   sold: Record<string, Sale>
@@ -137,7 +137,8 @@ export async function POST(req: Request) {
       }
       const time = new Date().toISOString()
       state.teams[team].players.push({ fullName, points, time })
-      state.sold[key] = { team, points, time }
+      const inSet = state.currentSet?.players.some((p) => normName(p) === key) ? state.currentSet!.no : undefined
+      state.sold[key] = inSet ? { team, points, time, set: inSet } : { team, points, time }
       state.unsold = state.unsold.filter((u) => normName(u.fullName) !== key)
       markDone(state, key)
       const pickForScoring = state.currentPick
