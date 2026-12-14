@@ -2,7 +2,11 @@
 
 // Room presentation for the auction: minimal, very large type for the projector.
 // Press F for full screen. Updates by itself from the auction page.
-import React from 'react'
+// Before bidding: a welcome screen (Play intro / Start auction), then the rules, then the live board.
+// Press R on the live board to show the rules again.
+import React, { useEffect, useState } from 'react'
+import { RulesScreen, WelcomeScreen } from '@/components/auction/AuctionRulesScreen'
+import { settingsOf } from '@/lib/auctionRules'
 import { StealMeter } from '@/components/auction/AnalystGraphics'
 import { PlayerPhoto, useAuctionFeed, useStage } from '@/components/auction/useAuctionFeed'
 import TeamLogo from '@/components/TeamLogo'
@@ -22,6 +26,27 @@ export default function PresentPage() {
   const soldProfile = sold ? profileOf(sold.name) : undefined
   const style = info?.playingStyle || ''
   const profile = current ? profileOf(current) : undefined
+  // Stage: from ?stage=rules|live (the intro hands over with ?stage=rules); otherwise welcome until
+  // the first sale or player is up, then live.
+  const [stage, setStage] = useState<'welcome' | 'rules' | 'live' | null>(null)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('stage')
+    if (q === 'rules' || q === 'live' || q === 'welcome') setStage(q)
+  }, [])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return
+      if (e.key === 'r' || e.key === 'R') setStage((v) => (v === 'rules' ? 'live' : 'rules'))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  const inProgress = soldCount > 0 || Boolean(current)
+  const shown = stage ?? (state ? (inProgress ? 'live' : 'welcome') : 'live')
+  const go = (v: 'welcome' | 'rules' | 'live') => {
+    setStage(v)
+    window.history.replaceState(null, '', `/auction/present${v === 'live' ? '?stage=live' : `?stage=${v}`}`)
+  }
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-black">
@@ -109,6 +134,9 @@ export default function PresentPage() {
           {set && <SetColumn set={set} />}
           </div>
         </div>
+
+        {shown === 'welcome' && <WelcomeScreen onRules={() => go('rules')} />}
+        {shown === 'rules' && <RulesScreen settings={settingsOf(state)} teams={teams.length} budget={Number((Object.values(state?.teams || {})[0] as any)?.budget) || 11000} onBegin={() => go('live')} />}
 
         {/* SOLD */}
         {celebrate && sold && (

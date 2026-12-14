@@ -20,6 +20,9 @@ export default function AuctionIntroPage() {
   const [loadingAudio, setLoadingAudio] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [players, setPlayers] = useState<string[]>([])
+  // Opened from the presentation screen: the final button goes on to the rules there.
+  const [fromPresent, setFromPresent] = useState(false)
+  useEffect(() => setFromPresent(new URLSearchParams(window.location.search).get('from') === 'present'), [])
 
   const engineRef = useRef<AuctionIntro | null>(null)
   const rawVoiceRef = useRef<Promise<Record<string, ArrayBuffer>> | null>(null)
@@ -299,9 +302,15 @@ export default function AuctionIntroPage() {
               <div className="ai-gold ai-shimmer ai-pulse font-display leading-[0.85] text-[30vw] md:text-[22vw]">Begin</div>
               {phase === 'end' && (
                 <div className="ai-rise mt-6 flex flex-wrap justify-center gap-3">
-                  <Link href="/auction" className="btn-primary inline-flex items-center gap-2 rounded-lg bg-gold px-6 py-3 font-semibold text-black hover:bg-gold-soft">
-                    <Gavel className="h-5 w-5" /> Go to auction
-                  </Link>
+                  {fromPresent ? (
+                    <Link href="/auction/present?stage=rules" className="btn-primary inline-flex items-center gap-2 rounded-lg bg-gold px-6 py-3 font-semibold text-black hover:bg-gold-soft">
+                      <Gavel className="h-5 w-5" /> Start auction
+                    </Link>
+                  ) : (
+                    <Link href="/auction" className="btn-primary inline-flex items-center gap-2 rounded-lg bg-gold px-6 py-3 font-semibold text-black hover:bg-gold-soft">
+                      <Gavel className="h-5 w-5" /> Go to auction
+                    </Link>
+                  )}
                   <button onClick={start} className="inline-flex items-center gap-2 rounded-lg border border-white/30 px-6 py-3 font-semibold text-white hover:bg-white/10">
                     <RotateCcw className="h-5 w-5" /> Replay
                   </button>
