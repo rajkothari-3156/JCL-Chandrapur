@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { currentFan } from '@/lib/fans'
 import { kv } from '@/lib/kv'
 import { SCORING } from '@/lib/cricheroes'
-import { getSquad, leaderboard, lockTime, matchStarted, pool, refreshLive, RULES, saveSquad, scoring, SLOTS, validate } from '@/lib/fantasy'
+import { getSquad, leaderboard, lockTime, matchStarted, Mode, pool, refreshLive, RULES, saveSquad, scoring, SLOTS, validate } from '@/lib/fantasy'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -13,18 +13,23 @@ const auctionStarted = async () => {
   return Boolean(s.startedAt || s.currentSet)
 }
 
-async function status(live: Awaited<ReturnType<typeof refreshLive>>) {
+/** ?test=1 is the practice copy (/fantasy/test): always open, never locks, separate squads. */
+const modeOf = (req: Request): Mode => (new URL(req.url).searchParams.get('test') ? 'test' : 'live')
+
+async function status(live: Awaited<ReturnType<typeof refreshLive>>, mode: Mode) {
+  if (mode === 'test') return { lockAt: null, locked: false }
   const t = lockTime()
   return { lockAt: t, locked: (t !== null && Date.now() >= t) || matchStarted(live) }
 }
 
 export async function GET(req: Request) {
   const fan = await currentFan(req)
-  const open = await auctionStarted()
-  const live = await refreshLive().catch(() => null)
+  const mode = modeOf(req)
+  const open = mode === 'test' || (await auctionStarted())
+  const live = await refreshLive(false, mode).catch(() => null)
   const base = { rules: RULES, slots: SLOTS, scoringRules: SCORING, open }
   if (!open || !live) return NextResponse.json({ ...base, lockAt: lockTime(), locked: false, players: [], squad: null, matches: [], leaderboard: null })
-  const players = await pool(req)
+  const players = await pool(req, mode)
   const sc = await scoring(req, players, live)
   const pts = new Map<string, number>()
   for (const [k, list] of sc.perPlayer) pts.set(k, list.reduce((a, x) => a + x.points, 0))
@@ -34,23 +39,25 @@ export async function GET(req: Request) {
     .map((m) => ({ id: m.id, title: m.title, status: m.status, summary: m.summary }))
   return NextResponse.json({
     ...base,
-    ...(await status(live)),
+    ...(await status(live, mode)),
+    test: mode === 'test',
     players,
-    squad: fan ? await getSquad(fan.phone) : null,
+    squad: fan ? await getSquad(fan.phone, mode) : null,
     matches,
-    leaderboard: await leaderboard(pts, sc.scoring, fan?.phone),
+    leaderboard: await leaderboard(pts, sc.scoring, fan?.phone, mode),
   })
 }
 
 export async function POST(req: Request) {
   const fan = await currentFan(req)
   if (!fan) return NextResponse.json({ error: 'Log in first' }, { status: 401 })
-  if (!(await auctionStarted())) return NextResponse.json({ error: 'Fantasy opens when the auction begins' }, { status: 423 })
-  if ((await status(await refreshLive().catch(() => ({ matches: {} } as any)))).locked)
+  const mode = modeOf(req)
+  if (mode === 'live' && !(await auctionStarted())) return NextResponse.json({ error: 'Fantasy opens when the auction begins' }, { status: 423 })
+  if ((await status(await refreshLive(false, mode).catch(() => ({ matches: {} } as any)), mode)).locked)
     return NextResponse.json({ error: 'Teams are locked — the tournament has started' }, { status: 423 })
   const body = await req.json().catch(() => ({}))
-  const out = validate(body, await pool(req))
+  const out = validate(body, await pool(req, mode))
   if ('error' in out) return NextResponse.json({ error: out.error }, { status: 400 })
-  await saveSquad(fan.phone, out)
+  await saveSquad(fan.phone, out, mode)
   return NextResponse.json({ ok: true, squad: out })
 }
