@@ -34,8 +34,8 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
     sponsors: [
       { name: 'NMCRETE', detail: 'Auction Partner', logo: '/sponsors/auction-partner-nmcrete-full.jpeg', badge: '/sponsors/auction-partner-nmcrete.png' },
       { name: 'Manidhari Industries', detail: 'Media Partner' },
-      { name: 'Rajesh Jewellers', detail: 'Entry Gate Partner', logo: '/sponsors/entry-gate-rajesh-jewellers.png' },
-      { name: 'Jain Trading Company', detail: 'Water Bottle Partner', logo: '/sponsors/water-bottle-jain-trading.png' },
+      { name: 'Rajesh Jewellers', detail: 'Entry Gate Partner', logo: '/sponsors/entry-gate-rajesh-jewellers.jpeg' },
+      { name: 'Jain Trading Company', detail: 'Water Bottle Partner', logo: '/sponsors/water-bottle-jain-trading.jpeg' },
       { name: 'Kajri', detail: 'Man of the Match Partner' },
     ],
   },
@@ -49,6 +49,8 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
       { name: 'Rishabh Jain' },
       { name: 'Ashish Khajanchi' },
       { name: 'AJ Traders', detail: 'Aniket Jain' },
+      { name: 'Shri Anand Nagari Sahakari Bank', detail: 'Chandrapur', logo: '/sponsors/sponsor-anand-nagari-bank.jpeg' },
+      { name: 'Chandralok Caterers', detail: 'Caterers · Banquet · Lawn · Decorators', logo: '/sponsors/sponsor-chandralok-caterers.jpeg' },
     ],
   },
   {
@@ -56,9 +58,9 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
     title: 'Event Partners',
     size: 'sm',
     sponsors: [
-      { name: 'Arihant Furniture', logo: '/sponsors/media-partner-arihant-new.jpg' },
-      { name: 'Sumit Jewellers', logo: '/sponsors/event-partner-sumit-jewellers.png' },
-      { name: 'Maruti Group & CA Preetam Kochar', detail: 'Cotton Ginning & Pressing · CA firm', logo: '/sponsors/event-partner-maruti.jpeg' },
+      { name: 'Arihant Furniture', logo: '/sponsors/event-arihant-furniture.jpeg' },
+      { name: 'Sumit Jewellers', logo: '/sponsors/event-sumit-jewellers.jpeg' },
+      { name: 'Maruti Group & CA Preetam Kochar', detail: 'Cotton Ginning & Pressing · CA firm', logo: '/sponsors/event-maruti-group.jpeg' },
       { name: 'Amit Bhalgat' },
       { name: 'Bhupendra Kochar' },
       { name: 'Jain Farm House', detail: 'Vaibhav Jain' },
