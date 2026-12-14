@@ -16,6 +16,15 @@ const SQUADS = 'fantasy:squads:v2' // hash phone -> Squad
 const LIVE = 'fantasy:live:v1' // LiveStore
 const MAP = 'fantasy:chmap:v1' // hash "id:123" | "name:x" -> pool key ('' = not a JCL player)
 
+/**
+ * 'test' is the practice copy on /fantasy/test: always open, never locks, practice prices for every
+ * registered player, points from the JCL 2025 CricHeroes tournament, and its own squads.
+ */
+export type Mode = 'live' | 'test'
+const TEST_TOURNAMENT = '1755406' // JCL 2025 on CricHeroes
+const squadsKey = (m: Mode) => (m === 'test' ? 'fantasy:squads:test' : SQUADS)
+const liveKey = (m: Mode) => (m === 'test' ? 'fantasy:live:test' : LIVE)
+
 export type SlotId = 'base' | 'base35' | 'a' | 'b' | 'c' | 'd'
 export const SLOTS: Array<{ id: SlotId; label: string; hint: string; count: number }> = [
   { id: 'base', label: 'Base player · under 35', hint: 'One of the 8 under-35 base players', count: 1 },
@@ -56,35 +65,40 @@ export function lockTime(): number | null {
 
 // ---------- live scores ----------
 
-export async function liveStore(): Promise<LiveStore> {
-  const s: any = (await kv.get(LIVE)) || {}
-  return { tournament: s.tournament || null, extra: s.extra || [], scannedAt: s.scannedAt || 0, error: s.error || null, matches: s.matches || {} }
+export async function liveStore(mode: Mode = 'live'): Promise<LiveStore> {
+  const s: any = (await kv.get(liveKey(mode))) || {}
+  return { tournament: s.tournament || (mode === 'test' ? TEST_TOURNAMENT : null), extra: s.extra || [], scannedAt: s.scannedAt || 0, error: s.error || null, matches: s.matches || {} }
 }
-const saveLive = (s: LiveStore) => kv.set(LIVE, s)
+const saveLive = (s: LiveStore, mode: Mode = 'live') => kv.set(liveKey(mode), s)
 
 /** Pull new and live matches from CricHeroes, at most once a minute (or now, with force). */
-export async function refreshLive(force = false) {
-  const s = await liveStore()
+export async function refreshLive(force = false, mode: Mode = 'live') {
+  const s = await liveStore(mode)
   if (!s.tournament && !s.extra.length) return s
   if (!force && Date.now() - s.scannedAt < 60_000) return s
   s.scannedAt = Date.now()
-  await saveLive(s) // claim this minute so parallel requests don't all hit CricHeroes
+  await saveLive(s, mode) // claim this minute so parallel requests don't all hit CricHeroes
   try {
     const ids = new Set(s.extra)
     if (s.tournament) for (const id of await tournamentMatchIds(s.tournament)) ids.add(id)
     const todo = Array.from(ids).filter((id) => s.matches[id]?.status !== 'past' || force)
-    for (const id of todo) {
-      try {
-        s.matches[id] = { ...(await fetchMatch(id)), fetchedAt: Date.now() }
-      } catch (e: any) {
-        s.matches[id] = { ...(s.matches[id] || { id, title: `Match ${id}`, status: 'unknown', summary: '', players: [] }), fetchedAt: Date.now(), error: e?.message || String(e) }
-      }
+    // A few at a time, so a first run over a whole tournament stays quick.
+    for (let i = 0; i < todo.length; i += 4) {
+      await Promise.all(
+        todo.slice(i, i + 4).map(async (id) => {
+          try {
+            s.matches[id] = { ...(await fetchMatch(id)), fetchedAt: Date.now() }
+          } catch (e: any) {
+            s.matches[id] = { ...(s.matches[id] || { id, title: `Match ${id}`, status: 'unknown', summary: '', players: [] }), fetchedAt: Date.now(), error: e?.message || String(e) }
+          }
+        })
+      )
     }
     s.error = null
   } catch (e: any) {
     s.error = e?.message || String(e)
   }
-  await saveLive(s)
+  await saveLive(s, mode)
   return s
 }
 
@@ -187,7 +201,7 @@ export async function scoring(req: Request, pool: PoolPlayer[], live: LiveStore)
 // ---------- pool, squads, leaderboard ----------
 
 /** Base players and everyone sold so far, with their fantasy cost and slot. */
-export async function pool(req: Request): Promise<PoolPlayer[]> {
+export async function pool(req: Request, mode: Mode = 'live'): Promise<PoolPlayer[]> {
   const profiles: PlayerProfile[] = await getProfiles(req)
   const byKey = new Map(profiles.map((p) => [p.key, p]))
   const state: any = (await kv.get('auction:state:v1')) || {}
@@ -204,11 +218,25 @@ export async function pool(req: Request): Promise<PoolPlayer[]> {
       const over = r.category === '35plus'
       add(r.fullName, team, over ? fee['35plus'] : fee.below35, over ? 'base35' : 'base', over)
     }
-  for (const [team, t] of Object.entries<any>(state.teams || {}))
-    for (const s of t.players || []) {
-      const price = Number(s.points) || 0
-      add(s.fullName, team, price, slotFor(price), Boolean(byKey.get(normName(s.fullName))?.over35))
-    }
+  if (mode === 'test') {
+    // Practice: every other registered player, priced from the AI fair price, spread over the 8 teams.
+    const teams = Object.keys(state.retentions || {}).length ? Object.keys(state.retentions) : ['Practice XI']
+    const withdrawn = new Set((state.withdrawn || []).map((w: any) => normName(w.fullName)))
+    // The 3 highest fair prices become the "above 2500" buys (2800/2700/2600); everyone else stays at
+    // or below 2500, so a legal team fits in the 11,000 purse.
+    profiles
+      .filter((p) => !out.has(p.key) && !withdrawn.has(p.key))
+      .sort((a, b) => b.fairPrice - a.fairPrice)
+      .forEach((p, i) => {
+        const price = i < 3 ? 2800 - i * 100 : Math.min(2500, Math.max(100, Math.round(p.fairPrice / 100) * 100))
+        add(p.fullName, teams[i % teams.length], price, slotFor(price), p.over35)
+      })
+  } else
+    for (const [team, t] of Object.entries<any>(state.teams || {}))
+      for (const s of t.players || []) {
+        const price = Number(s.points) || 0
+        add(s.fullName, team, price, slotFor(price), Boolean(byKey.get(normName(s.fullName))?.over35))
+      }
   return Array.from(out.values()).sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name))
 }
 
@@ -233,15 +261,15 @@ export function validate(body: any, players: PoolPlayer[]): Squad | { error: str
   return { players: picks, captain, vice, savedAt: new Date().toISOString() }
 }
 
-export const saveSquad = (phone: string, s: Squad) => kv.hset(SQUADS, phone, s)
-export const getSquad = async (phone: string): Promise<Squad | null> => (await kv.hget(SQUADS, phone)) || null
+export const saveSquad = (phone: string, s: Squad, mode: Mode = 'live') => kv.hset(squadsKey(mode), phone, s)
+export const getSquad = async (phone: string, mode: Mode = 'live'): Promise<Squad | null> => (await kv.hget(squadsKey(mode), phone)) || null
 
 export function squadPoints(s: Squad, pts: Map<string, number>) {
   return Math.round(s.players.reduce((a, k) => a + (pts.get(k) || 0) * (k === s.captain ? 2 : k === s.vice ? 1.5 : 1), 0))
 }
 
-export async function leaderboard(pts: Map<string, number>, scoringOn: boolean, me?: string) {
-  const all: Record<string, Squad> = (await kv.hgetall(SQUADS)) || {}
+export async function leaderboard(pts: Map<string, number>, scoringOn: boolean, me?: string, mode: Mode = 'live') {
+  const all: Record<string, Squad> = (await kv.hgetall(squadsKey(mode))) || {}
   const names = await fanNames()
   const rows = Object.entries(all)
     .map(([phone, s]) => ({ phone, name: names[phone] || 'Fan', points: scoringOn ? squadPoints(s, pts) : 0 }))
