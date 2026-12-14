@@ -197,13 +197,25 @@ const AGE_FIXES: Record<string, number> = {
 }
 const fixedAge = (name: any, age: string | number | null) => AGE_FIXES[String(name).toLowerCase().replace(/\s+/g, ' ').trim()] ?? age
 
+// Two different people registered with the same name: tell them apart by age.
+const SAME_NAME: Array<{ name: string; age: number; to: string }> = [
+  { name: 'madhur pugliya', age: 45, to: 'Madhur Pugliya Sr' },
+]
+const distinctName = (name: any, age: string | number | null) =>
+  SAME_NAME.find((x) => x.name === String(name).toLowerCase().replace(/\s+/g, ' ').trim() && x.age === age)?.to ?? name
+
 function selectImportant(rows: Array<{ timestamp: any; fullName: any; age: any; contact: any; playingStyle: any; tshirtSize: any; photoUrl: any }>) {
   return rows
     .filter((r) => r.fullName)
-    .map((r) => ({
+    .map((r) => {
+      const name = canonicalName(r.fullName)
+      const age = fixedAge(name, normalizeAge(r.age))
+      return { r, name: distinctName(name, age), age }
+    })
+    .map(({ r, name, age }) => ({
       timestamp: r.timestamp || null,
-      fullName: canonicalName(r.fullName),
-      age: fixedAge(canonicalName(r.fullName), normalizeAge(r.age)),
+      fullName: name,
+      age,
       contact: r.contact || null,
       playingStyle: r.playingStyle || null,
       tshirtSize: r.tshirtSize || null,
