@@ -41,6 +41,8 @@ export async function GET(req: Request) {
     ...base,
     ...(await status(live, mode)),
     test: mode === 'test',
+    // Practice page only: why CricHeroes points are missing, if they are.
+    ...(mode === 'test' ? { liveError: live.error || Object.values(live.matches).find((m) => m.error)?.error || null } : {}),
     players,
     squad: fan ? await getSquad(fan.phone, mode) : null,
     matches,
