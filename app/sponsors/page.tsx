@@ -46,6 +46,17 @@ function SponsorTile({ s, size }: { s: Sponsor; size: SponsorGroup['size'] }) {
   )
 }
 
+/** Groups consecutive one-sponsor types together so they sit side by side. */
+function runs(groups: SponsorGroup[]) {
+  const out: SponsorGroup[][] = []
+  for (const g of groups) {
+    const last = out[out.length - 1]
+    if (g.sponsors.length === 1 && last && last[0].sponsors.length === 1) last.push(g)
+    else out.push([g])
+  }
+  return out
+}
+
 export default function SponsorsPage() {
   return (
     <>
@@ -57,16 +68,28 @@ export default function SponsorsPage() {
           subtitle="Five years, one tournament, one family. Thank you to everyone who makes JCL possible."
         />
         <div className="space-y-10">
-          {SPONSOR_GROUPS.filter((g) => g.sponsors.length).map((g) => (
-            <section key={g.id}>
-              <h2 className="mb-4 font-display text-2xl tracking-display text-fg">{g.title}</h2>
-              <div className={`grid gap-4 ${GRID[g.size]}`}>
-                {g.sponsors.map((s) => (
-                  <SponsorTile key={`${s.name}|${s.logo || ''}`} s={s} size={g.size} />
+          {runs(SPONSOR_GROUPS.filter((g) => g.sponsors.length)).map((run) =>
+            run.length > 1 || run[0].sponsors.length === 1 ? (
+              // Sponsor types with one sponsor each: their own block, side by side
+              <div key={run[0].id} className="grid gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+                {run.map((g) => (
+                  <section key={g.id}>
+                    <h2 className="mb-4 font-display text-2xl tracking-display text-fg">{g.title}</h2>
+                    <SponsorTile s={g.sponsors[0]} size="lg" />
+                  </section>
                 ))}
               </div>
-            </section>
-          ))}
+            ) : (
+              <section key={run[0].id}>
+                <h2 className="mb-4 font-display text-2xl tracking-display text-fg">{run[0].title}</h2>
+                <div className={`grid gap-4 ${GRID[run[0].size]}`}>
+                  {run[0].sponsors.map((s) => (
+                    <SponsorTile key={`${s.name}|${s.logo || ''}`} s={s} size={run[0].size} />
+                  ))}
+                </div>
+              </section>
+            ),
+          )}
         </div>
         <p className="mt-12 text-center text-muted">Want to support JCL 2026? Talk to any committee member.</p>
       </main>

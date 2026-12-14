@@ -2,7 +2,7 @@
 import React from 'react'
 import { SPONSOR_GROUPS } from '@/lib/sponsors'
 
-export const AUCTION_PARTNER = SPONSOR_GROUPS.flatMap((g) => g.sponsors).find((s) => s.detail === 'Auction Partner') || null
+export const AUCTION_PARTNER = SPONSOR_GROUPS.find((g) => g.id === 'auction')?.sponsors[0] || null
 
 /** White card with "Auction partner" and the logo. */
 export function AuctionPartnerBadge({ logo = 120, label = 22 }: { logo?: number; label?: number }) {

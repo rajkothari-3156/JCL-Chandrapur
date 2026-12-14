@@ -20,13 +20,10 @@ export type SponsorGroup = {
   sponsors: Sponsor[]
 }
 
+/** A sponsor type with its own block on /sponsors. */
+const one = (id: string, title: string, sponsor: Sponsor): SponsorGroup => ({ id, title, size: 'lg', sponsors: [sponsor] })
+
 export const SPONSOR_GROUPS: SponsorGroup[] = [
-  {
-    id: 'tshirt',
-    title: 'T-shirt Sponsor',
-    size: 'lg',
-    sponsors: [{ name: 'Jain Hospital', logo: '/sponsors/tshirt-jain-hospital.jpeg' }],
-  },
   {
     id: 'food',
     title: 'Food Sponsor',
@@ -36,29 +33,23 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
       { name: 'Shri Anand Nagari Sahakari Bank Ltd.', detail: 'Chandrapur', logo: '/sponsors/food-anand-nagari-bank-ad.jpeg' },
     ],
   },
-  {
-    id: 'partners',
-    title: 'Official Partners',
-    size: 'md',
-    sponsors: [
-      { name: 'NMCRETE', detail: 'Auction Partner', logo: '/sponsors/auction-partner-nmcrete-full.jpeg', badge: '/sponsors/auction-partner-nmcrete.png' },
-      { name: 'Manidhari Industries', detail: 'Media Partner' },
-      { name: 'Rajesh Jewellers', detail: 'Entry Gate Partner', logo: '/sponsors/entry-gate-rajesh-jewellers.jpeg' },
-      { name: 'Jain Trading Company', detail: 'Water Bottle Partner', logo: '/sponsors/water-bottle-jain-trading.jpeg' },
-      { name: 'Kajri', detail: 'Man of the Match Partner' },
-      { name: 'Chandralok Caterers', detail: 'Official Taste Partner', logo: '/sponsors/sponsor-chandralok-caterers.jpeg' },
-    ],
-  },
+  one('tshirt', 'T-shirt Sponsor', { name: 'Jain Hospital', logo: '/sponsors/tshirt-jain-hospital.jpeg' }),
+  one('auction', 'Auction Partner', { name: 'NMCRETE', logo: '/sponsors/auction-partner-nmcrete-full.jpeg', badge: '/sponsors/auction-partner-nmcrete.png' }),
+  one('awards', 'Awards Sponsor', { name: 'Vivek Jain' }),
+  one('taste', 'Official Taste Partner', { name: 'Chandralok Caterers', detail: 'Caterers · Banquet · Lawn · Decorators', logo: '/sponsors/sponsor-chandralok-caterers.jpeg' }),
+  one('media', 'Media Partner', { name: 'Manidhari Industries' }),
+  one('gate', 'Entry Gate Partner', { name: 'Rajesh Jewellers', logo: '/sponsors/entry-gate-rajesh-jewellers.jpeg' }),
+  one('water', 'Water Bottle Partner', { name: 'Jain Trading Company', logo: '/sponsors/water-bottle-jain-trading.jpeg' }),
+  one('motm', 'Man of the Match Partner', { name: 'Kajri' }),
   {
     id: 'supporters',
     title: 'Sponsors',
     size: 'md',
     sponsors: [
-      { name: 'Vivek Jain' },
       { name: 'Raj Puglia', detail: 'Raj Construction / Mahaveer Transport Services', logo: '/sponsors/sponsor-raj-construction.jpeg' },
       { name: 'Rishabh Jain' },
       { name: 'Ashish Khajanchi' },
-      { name: 'AJ Traders', detail: 'Aniket Jain' },
+      { name: 'Shyam Pugliya' },
     ],
   },
   {
@@ -69,6 +60,7 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
       { name: 'Arihant Furniture', logo: '/sponsors/event-arihant-furniture.jpeg' },
       { name: 'Sumit Jewellers', logo: '/sponsors/event-sumit-jewellers.jpeg' },
       { name: 'Maruti Group & CA Preetam Kochar', detail: 'Cotton Ginning & Pressing · CA firm', logo: '/sponsors/event-maruti-group.jpeg' },
+      { name: 'AJ Traders', detail: 'Aniket Jain' },
       { name: 'Amit Bhalgat' },
       { name: 'Bhupendra Kochar' },
       { name: 'Jain Farm House', detail: 'Lohara Jungle Farm & Lawn · Vaibhav Jain', logo: '/sponsors/event-jain-farm-house-lohara.jpeg' },
