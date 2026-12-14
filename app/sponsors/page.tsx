@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 }
 
 const GRID: Record<SponsorGroup['size'], string> = {
-  lg: 'grid-cols-1 max-w-md',
+  lg: 'grid-cols-1 md:grid-cols-2 max-w-4xl',
   md: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
   sm: 'grid-cols-2 md:grid-cols-4 lg:grid-cols-5',
 }
@@ -62,7 +62,7 @@ export default function SponsorsPage() {
               <h2 className="mb-4 font-display text-2xl tracking-display text-fg">{g.title}</h2>
               <div className={`grid gap-4 ${GRID[g.size]}`}>
                 {g.sponsors.map((s) => (
-                  <SponsorTile key={s.name} s={s} size={g.size} />
+                  <SponsorTile key={`${s.name}|${s.logo || ''}`} s={s} size={g.size} />
                 ))}
               </div>
             </section>
