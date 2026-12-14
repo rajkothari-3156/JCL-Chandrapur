@@ -26,7 +26,7 @@ type Registration = {
 
 type AuctionState = {
   teams: Record<string, { budget: number; players: Array<{ fullName: string; points: number; time: string }> }>
-  sold: Record<string, { team: string; points: number; time: string }>
+  sold: Record<string, { team: string; points: number; time: string; set?: number }>
   summary: Record<string, TeamSummary>
   owners?: Record<string, { name: string; playing: boolean }>
   retentions?: Record<string, Retention[]>
@@ -934,7 +934,7 @@ export default function AuctionPage() {
             </div>
             )}
 
-            {activeTab==='auction' && state?.sold && <SendSoldCards sold={state.sold} regs={regs} />}
+            {activeTab==='auction' && state?.sold && <SendSoldCards sold={state.sold} regs={regs} currentSet={(state as any).currentSet?.no ?? null} />}
 
             {activeTab==='budgets' && (
             <div className="card p-5">

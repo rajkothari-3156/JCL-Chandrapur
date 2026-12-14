@@ -1,25 +1,19 @@
 'use client'
 
-// After each sale, one "Share" button walks the desk through two sends, in order:
-//   1. the player who was sold — WhatsApp chat with their number and a message with their card link
-//   2. the JCL WhatsApp group — copies the message (card link shows as a big preview) and opens the
-//      group from its invite link; paste and send. "Share image instead" uses the share sheet.
-// Progress ticks live in this browser only. (A 9:16 story image is still at /api/card/<slug>?format=story.)
+// After each sale, send the player their SOLD card as a JPEG image (no link) with a link to the Play
+// game. The JCL WhatsApp group gets one message per set: every card from that set as JPEGs plus a
+// summary. On a phone both open the share sheet with the images attached; on a laptop the images
+// download and the message is copied, so you attach and paste. Progress ticks live in this browser only.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { normName } from '@/lib/playerProfiles'
 
-type Sale = { fullName: string; team: string; points: number; time: string }
+type Sold = Record<string, { team: string; points: number; time: string; set?: number }>
 type Reg = { fullName: string; contact: string | null }
-type Step = 'player' | 'group'
-type Progress = Record<string, Partial<Record<Step, true>>>
+type Sale = { fullName: string; team: string; points: number; time: string; set: number | null; phone: string; id: string }
 
-const PROGRESS_KEY = 'jcl:sold-cards-progress:v2'
-const OLD_SENT_KEY = 'jcl:sold-cards-sent:v1'
-const STEPS: Array<{ id: Step; label: string }> = [
-  { id: 'player', label: 'Player' },
-  { id: 'group', label: 'JCL group' },
-]
+const PROGRESS_KEY = 'jcl:sold-cards-progress:v3'
+const SETS_KEY = 'jcl:set-group-shared:v1'
 const slugFor = (name: string) => normName(name).replace(/ /g, '-')
 const phone10 = (v: string | null) => String(v || '').replace(/\D/g, '').slice(-10)
 const firstName = (n: string) => {
@@ -27,35 +21,44 @@ const firstName = (n: string) => {
   return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
 }
 const titleCase = (n: string) => n.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
-const version = (sale: Sale) => 'sold-' + (Date.parse(sale.time) || Date.now()).toString(36)
-const cardUrl = (sale: Sale, origin: string) => `${origin}/card/${slugFor(sale.fullName)}?v=${version(sale)}`
-const imageUrl = (sale: Sale) => `/api/card/${slugFor(sale.fullName)}?v=${version(sale)}`
+const version = (sale: { time: string }) => 'sold-' + (Date.parse(sale.time) || Date.now()).toString(36)
+const imageUrl = (sale: { fullName: string; time: string }) => `/api/card/${slugFor(sale.fullName)}?v=${version(sale)}`
 
-export function soldMessage(sale: Sale, origin: string) {
+export function soldMessage(sale: { fullName: string; team: string; points: number }, origin: string) {
   return [
     `🏏 *SOLD!* Congratulations ${firstName(sale.fullName)}! 🎉`,
     ``,
-    `You've been bought by *${sale.team}* for *${sale.points} points* at the JCL 2026 auction.`,
+    `You've been bought by *${sale.team}* for *${sale.points} points* at the JCL 2026 auction. Your player card is attached — share it with family & friends!`,
     ``,
-    `Here's your player card — share it with family & friends:`,
-    cardUrl(sale, origin),
+    `Guess the next prices live & win prizes: ${origin}/play`,
     ``,
     `– Team JCL Chandrapur`,
   ].join('\n')
 }
 
-export function groupMessage(sale: Sale, origin: string) {
+export function setMessage(no: number | null, sales: Array<{ fullName: string; team: string; points: number }>, origin: string) {
   return [
-    `🔨 *SOLD!* ${titleCase(sale.fullName)} goes to *${sale.team}* for *${sale.points} points*!`,
+    `🔨 *${no ? `SET ${no}` : 'AUCTION'} RESULTS* – JCL 2026`,
     ``,
-    `Card: ${cardUrl(sale, origin)}`,
-    `Guess the next price & win prizes: ${origin}/play`,
+    ...sales.map((s) => `• ${titleCase(s.fullName)} → *${s.team}* · ${s.points}`),
+    ``,
+    `Guess the next prices live & win prizes: ${origin}/play`,
   ].join('\n')
 }
 
-async function toFile(src: string, name: string) {
+/** The card is drawn as PNG; WhatsApp gets a JPEG (smaller, shows as a photo). */
+async function jpegOf(src: string, name: string) {
   const blob = await (await fetch(src)).blob()
-  return new File([blob], name, { type: blob.type || 'image/png' })
+  const bmp = await createImageBitmap(blob)
+  const c = document.createElement('canvas')
+  c.width = bmp.width
+  c.height = bmp.height
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, c.width, c.height)
+  ctx.drawImage(bmp, 0, 0)
+  const jpg = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('JPEG failed'))), 'image/jpeg', 0.9))
+  return new File([jpg], name, { type: 'image/jpeg' })
 }
 
 function download(file: File) {
@@ -66,42 +69,47 @@ function download(file: File) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
 
-export default function SendSoldCards({ sold, regs }: { sold: Record<string, { team: string; points: number; time: string }>; regs: Reg[] }) {
-  const [progress, setProgress] = useState<Progress>({})
+async function share(files: File[], text: string): Promise<'shared' | 'cancelled' | 'unsupported' | 'failed'> {
+  const data: ShareData = { files, text }
+  if (!navigator.canShare?.(data)) return 'unsupported'
+  try {
+    await navigator.share(data)
+    return 'shared'
+  } catch (e: any) {
+    return e?.name === 'AbortError' ? 'cancelled' : 'failed'
+  }
+}
+
+export default function SendSoldCards({ sold, regs, currentSet }: { sold: Sold; regs: Reg[]; currentSet: number | null }) {
+  const [sent, setSent] = useState<Record<string, true>>({})
+  const [setsShared, setSetsShared] = useState<Record<string, true>>({})
   const [origin, setOrigin] = useState('')
   const [showAll, setShowAll] = useState(false)
-  const [open, setOpen] = useState<string | null>(null)
-  const [files, setFiles] = useState<Record<string, { card?: File; error?: string }>>({})
+  const [cards, setCards] = useState<Record<string, File | 'error'>>({})
+  const started = useRef(new Set<string>())
   const [note, setNote] = useState<string | null>(null)
   const [groupLink, setGroupLink] = useState<string | null>(null)
 
   useEffect(() => {
+    setOrigin(window.location.origin)
+    try {
+      setSent(JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}'))
+      setSetsShared(JSON.parse(localStorage.getItem(SETS_KEY) || '{}'))
+    } catch {}
     fetch('/api/auction/group-link', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => setGroupLink(j?.link || null))
       .catch(() => {})
   }, [])
 
-  useEffect(() => {
-    setOrigin(window.location.origin)
-    try {
-      const saved: Progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}')
-      // carry over "sent to player" ticks from the old one-button version
-      const old: Record<string, true> = JSON.parse(localStorage.getItem(OLD_SENT_KEY) || '{}')
-      for (const id of Object.keys(old)) saved[id] = { player: true, ...saved[id] }
-      setProgress(saved)
-    } catch {}
-  }, [])
-
-  const mark = (id: string, step: Step, on = true) => {
-    setProgress((prev) => {
-      const next = { ...prev, [id]: { ...prev[id] } }
-      if (on) next[id]![step] = true
-      else delete next[id]![step]
-      localStorage.setItem(PROGRESS_KEY, JSON.stringify(next))
+  const tick = (key: string, store: string, set: (f: (p: Record<string, true>) => Record<string, true>) => void, on: boolean) =>
+    set((prev) => {
+      const next = { ...prev }
+      if (on) next[key] = true
+      else delete next[key]
+      localStorage.setItem(store, JSON.stringify(next))
       return next
     })
-  }
 
   const contactOf = useMemo(() => {
     const m = new Map<string, string>()
@@ -109,174 +117,162 @@ export default function SendSoldCards({ sold, regs }: { sold: Record<string, { t
     return m
   }, [regs])
 
-  const sales = useMemo(
+  const sales: Sale[] = useMemo(
     () =>
       Object.entries(sold || {})
         .map(([key, s]) => {
           const reg = regs.find((r) => normName(r.fullName) === key || r.fullName.toLowerCase().replace(/\s+/g, ' ').trim() === key)
           const fullName = reg?.fullName || key
-          return { fullName, team: s.team, points: s.points, time: s.time, phone: phone10(contactOf.get(normName(fullName)) || null), id: `${key}|${s.time}` }
+          return { fullName, team: s.team, points: s.points, time: s.time, set: s.set ?? null, phone: phone10(contactOf.get(normName(fullName)) || null), id: `${key}|${s.time}` }
         })
         .sort((a, b) => Date.parse(b.time) - Date.parse(a.time)),
     [sold, regs, contactOf]
   )
 
-  // Fetch the card image as soon as a row is opened, so the share sheet opens instantly on tap
-  // (browsers only allow sharing straight after a tap, not after a slow download).
+  // Make the JPEGs ahead of time: browsers only open the share sheet straight after a tap.
   useEffect(() => {
-    const s = sales.find((x) => x.id === open)
-    if (!s || files[s.id]) return
-    const slug = slugFor(s.fullName)
-    setFiles((f) => ({ ...f, [s.id]: {} }))
-    toFile(imageUrl(s), `jcl-2026-${slug}.png`)
-      .then((card) => setFiles((f) => ({ ...f, [s.id]: { card } })))
-      .catch(() => setFiles((f) => ({ ...f, [s.id]: { error: 'Could not load the card image' } })))
-  }, [open, sales, files])
+    for (const s of sales.slice(0, 30)) {
+      if (started.current.has(s.id)) continue
+      started.current.add(s.id)
+      jpegOf(imageUrl(s), `jcl-2026-${slugFor(s.fullName)}.jpg`)
+        .then((f) => setCards((c) => ({ ...c, [s.id]: f })))
+        .catch(() => setCards((c) => ({ ...c, [s.id]: 'error' })))
+    }
+  }, [sales])
+
+  const sets = useMemo(() => {
+    const m = new Map<string, Sale[]>()
+    for (const s of sales) {
+      const k = s.set ? String(s.set) : 'other'
+      m.set(k, [...(m.get(k) || []), s])
+    }
+    return Array.from(m.entries())
+      .map(([k, list]) => ({ key: k, no: k === 'other' ? null : Number(k), list: [...list].sort((a, b) => Date.parse(a.time) - Date.parse(b.time)) }))
+      .sort((a, b) => (b.no ?? 0) - (a.no ?? 0))
+  }, [sales])
 
   if (!sales.length) return null
-  const doneCount = (id: string) => STEPS.filter((st) => progress[id]?.[st.id]).length
-  const pending = sales.filter((s) => doneCount(s.id) < STEPS.length).length
-  const list = showAll ? sales : sales.slice(0, 5)
+  const fileOf = (s: Sale) => (cards[s.id] instanceof File ? (cards[s.id] as File) : null)
 
-  const shareFile = async (file: File | undefined, text: string | undefined) => {
-    if (!file) return 'loading'
-    const data: ShareData = text ? { files: [file], text } : { files: [file] }
-    if (navigator.canShare?.(data)) {
-      try {
-        await navigator.share(data)
-        return 'shared'
-      } catch (e: any) {
-        return e?.name === 'AbortError' ? 'cancelled' : 'failed'
-      }
-    }
-    return 'unsupported'
+  const sendPlayer = async (s: Sale) => {
+    setNote(null)
+    const file = fileOf(s)
+    if (!file) return setNote('Card is still being prepared — tap again in a second.')
+    const msg = soldMessage(s, origin)
+    const r = await share([file], msg)
+    if (r === 'cancelled') return
+    if (r === 'shared') return tick(s.id, PROGRESS_KEY, setSent, true)
+    // Laptop: download the JPEG and open the player's chat with the message typed in.
+    download(file)
+    if (s.phone.length === 10) window.open(`https://wa.me/91${s.phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener')
+    setNote(`Card downloaded. In ${firstName(s.fullName)}'s chat, attach ${file.name} and send.`)
+    tick(s.id, PROGRESS_KEY, setSent, true)
   }
 
-  const openGroup = async (s: (typeof sales)[number]) => {
-    if (!groupLink) return
+  const sendSet = async (g: { key: string; no: number | null; list: Sale[] }) => {
+    setNote(null)
+    const files = g.list.map(fileOf)
+    if (files.some((f) => !f)) return setNote('Cards are still being prepared — tap again in a second.')
+    const msg = setMessage(g.no, g.list, origin)
+    const r = await share(files as File[], msg)
+    if (r === 'cancelled') return
+    if (r === 'shared') return tick(g.key, SETS_KEY, setSetsShared, true)
+    for (const f of files as File[]) download(f)
     let copied = false
     try {
-      await navigator.clipboard.writeText(groupMessage(s, origin))
+      await navigator.clipboard.writeText(msg)
       copied = true
     } catch {}
-    const w = window.open(groupLink, '_blank', 'noopener')
-    if (!w) window.location.href = groupLink
-    setNote(copied ? 'Message copied — in the group, long-press the message box, Paste, and send.' : 'Could not copy the message automatically — use "Share image instead".')
-    mark(s.id, 'group')
+    if (groupLink) window.open(groupLink, '_blank', 'noopener')
+    setNote(`${files.length} card${files.length === 1 ? '' : 's'} downloaded${copied ? ' and the message copied' : ''}. In the JCL group, attach the images${copied ? ' and paste the message' : ''}.`)
+    tick(g.key, SETS_KEY, setSetsShared, true)
   }
 
-  const run = async (s: (typeof sales)[number], step: Step, viaImage = false) => {
-    setNote(null)
-    const f = files[s.id] || {}
-    if (step === 'player') {
-      window.open(`https://wa.me/91${s.phone}?text=${encodeURIComponent(soldMessage(s, origin))}`, '_blank', 'noopener')
-      mark(s.id, 'player')
-      return
-    }
-    if (step === 'group' && groupLink && !viaImage) return openGroup(s)
-    const msg = groupMessage(s, origin)
-    const file = f.card
-    const result = await shareFile(file, msg)
-    if (result === 'loading') return setNote('Card is still loading — tap again in a second.')
-    if (result === 'shared') return mark(s.id, step)
-    if (result === 'cancelled') return
-    // Desktop browsers can't hand images to WhatsApp: download instead.
-    if (file) download(file)
-    try {
-      await navigator.clipboard.writeText(msg)
-    } catch {}
-    setNote('Card downloaded and message copied. Open the JCL group in WhatsApp, attach the image and paste. (On a phone this opens the share menu directly.)')
-    mark(s.id, step)
-  }
+  const list = showAll ? sales : sales.slice(0, 5)
+  const pending = sales.filter((s) => !sent[s.id]).length
 
   return (
-    <div className="card space-y-3">
+    <div className="card space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <div className="text-lg font-semibold">Share SOLD cards</div>
-          <div className="text-xs text-muted">Player on WhatsApp → JCL group. Best from a phone.</div>
+          <div className="text-xs text-muted">JPEG card to each player · one message per set to the JCL group. Best from a phone.</div>
         </div>
-        <div className="text-sm text-muted">{pending ? `${pending} to share` : 'All shared ✓'}</div>
+        <div className="text-sm text-muted">{pending ? `${pending} player${pending === 1 ? '' : 's'} to send` : 'All players sent ✓'}</div>
       </div>
-      <ul className="space-y-2">
-        {list.map((s, i) => {
-          const n = doneCount(s.id)
-          const isOpen = open === s.id
-          const f = files[s.id]
-          const ready = !!f?.card
-          return (
-            <li key={s.id} className={`rounded-lg border p-2 ${i === 0 && n < STEPS.length ? 'border-green-500/60 bg-green-500/10' : 'border-line'}`}>
-              <div className="flex items-center gap-3">
+
+      <div>
+        <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">To each player</div>
+        <ul className="space-y-2">
+          {list.map((s, i) => {
+            const done = !!sent[s.id]
+            const ready = !!fileOf(s)
+            return (
+              <li key={s.id} className={`flex items-center gap-3 rounded-lg border p-2 ${i === 0 && !done ? 'border-green-500/60 bg-green-500/10' : 'border-line'}`}>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{s.fullName}</div>
                   <div className="truncate text-xs text-muted">
+                    {s.set ? `Set ${s.set} · ` : ''}
                     {s.team} · {s.points} pts · {s.phone ? `••••${s.phone.slice(-4)}` : 'no number'}
                   </div>
                 </div>
-                <a href={`/card/${slugFor(s.fullName)}`} target="_blank" rel="noopener" className="text-xs text-muted underline hover:text-fg">
-                  card
-                </a>
+                {done && (
+                  <button onClick={() => tick(s.id, PROGRESS_KEY, setSent, false)} className="text-[10px] text-muted hover:text-fg">
+                    undo
+                  </button>
+                )}
                 <button
-                  onClick={() => {
-                    setNote(null)
-                    setOpen(isOpen ? null : s.id)
-                  }}
-                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${n === STEPS.length ? 'border border-line text-muted' : 'bg-green-600 text-white hover:bg-green-500'}`}
+                  disabled={!ready}
+                  onClick={() => sendPlayer(s)}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-40 ${done ? 'border border-line text-muted' : 'bg-green-600 text-white hover:bg-green-500'}`}
                 >
-                  {n === STEPS.length ? 'Shared ✓' : n ? `Share (${n}/${STEPS.length})` : 'Share'}
+                  {cards[s.id] === 'error' ? 'Card failed' : !ready ? 'Preparing…' : done ? 'Sent ✓' : 'Send card'}
                 </button>
-              </div>
-              {isOpen && (
-                <div className="mt-2 space-y-2 border-t border-line pt-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    {STEPS.map((st, k) => {
-                      const done = !!progress[s.id]?.[st.id]
-                      const disabled =
-                        (st.id === 'player' && s.phone.length !== 10) || (st.id === 'group' && !groupLink && !ready)
-                      return (
-                        <div key={st.id} className="flex flex-col items-stretch gap-1">
-                          <button
-                            disabled={disabled}
-                            onClick={() => run(s, st.id)}
-                            className={`rounded-lg px-2 py-2 text-sm font-semibold disabled:opacity-40 ${
-                              done ? 'border border-green-500/50 text-green-300' : 'bg-surface-2 text-fg hover:bg-surface'
-                            }`}
-                          >
-                            {done ? '✓ ' : `${k + 1}. `}
-                            {st.label}
-                          </button>
-                          {done && (
-                            <button onClick={() => mark(s.id, st.id, false)} className="text-[10px] text-muted hover:text-fg">
-                              undo
-                            </button>
-                          )}
-                        </div>
-                      )
-                    })}
+              </li>
+            )
+          })}
+        </ul>
+        {sales.length > 5 && (
+          <button onClick={() => setShowAll(!showAll)} className="mt-1 text-sm text-muted hover:text-fg">
+            {showAll ? 'Show latest 5' : `Show all ${sales.length}`}
+          </button>
+        )}
+      </div>
+
+      <div>
+        <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">To the JCL group · one per set</div>
+        <ul className="space-y-2">
+          {sets.map((g) => {
+            const done = !!setsShared[g.key]
+            const live = g.no !== null && g.no === currentSet
+            return (
+              <li key={g.key} className="flex items-center gap-3 rounded-lg border border-line p-2">
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold">
+                    {g.no ? `Set ${g.no}` : 'Sold outside a set'}
+                    {live && <span className="ml-2 text-xs font-normal text-gold">in progress</span>}
                   </div>
-                  {groupLink && (
-                    <button disabled={!ready} onClick={() => run(s, 'group', true)} className="text-xs text-muted underline hover:text-fg disabled:opacity-40">
-                      Share image to the group instead
-                    </button>
-                  )}
-                  {s.phone.length !== 10 && <div className="text-xs text-red-300">No phone number for this player — skip step 1.</div>}
-                  {f?.error ? (
-                    <div className="text-xs text-red-300">{f.error}</div>
-                  ) : (
-                    !ready && <div className="text-xs text-muted">Preparing card images…</div>
-                  )}
-                  {note && <div className="rounded-md bg-ink/60 p-2 text-xs text-muted">{note}</div>}
+                  <div className="truncate text-xs text-muted">
+                    {g.list.map((s) => firstName(s.fullName)).join(', ')} · {g.list.length} card{g.list.length === 1 ? '' : 's'}
+                  </div>
                 </div>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-      {sales.length > 5 && (
-        <button onClick={() => setShowAll(!showAll)} className="text-sm text-muted hover:text-fg">
-          {showAll ? 'Show latest 5' : `Show all ${sales.length}`}
-        </button>
-      )}
+                {done && (
+                  <button onClick={() => tick(g.key, SETS_KEY, setSetsShared, false)} className="text-[10px] text-muted hover:text-fg">
+                    undo
+                  </button>
+                )}
+                <button
+                  onClick={() => sendSet(g)}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${done ? 'border border-line text-muted' : live ? 'bg-surface-2 text-fg hover:bg-surface' : 'bg-green-600 text-white hover:bg-green-500'}`}
+                >
+                  {done ? 'Shared ✓' : 'Share set'}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+      {note && <div className="rounded-md bg-ink/60 p-2 text-xs text-muted">{note}</div>}
     </div>
   )
 }
