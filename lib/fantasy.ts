@@ -131,12 +131,27 @@ export async function removeMatch(id: string) {
   await saveLive(s)
   return s
 }
+/** A scorecard PDF uploaded on the desk (CricHeroes "Download Scorecard"); replaces that match if uploaded again. */
+export async function addUploadedMatch(m: MatchData) {
+  const s = await liveStore()
+  s.matches[m.id] = { ...m, fetchedAt: Date.now(), uploaded: true } as any
+  await saveLive(s)
+  return s
+}
 export const mapPlayer = (ref: string, key: string | null) => (key === null ? kv.hdel(MAP, ref) : kv.hset(MAP, ref, key))
 
 /** Started matches lock squads. */
 export const matchStarted = (s: LiveStore) => Object.values(s.matches).some((m) => m.status === 'live' || m.status === 'past')
 
 // ---------- who is who ----------
+
+function editDistance(a: string, b: string) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)])
+  for (let j = 1; j <= b.length; j++) d[0][j] = j
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+  return d[a.length][b.length]
+}
 
 const refOf = (l: PlayerLine) => (l.chId ? `id:${l.chId}` : `name:${cleanName(l.name).toLowerCase()}`)
 
@@ -172,6 +187,12 @@ async function resolver(req: Request, pool: PoolPlayer[]) {
         return pw[pw.length - 1] === last && pw[0].startsWith(w[0])
       })
       if (hits.length === 1) return hits[0].key
+      // "Sidhu Puglia" -> "Siddhu Puglia": same surname, first name off by at most 2 letters
+      const close = pool.filter((p) => {
+        const pw = p.key.split(' ')
+        return pw[pw.length - 1] === last && w[0].length >= 4 && editDistance(pw[0], w[0]) <= 2
+      })
+      if (close.length === 1) return close[0].key
     }
     return undefined // unknown
   }

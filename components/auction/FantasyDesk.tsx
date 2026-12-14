@@ -1,6 +1,6 @@
 'use client'
 
-// Desk panel for JCL Fantasy scoring: the CricHeroes tournament to read, match status, and placing
+// Desk panel for JCL Fantasy scoring: upload CricHeroes scorecard PDFs, see matches, and place
 // CricHeroes players the site couldn't match to a JCL player.
 import React, { useCallback, useEffect, useState } from 'react'
 
@@ -9,17 +9,16 @@ type Report = {
   extra: string[]
   scannedAt: number
   error: string | null
-  matches: Array<{ id: string; title: string; status: string; summary: string; fetchedAt: number; error: string | null; players: number }>
+  matches: Array<{ id: string; title: string; status: string; summary: string; fetchedAt: number; error: string | null; players: number; uploaded?: boolean }>
   unmatched: Array<{ ref: string; name: string; team: string; points: number }>
   pool: Array<{ key: string; name: string; team: string }>
 }
 
 export default function FantasyDesk() {
   const [r, setR] = useState<Report | null>(null)
-  const [link, setLink] = useState('')
-  const [matchLink, setMatchLink] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [ok, setOk] = useState('')
 
   const load = useCallback(async () => {
     const res = await fetch('/api/fantasy/admin', { cache: 'no-store' })
@@ -49,31 +48,41 @@ export default function FantasyDesk() {
     <div className="mt-6 rounded-lg border border-line bg-surface-2 p-4 text-sm">
       <div className="font-display text-2xl tracking-display text-fg">Fantasy · live points</div>
       <p className="mt-1 text-muted">
-        Paste the JCL 2026 tournament link from CricHeroes. The site reads every live and finished match from it about once a minute and
-        updates fantasy points. Squads lock when the first match starts.
+        After each match (or at innings break for a mid-match update), open the match on CricHeroes, tap <b className="text-fg">Download Scorecard</b>, and
+        upload that PDF here. Fantasy points update for everyone straight away. Uploading the same match again replaces it.
       </p>
 
-      <form className="mt-3 flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (await act({ action: 'setTournament', link })) setLink('') }}>
-        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://cricheroes.com/tournament/…" className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2 py-1 text-fg" />
-        <button disabled={busy || !link.trim()} className="btn-primary text-xs">Save tournament</button>
-      </form>
-      <div className="mt-1 text-xs text-muted">
-        Tournament: <b className="text-fg">{r?.tournament || 'not set'}</b>
-        {r?.tournament && (
-          <button type="button" className="ml-2 underline" onClick={() => act({ action: 'setTournament', link: '' })}>
-            clear
-          </button>
-        )}
-        {' · '}last checked {when(r?.scannedAt || 0)}
-        <button type="button" disabled={busy} className="ml-2 text-gold underline" onClick={() => act({ action: 'refresh' })}>
-          {busy ? 'Working…' : 'Refresh now'}
-        </button>
-      </div>
-
-      <form className="mt-3 flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (await act({ action: 'addMatch', link: matchLink })) setMatchLink('') }}>
-        <input value={matchLink} onChange={(e) => setMatchLink(e.target.value)} placeholder="Or add one match: https://cricheroes.com/scorecard/…" className="min-w-0 flex-1 rounded-md border border-line bg-surface px-2 py-1 text-fg" />
-        <button disabled={busy || !matchLink.trim()} className="btn-secondary text-xs">Add match</button>
-      </form>
+      <label className={`mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-gold px-4 py-2 font-bold text-ink ${busy ? 'opacity-50' : ''}`}>
+        {busy ? 'Reading PDF…' : 'Upload scorecard PDF'}
+        <input
+          type="file"
+          accept="application/pdf,.pdf"
+          className="hidden"
+          disabled={busy}
+          onChange={async (e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            setBusy(true)
+            setErr('')
+            setOk('')
+            try {
+              const fd = new FormData()
+              fd.append('file', f)
+              const res = await fetch('/api/fantasy/admin', { method: 'POST', body: fd })
+              const j = await res.json()
+              if (!res.ok) setErr(j.error || 'Upload failed')
+              else {
+                setR(j)
+                setOk(`Read ${f.name}`)
+              }
+            } finally {
+              setBusy(false)
+            }
+          }}
+        />
+      </label>
+      {ok && <span className="ml-3 text-green-400">{ok} ✓</span>}
 
       {(err || r?.error) && <div className="mt-2 rounded bg-red-500/15 px-2 py-1 text-red-300">{err || r?.error}</div>}
 
@@ -86,8 +95,8 @@ export default function FantasyDesk() {
               <span className="text-xs text-muted">{m.summary}</span>
               <span className="ml-auto text-xs text-muted">{m.players} players · {when(m.fetchedAt)}</span>
               {m.error && <span className="w-full text-xs text-red-300">{m.error}</span>}
-              {r.extra.includes(m.id) && (
-                <button type="button" className="text-xs text-muted underline" onClick={() => act({ action: 'removeMatch', id: m.id })}>
+              {(m.uploaded || r.extra.includes(m.id)) && (
+                <button type="button" className="text-xs text-muted underline" onClick={() => confirm(`Remove ${m.title}? Its points come off everyone's total.`) && act({ action: 'removeMatch', id: m.id })}>
                   remove
                 </button>
               )}

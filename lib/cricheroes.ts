@@ -92,7 +92,7 @@ export async function tournamentMatchIds(tid: string): Promise<string[]> {
 /** Strip captain / keeper marks and titles so names compare cleanly. */
 export const cleanName = (s: string) =>
   String(s || '')
-    .replace(/\((c|wk|c\s*&\s*wk|sub|ip)\)/gi, ' ')
+    .replace(/\(\s*(c|wk|c\s*&\s*wk|sub|ip)\s*\)/gi, ' ')
     .replace(/[†*]/g, ' ')
     .replace(/^\s*(dr|mr)\.?\s+/i, '')
     .replace(/\s+/g, ' ')
