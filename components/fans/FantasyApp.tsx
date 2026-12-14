@@ -99,7 +99,7 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
     try {
       const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ players: picks, captain, vice }) })
       const j = await res.json()
-      setMsg(res.ok ? { ok: true, text: 'Team saved! You can change it until the first match starts.' } : { ok: false, text: j.error || 'Could not save' })
+      setMsg(res.ok ? { ok: true, text: 'Team saved! You can change it until 25 Dec, 6 PM.' } : { ok: false, text: j.error || 'Could not save' })
       if (res.ok) load()
     } catch {
       setMsg({ ok: false, text: 'Network error — try again' })
@@ -394,7 +394,7 @@ function Rules({ data }: { data: Data }) {
           <li>
             Choose a <b className="text-fg">captain (2x points)</b> and a <b className="text-fg">vice-captain (1.5x)</b>.
           </li>
-          <li>Change your team as often as you like until the first match starts.</li>
+          <li>Change your team as often as you like until <b className="text-fg">25 December, 6 PM</b> — then teams lock.</li>
         </ul>
       </div>
       <div>
