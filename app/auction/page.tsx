@@ -556,7 +556,7 @@ export default function AuctionPage() {
               <button type="button" onClick={() => setActiveTab('budgets')} className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold border transition-colors ${activeTab==='budgets' ? 'bg-gold text-ink border-gold' : 'bg-surface text-muted hover:text-fg border-line'}`}>Team Budgets</button>
               <div className="ml-auto flex gap-2">
                 <a href="/auction/post" className="btn-secondary text-sm">Post-auction checklist</a>
-                <button type="button" onClick={() => window.location.href = '/auction/participants'} className="btn-secondary text-sm">Participants</button>
+                <button type="button" onClick={() => window.location.href = '/auction/participants'} className="btn-secondary text-sm">Game participants</button>
               </div>
             </div>
             {activeTab==='setup' && (

@@ -3,7 +3,7 @@
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { parseScorecardPdf } from '@/lib/scorecardPdf'
-import { addMatch, addUploadedMatch, liveStore, mapPlayer, pool, refreshLive, removeMatch, scoring, setTournament } from '@/lib/fantasy'
+import { addMatch, addUploadedMatch, liveStore, participants, mapPlayer, pool, refreshLive, removeMatch, scoring, setTournament } from '@/lib/fantasy'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -28,6 +28,8 @@ async function report(req: Request) {
 export async function GET(req: Request) {
   const denied = requireAdmin(req)
   if (denied) return denied
+  // ?participants=1 -> who saved a fantasy team (includes phone numbers: admin only)
+  if (new URL(req.url).searchParams.get('participants')) return NextResponse.json(await participants(req))
   return report(req)
 }
 

@@ -314,3 +314,31 @@ export async function leaderboard(pts: Map<string, number>, scoringOn: boolean, 
     me: mine ? { rank: mine.rank, points: mine.points } : null,
   }
 }
+
+/** Admin: everyone who saved a fantasy team, with captain, vice-captain, points and rank. */
+export async function participants(req: Request) {
+  const [all, names, players] = await Promise.all([
+    kv.hgetall(SQUADS) as Promise<Record<string, Squad> | null>,
+    fanNames(),
+    pool(req),
+  ])
+  const live = await liveStore()
+  const sc = await scoring(req, players, live)
+  const pts = new Map<string, number>()
+  for (const [k, list] of sc.perPlayer) pts.set(k, list.reduce((a, x) => a + x.points, 0))
+  const nameOf = new Map(players.map((p) => [p.key, p.name]))
+  const rows = Object.entries(all || {})
+    .map(([phone, s]) => ({
+      phone,
+      name: names[phone] || 'Fan',
+      savedAt: s.savedAt || null,
+      captain: nameOf.get(s.captain) || s.captain,
+      vice: nameOf.get(s.vice) || s.vice,
+      team: s.players.map((k) => nameOf.get(k) || k),
+      points: sc.scoring ? squadPoints(s, pts) : 0,
+    }))
+    .sort((a, b) => b.points - a.points || String(b.savedAt).localeCompare(String(a.savedAt)))
+  let rank = 0
+  let prev: number | null = null
+  return { scoring: sc.scoring, rows: rows.map((r, i) => ((rank = r.points !== prev ? i + 1 : rank), (prev = r.points), { ...r, rank })) }
+}
