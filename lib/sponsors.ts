@@ -47,7 +47,8 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
     size: 'md',
     sponsors: [
       { name: 'Raj Puglia', detail: 'Raj Construction / Mahaveer Transport Services', logo: '/sponsors/sponsor-raj-construction.jpeg' },
-      { name: 'Shyam Pugliya' },
+      { name: 'Shyam Puglia' },
+      { name: 'Rahul Puglia' },
     ],
   },
   {
