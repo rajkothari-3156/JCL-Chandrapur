@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { currentFan } from '@/lib/fans'
 import { kv } from '@/lib/kv'
 import { SCORING } from '@/lib/cricheroes'
-import { getSquad, leaderboard, lockTime, matchStarted, Mode, pool, refreshLive, RULES, saveSquad, scoring, SLOTS, validate } from '@/lib/fantasy'
+import { getSquad, leaderboard, lockTime, Mode, pool, refreshLive, RULES, saveSquad, scoring, SLOTS, validate } from '@/lib/fantasy'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -19,7 +19,7 @@ const modeOf = (req: Request): Mode => (new URL(req.url).searchParams.get('test'
 async function status(live: Awaited<ReturnType<typeof refreshLive>>, mode: Mode) {
   if (mode === 'test') return { lockAt: null, locked: false }
   const t = lockTime()
-  return { lockAt: t, locked: (t !== null && Date.now() >= t) || matchStarted(live) }
+  return { lockAt: t, locked: t !== null && Date.now() >= t }
 }
 
 export async function GET(req: Request) {

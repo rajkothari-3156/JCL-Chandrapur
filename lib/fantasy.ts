@@ -3,8 +3,8 @@
 // 1 above 2500, 2 from 800–2500, 3 from 300–700, 3 from 50–200 (bids move in 100s, so no gaps). At least 3 players aged 35+.
 // Captain 2x, vice-captain 1.5x. Points are Dream11-style, read live from CricHeroes scorecards.
 //
-// Opens when the auction begins. Locks 25 Dec 2026 6 PM IST (or FANTASY_LOCK_AT), or when the first
-// tracked CricHeroes match starts, whichever comes first.
+// Opens when the auction begins. Locks 25 Dec 2026 6 PM IST (or FANTASY_LOCK_AT). Uploading a
+// scorecard never locks squads, so a test upload is harmless.
 
 import { kv } from '@/lib/kv'
 import { fanNames } from '@/lib/fans'
@@ -140,8 +140,6 @@ export async function addUploadedMatch(m: MatchData) {
 }
 export const mapPlayer = (ref: string, key: string | null) => (key === null ? kv.hdel(MAP, ref) : kv.hset(MAP, ref, key))
 
-/** Started matches lock squads. */
-export const matchStarted = (s: LiveStore) => Object.values(s.matches).some((m) => m.status === 'live' || m.status === 'past')
 
 // ---------- who is who ----------
 
