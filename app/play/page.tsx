@@ -44,7 +44,6 @@ export default function PlayPage() {
   }, [load, fan])
 
   const started = !!feed?.auction?.started
-  const finished = !!feed?.auction?.finished
   useEffect(() => {
     if (!started && tab === 'board') setTab('play')
   }, [started, tab])
@@ -81,17 +80,11 @@ export default function PlayPage() {
               <button className={tabCls(tab === 'board', started)} disabled={!started} onClick={() => setTab('board')} title={started ? undefined : 'Opens when the auction starts'}>
                 {!started && <Lock className="h-3.5 w-3.5" />} Leaderboard
               </button>
-              {finished ? (
-                <Link href="/fantasy" className={tabCls(false, true)}>
-                  Fantasy
-                </Link>
-              ) : (
-                <span className={tabCls(false, false)} title="Opens after the auction">
-                  <Lock className="h-3.5 w-3.5" /> Fantasy
-                </span>
-              )}
+              <Link href="/fantasy" className={tabCls(false, true)}>
+                Fantasy
+              </Link>
             </nav>
-            {!started && <div className="-mt-3 text-center text-[11px] text-muted">Leaderboard opens when the auction starts · Fantasy after it ends</div>}
+            {!started && <div className="-mt-3 text-center text-[11px] text-muted">Leaderboard and Fantasy team picking open when the auction starts</div>}
 
             {tab === 'play' ? (
               !started ? (
