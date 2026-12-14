@@ -5,7 +5,7 @@ import { resetPlay, scoreRound, unscoreRound } from '@/lib/predictions'
 import { scoreBulk, unscoreBulk } from '@/lib/bulkPredictions'
 import { applySeedUpdates, Availability, SEED_VERSION, seedAvailability } from '@/lib/availability'
 import { GET as getSortedRegistrations } from '@/app/api/registrations/sorted/route'
-import { ageIndex, AgeSlot, DEFAULT_SETTINGS, normKey as normName, PRICE_STEP, Retention, settingsOf, summaries, teamSummary } from '@/lib/auctionRules'
+import { ageIndex, AgeSlot, DEFAULT_SETTINGS, normKey as normName, isValidPrice, Retention, settingsOf, summaries, teamSummary } from '@/lib/auctionRules'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -121,7 +121,7 @@ export async function POST(req: Request) {
       const team = String(body.team || '').trim()
       const points = Number(body.points)
       if (!fullName || !team || !Number.isInteger(points) || points < 0) return fail('Pick a team and enter whole points')
-      if (points % PRICE_STEP) return fail(`Price must be a multiple of ${PRICE_STEP}`)
+      if (!isValidPrice(points)) return fail('Price must be 50 or a multiple of 100')
       if (!state.teams[team]) return fail(`Unknown team "${team}"`, 404)
       const key = normName(fullName)
       if (state.sold[key]) return fail(`${fullName} is already sold to ${state.sold[key].team}`, 409)
@@ -169,7 +169,7 @@ export async function POST(req: Request) {
       const fullName = String(body.fullName || '').trim()
       const points = Number(body.points)
       if (!team || !fullName || !Number.isInteger(points) || points < 0) return fail('Invalid points')
-      if (points % PRICE_STEP) return fail(`Price must be a multiple of ${PRICE_STEP}`)
+      if (!isValidPrice(points)) return fail('Price must be 50 or a multiple of 100')
       if (!state.teams[team]) return fail('Team not found', 404)
       const key = normName(fullName)
       let found = false

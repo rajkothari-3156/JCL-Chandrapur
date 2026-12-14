@@ -1,3 +1,4 @@
+import { OPENING_BID, snapPrice } from '@/lib/auctionRules'
 import { NextResponse } from 'next/server'
 import { kv } from '@/lib/kv'
 import { cached } from '@/lib/cache'
@@ -57,9 +58,9 @@ export async function POST(req: Request) {
   if (!round || round.id !== body?.roundId) return NextResponse.json({ error: 'This player is no longer up' }, { status: 409 })
   if (Date.now() > round.closesAt) return NextResponse.json({ error: 'Predictions are closed for this player' }, { status: 409 })
   const team = teams.find((t) => t.name === body?.team)
-  const price = Math.round(Number(body?.price) / 100) * 100 // prices move in steps of 100
+  const price = snapPrice(Number(body?.price)) // 50, then steps of 100
   if (!team) return NextResponse.json({ error: 'Pick a team' }, { status: 400 })
-  if (!Number.isFinite(price) || price < 100 || price > 20000) return NextResponse.json({ error: 'Enter a price between 100 and 20000' }, { status: 400 })
+  if (!Number.isFinite(price) || price < OPENING_BID || price > 20000) return NextResponse.json({ error: 'Enter a price between 50 and 20000' }, { status: 400 })
   await savePrediction(round.id, fan.phone, { team: team.name, price, at: new Date().toISOString(), name: fan.name })
   return NextResponse.json({ ok: true })
 }

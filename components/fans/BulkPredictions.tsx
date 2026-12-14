@@ -4,6 +4,7 @@
 // plus every player one card at a time (photo, past JCL seasons, price slider). A player's call can
 // be changed until that player goes under the hammer.
 
+import { OPENING_BID, priceDown, priceUp, snapPrice } from '@/lib/auctionRules'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, ChevronLeft, ChevronRight, Lock, Minus, Plus } from 'lucide-react'
 import TeamLogo from '@/components/TeamLogo'
@@ -41,9 +42,9 @@ type SetInfo = { no: number; players: Array<{ key: string; status: 'open' | 'up'
 type Feed = { locked: boolean; started: boolean; fans: number; minToQualify: number; teamPoints: number; teams: string[]; set: SetInfo | null; savedAt: string | null; players: Player[] }
 
 const STEP = 100
-const MIN = 100
+const MIN = OPENING_BID
 const SLIDER_MAX = 7000 // a little above the richest possible max bid
-const clamp = (n: number) => Math.min(SLIDER_MAX, Math.max(MIN, Math.round(n / STEP) * STEP))
+const clamp = (n: number) => Math.min(SLIDER_MAX, Math.max(MIN, snapPrice(n)))
 const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 const fmt = (n: number) => n.toLocaleString('en-IN')
 
@@ -325,7 +326,7 @@ export function BulkPredictions({ mode = 'all' }: { mode?: 'all' | 'set' }) {
           ) : (
             <>
               <div className="flex items-center justify-between">
-                <button aria-label="Lower by 100" onClick={() => setDraft(clamp(value - STEP))} className="rounded-full border border-line p-2 hover:bg-surface">
+                <button aria-label="Lower by 100" onClick={() => setDraft(clamp(priceDown(value)))} className="rounded-full border border-line p-2 hover:bg-surface">
                   <Minus className="h-4 w-4" />
                 </button>
                 <div className="text-center">
@@ -334,7 +335,7 @@ export function BulkPredictions({ mode = 'all' }: { mode?: 'all' | 'set' }) {
                     {saved !== undefined && !changed ? '✓ Locked in' : draft === null && saved === undefined ? 'Drag the slider to set your price' : 'Not saved yet'}
                   </div>
                 </div>
-                <button aria-label="Raise by 100" onClick={() => setDraft(clamp(value + STEP))} className="rounded-full border border-line p-2 hover:bg-surface">
+                <button aria-label="Raise by 100" onClick={() => setDraft(clamp(priceUp(value)))} className="rounded-full border border-line p-2 hover:bg-surface">
                   <Plus className="h-4 w-4" />
                 </button>
               </div>
@@ -342,14 +343,14 @@ export function BulkPredictions({ mode = 'all' }: { mode?: 'all' | 'set' }) {
                 type="range"
                 min={MIN}
                 max={SLIDER_MAX}
-                step={STEP}
+                step={MIN}
                 value={value}
-                onChange={(e) => setDraft(Number(e.target.value))}
+                onChange={(e) => setDraft(clamp(Number(e.target.value)))}
                 aria-label="Predicted price"
                 className="mt-3 h-8 w-full cursor-pointer accent-[#FBBF24]"
               />
               <div className="flex justify-between text-[10px] text-muted">
-                <span>100</span>
+                <span>50</span>
                 <span>1,750</span>
                 <span>3,500</span>
                 <span>5,250</span>
@@ -508,20 +509,20 @@ function SetCall(props: {
               ) : (
                 <div className="mt-2 space-y-2">
                   <div className="flex items-center gap-2">
-                    <button type="button" aria-label="Lower by 100" onClick={() => set1(key, { price: clamp((c.price ?? suggestOf(player)) - STEP) })} className="shrink-0 rounded-full border border-line p-1.5 hover:bg-surface">
+                    <button type="button" aria-label="Lower by 100" onClick={() => set1(key, { price: clamp(priceDown(c.price ?? suggestOf(player))) })} className="shrink-0 rounded-full border border-line p-1.5 hover:bg-surface">
                       <Minus className="h-3.5 w-3.5" />
                     </button>
                     <input
                       type="range"
                       min={MIN}
                       max={SLIDER_MAX}
-                      step={STEP}
+                      step={MIN}
                       value={c.price ?? suggestOf(player)}
-                      onChange={(e) => set1(key, { price: Number(e.target.value) })}
+                      onChange={(e) => set1(key, { price: clamp(Number(e.target.value)) })}
                       aria-label={`Price for ${player.name}`}
                       className={`h-7 min-w-0 flex-1 cursor-pointer ${c.price ? 'accent-[#FBBF24]' : 'accent-[#64748B] opacity-70'}`}
                     />
-                    <button type="button" aria-label="Raise by 100" onClick={() => set1(key, { price: clamp((c.price ?? suggestOf(player)) + STEP) })} className="shrink-0 rounded-full border border-line p-1.5 hover:bg-surface">
+                    <button type="button" aria-label="Raise by 100" onClick={() => set1(key, { price: clamp(priceUp(c.price ?? suggestOf(player))) })} className="shrink-0 rounded-full border border-line p-1.5 hover:bg-surface">
                       <Plus className="h-3.5 w-3.5" />
                     </button>
                     <div className={`w-16 shrink-0 text-right font-display text-2xl leading-none ${c.price ? 'text-gold' : 'text-muted'}`}>{c.price ? fmt(c.price) : '—'}</div>
