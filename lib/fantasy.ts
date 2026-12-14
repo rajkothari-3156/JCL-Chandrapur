@@ -1,6 +1,6 @@
 // JCL Fantasy, Dream11-style: fans build a squad of 11 from the auction's teams with 11,000 points,
 // like a team owner. Slots: 1 base player under 35, 1 base player 35+, then by auction price
-// 1 above 2500, 2 from 1500–2500, 3 from 500–1499, 3 below 500. At least 3 players aged 35+.
+// 1 above 2500, 2 from 800–2500, 3 from 300–700, 3 from 50–200 (bids move in 100s, so no gaps). At least 3 players aged 35+.
 // Captain 2x, vice-captain 1.5x. Points are Dream11-style, read live from CricHeroes scorecards.
 //
 // Opens when the auction begins. Locks at FANTASY_LOCK_AT (Vercel env, ISO time) or when the first
@@ -10,6 +10,7 @@ import { kv } from '@/lib/kv'
 import { fanNames } from '@/lib/fans'
 import { getProfileData, getProfiles } from '@/lib/profilesServer'
 import { namesFor, normName, PlayerProfile, SEASONS } from '@/lib/playerProfiles'
+import TEST_2025 from '@/public/data/fantasy_test_2025.json'
 import { cleanName, fetchMatch, matchIdOf, matchPoints, MatchData, PlayerLine, tournamentIdOf, tournamentMatchIds } from '@/lib/cricheroes'
 
 const SQUADS = 'fantasy:squads:v2' // hash phone -> Squad
@@ -30,9 +31,9 @@ export const SLOTS: Array<{ id: SlotId; label: string; hint: string; count: numb
   { id: 'base', label: 'Base player · under 35', hint: 'One of the 8 under-35 base players', count: 1 },
   { id: 'base35', label: 'Base player · 35+', hint: 'One of the 8 base players aged 35+', count: 1 },
   { id: 'a', label: 'Sold above 2500', hint: 'The big buys', count: 1 },
-  { id: 'b', label: 'Sold 1500 – 2500', hint: '', count: 2 },
-  { id: 'c', label: 'Sold 500 – 1499', hint: '', count: 3 },
-  { id: 'd', label: 'Sold below 500', hint: 'The bargains', count: 3 },
+  { id: 'b', label: 'Sold 800 – 2500', hint: '', count: 2 },
+  { id: 'c', label: 'Sold 300 – 700', hint: '', count: 3 },
+  { id: 'd', label: 'Sold 50 – 200', hint: 'The bargains', count: 3 },
 ]
 export const RULES = { size: 11, budget: 11000, min35: 3 } as const
 
@@ -56,7 +57,8 @@ type LiveStore = {
   matches: Record<string, MatchData & { fetchedAt: number; error?: string }>
 }
 
-const slotFor = (price: number): SlotId => (price > 2500 ? 'a' : price >= 1500 ? 'b' : price >= 500 ? 'c' : 'd')
+// Prices are multiples of 100, so 701–799 and 201–299 never happen; they fall to the lower band.
+const slotFor = (price: number): SlotId => (price > 2500 ? 'a' : price >= 800 ? 'b' : price >= 300 ? 'c' : 'd')
 
 export function lockTime(): number | null {
   const t = Date.parse(process.env.FANTASY_LOCK_AT || '')
@@ -73,6 +75,8 @@ const saveLive = (s: LiveStore, mode: Mode = 'live') => kv.set(liveKey(mode), s)
 
 /** Pull new and live matches from CricHeroes, at most once a minute (or now, with force). */
 export async function refreshLive(force = false, mode: Mode = 'live') {
+  // Practice page: JCL 2025 scorecards saved in the repo (CricHeroes refuses requests from our servers).
+  if (mode === 'test') return { tournament: TEST_TOURNAMENT, extra: [], scannedAt: 0, error: null, matches: TEST_2025 as any } as LiveStore
   const s = await liveStore(mode)
   if (!s.tournament && !s.extra.length) return s
   if (!force && Date.now() - s.scannedAt < 60_000) return s
@@ -223,7 +227,7 @@ export async function pool(req: Request, mode: Mode = 'live'): Promise<PoolPlaye
     const teams = Object.keys(state.retentions || {}).length ? Object.keys(state.retentions) : ['Practice XI']
     const withdrawn = new Set((state.withdrawn || []).map((w: any) => normName(w.fullName)))
     // The 3 highest fair prices become the "above 2500" buys (2800/2700/2600); everyone else stays at
-    // or below 2500, so a legal team fits in the 11,000 purse.
+    // or below 2500.
     profiles
       .filter((p) => !out.has(p.key) && !withdrawn.has(p.key))
       .sort((a, b) => b.fairPrice - a.fairPrice)
