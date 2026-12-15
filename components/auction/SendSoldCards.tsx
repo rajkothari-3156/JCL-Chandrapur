@@ -1,9 +1,9 @@
 'use client'
 
-// After each sale, send the player their SOLD card as a JPEG image (no link) with a link to the Play
-// game. The JCL WhatsApp group gets one message per set: every card from that set as JPEGs plus a
-// summary. On a phone both open the share sheet with the images attached; on a laptop the images
-// download and the message is copied, so you attach and paste. Progress ticks live in this browser only.
+// After each sale, send the player their SOLD card as an image (no link) with a link to the Play game.
+// "Send card" opens that player's own WhatsApp chat with the message typed in and the card copied, so
+// you paste the image and send ("Share…" opens the phone's share sheet instead). The JCL WhatsApp group
+// gets one message per set: every card from that set plus a summary. Progress ticks live in this browser only.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { normName } from '@/lib/playerProfiles'
@@ -46,9 +46,12 @@ export function setMessage(no: number | null, sales: Array<{ fullName: string; t
   ].join('\n')
 }
 
-/** The card is drawn as PNG; WhatsApp gets a JPEG (smaller, shows as a photo). */
-async function jpegOf(src: string, name: string) {
+type Card = { jpg: File; png: Blob }
+
+/** The card is drawn as PNG (what the clipboard takes); shared files go as JPEG (smaller, shows as a photo). */
+async function cardOf(src: string, name: string): Promise<Card> {
   const blob = await (await fetch(src)).blob()
+  const png = blob.type === 'image/png' ? blob : null
   const bmp = await createImageBitmap(blob)
   const c = document.createElement('canvas')
   c.width = bmp.width
@@ -58,7 +61,8 @@ async function jpegOf(src: string, name: string) {
   ctx.fillRect(0, 0, c.width, c.height)
   ctx.drawImage(bmp, 0, 0)
   const jpg = await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('JPEG failed'))), 'image/jpeg', 0.9))
-  return new File([jpg], name, { type: 'image/jpeg' })
+  const pngOut = png || (await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('PNG failed'))), 'image/png')))
+  return { jpg: new File([jpg], name, { type: 'image/jpeg' }), png: pngOut }
 }
 
 function download(file: File) {
@@ -85,7 +89,7 @@ export default function SendSoldCards({ sold, regs, currentSet }: { sold: Sold; 
   const [setsShared, setSetsShared] = useState<Record<string, true>>({})
   const [origin, setOrigin] = useState('')
   const [showAll, setShowAll] = useState(false)
-  const [cards, setCards] = useState<Record<string, File | 'error'>>({})
+  const [cards, setCards] = useState<Record<string, Card | 'error'>>({})
   const started = useRef(new Set<string>())
   const [note, setNote] = useState<string | null>(null)
   const [groupLink, setGroupLink] = useState<string | null>(null)
@@ -134,7 +138,7 @@ export default function SendSoldCards({ sold, regs, currentSet }: { sold: Sold; 
     for (const s of sales.slice(0, 30)) {
       if (started.current.has(s.id)) continue
       started.current.add(s.id)
-      jpegOf(imageUrl(s), `jcl-2026-${slugFor(s.fullName)}.jpg`)
+      cardOf(imageUrl(s), `jcl-2026-${slugFor(s.fullName)}.jpg`)
         .then((f) => setCards((c) => ({ ...c, [s.id]: f })))
         .catch(() => setCards((c) => ({ ...c, [s.id]: 'error' })))
     }
@@ -152,7 +156,30 @@ export default function SendSoldCards({ sold, regs, currentSet }: { sold: Sold; 
   }, [sales])
 
   if (!sales.length) return null
-  const fileOf = (s: Sale) => (cards[s.id] instanceof File ? (cards[s.id] as File) : null)
+  const cardFor = (s: Sale) => (cards[s.id] && cards[s.id] !== 'error' ? (cards[s.id] as Card) : null)
+  const fileOf = (s: Sale) => cardFor(s)?.jpg || null
+  const chatLink = (s: Sale) => `https://wa.me/91${s.phone}?text=${encodeURIComponent(soldMessage(s, origin))}`
+
+  /** Runs inside the tap on the chat link: copy the card, then the link itself opens the player's chat. */
+  const openChat = (s: Sale) => {
+    setNote(null)
+    const card = cardFor(s)
+    if (!card) return
+    const name = firstName(s.fullName)
+    let copy: Promise<void>
+    try {
+      copy = navigator.clipboard.write([new ClipboardItem({ 'image/png': card.png })])
+    } catch (e) {
+      copy = Promise.reject(e)
+    }
+    copy
+      .then(() => setNote(`Card copied. In ${name}'s chat, paste it (long-press the message box → Paste, or Ctrl/Cmd+V on a laptop), then send.`))
+      .catch(() => {
+        download(card.jpg)
+        setNote(`Card saved as ${card.jpg.name}. In ${name}'s chat, attach it from your photos/downloads, then send.`)
+      })
+    tick(s.id, PROGRESS_KEY, setSent, true)
+  }
 
   const sendPlayer = async (s: Sale) => {
     setNote(null)
@@ -196,7 +223,7 @@ export default function SendSoldCards({ sold, regs, currentSet }: { sold: Sold; 
       <div className="flex items-center justify-between">
         <div>
           <div className="text-lg font-semibold">Share SOLD cards</div>
-          <div className="text-xs text-muted">JPEG card to each player · one message per set to the JCL group. Best from a phone.</div>
+          <div className="text-xs text-muted">Send card opens the player's WhatsApp chat with the card copied: paste it and send · one message per set to the JCL group.</div>
         </div>
         <div className="text-sm text-muted">{pending ? `${pending} player${pending === 1 ? '' : 's'} to send` : 'All players sent ✓'}</div>
       </div>
@@ -221,13 +248,30 @@ export default function SendSoldCards({ sold, regs, currentSet }: { sold: Sold; 
                     undo
                   </button>
                 )}
-                <button
-                  disabled={!ready}
-                  onClick={() => sendPlayer(s)}
-                  className={`rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-40 ${done ? 'border border-line text-muted' : 'bg-green-600 text-white hover:bg-green-500'}`}
-                >
-                  {cards[s.id] === 'error' ? 'Card failed' : !ready ? 'Preparing…' : done ? 'Sent ✓' : 'Send card'}
-                </button>
+                {s.phone.length === 10 && ready && (
+                  <button onClick={() => sendPlayer(s)} className="text-xs text-muted underline-offset-2 hover:text-fg hover:underline" title="Open the share sheet instead">
+                    Share…
+                  </button>
+                )}
+                {s.phone.length === 10 && ready ? (
+                  <a
+                    href={chatLink(s)}
+                    target="_blank"
+                    rel="noopener"
+                    onClick={() => openChat(s)}
+                    className={`rounded-lg px-3 py-2 text-sm font-semibold ${done ? 'border border-line text-muted' : 'bg-green-600 text-white hover:bg-green-500'}`}
+                  >
+                    {done ? 'Sent ✓' : 'Send card'}
+                  </a>
+                ) : (
+                  <button
+                    disabled={!ready}
+                    onClick={() => sendPlayer(s)}
+                    className={`rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-40 ${done ? 'border border-line text-muted' : 'bg-green-600 text-white hover:bg-green-500'}`}
+                  >
+                    {cards[s.id] === 'error' ? 'Card failed' : !ready ? 'Preparing…' : done ? 'Sent ✓' : 'Share card'}
+                  </button>
+                )}
               </li>
             )
           })}
