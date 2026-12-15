@@ -8,6 +8,7 @@ export type Day = { date: string; day: string }
 
 /** Practice nights. Each night has one slot per pair of teams (Group A team vs Group B team). */
 export const PRACTICE_DAYS: Day[] = [
+  { date: '2026-12-21', day: 'Monday' },
   { date: '2026-12-22', day: 'Tuesday' },
   { date: '2026-12-23', day: 'Wednesday' },
   { date: '2026-12-24', day: 'Thursday' },
@@ -46,12 +47,13 @@ export const KNOCKOUTS = [
 ]
 export const KNOCKOUT_DAY = TOURNAMENT_DAYS[TOURNAMENT_DAYS.length - 1]
 
-/** Practice pairings: one round per night, every Group A team meets a different Group B team. */
+/** Practice pairings, one round per night in PRACTICE_DAYS order: over the four nights every Group A team meets every Group B team once.
+ *  21 Dec was added later and takes the fourth round, so the 22–24 Dec pairings stay as first published. */
 export const PRACTICE_ROUNDS = [
+  [[2, 7], [1, 8], [4, 5], [3, 6]],
   [[1, 5], [2, 6], [3, 7], [4, 8]],
   [[3, 8], [4, 7], [1, 6], [2, 5]],
   [[4, 6], [3, 5], [2, 8], [1, 7]],
-  [[2, 7], [1, 8], [4, 5], [3, 6]],
 ]
 
 export type TeamColour = { name: string; hex: string; textColor: string }
