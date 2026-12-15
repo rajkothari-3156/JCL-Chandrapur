@@ -80,7 +80,7 @@ function Overlay() {
         {/* Sponsors: Media Partner fixed, the rest rotating */}
         <div className={`absolute right-8 ${edge} flex gap-3`}>
           {MEDIA.map((s) => (
-            <div key={s.name} className="w-[400px]"><SponsorTile s={s} h={118} /></div>
+            <div key={s.name} className="w-[400px]"><SponsorTile s={s} h={118} repeat={3} /></div>
           ))}
           {sponsor && (
             <div className={`w-[300px] transition-opacity duration-500 ${show ? 'opacity-100' : 'opacity-0'}`}>

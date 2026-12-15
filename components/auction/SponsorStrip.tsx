@@ -16,12 +16,23 @@ const byLogo = (a: Tile, b: Tile) => Number(!!b.logo) - Number(!!a.logo)
 export const TOP_SET = ROTATING.filter((s) => s.role !== 'Event Partner').sort(byLogo)
 export const BOTTOM_SET = ROTATING.filter((s) => s.role === 'Event Partner').sort(byLogo)
 
-export function SponsorTile({ s, h, big = false }: { s: Tile; h: number; big?: boolean }) {
+/** `repeat` lays the logo out that many times side by side (for the wide, fixed Media Partner tile); `named` adds the name to the header. */
+export function SponsorTile({ s, h, big = false, repeat = 1, named = false }: { s: Tile; h: number; big?: boolean; repeat?: number; named?: boolean }) {
   return (
     <div className="flex h-full flex-1 flex-col overflow-hidden rounded-xl border border-line bg-white shadow-lg" style={{ height: h }}>
-      <div className={`bg-ink py-1 text-center font-bold uppercase tracking-wider text-gold ${big ? 'text-[20px]' : 'text-[15px]'}`}>{s.role}</div>
+      <div className={`bg-ink py-1 text-center font-bold uppercase tracking-wider text-gold ${big ? 'text-[20px]' : 'text-[15px]'}`}>
+        {s.role}
+        {named && <span className="text-white"> : {s.name}</span>}
+      </div>
       <div className="relative flex min-h-0 flex-1 items-center justify-center p-2">
-        {s.logo ? (
+        {s.logo && repeat > 1 ? (
+          <div className="flex h-full w-full items-center justify-evenly gap-2">
+            {Array.from({ length: repeat }, (_, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={i} src={s.logo} alt={i ? '' : s.name} className="h-full min-w-0 object-contain" />
+            ))}
+          </div>
+        ) : s.logo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={s.logo} alt={s.name} className="absolute inset-2 h-[calc(100%-16px)] w-[calc(100%-16px)] object-contain" />
         ) : (
