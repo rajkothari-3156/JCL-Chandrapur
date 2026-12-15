@@ -54,7 +54,7 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
       { name: 'Sumit Jewellers', logo: '/sponsors/event-sumit-jewellers.jpeg' },
       { name: 'Maruti Group & CA Preetam Kochar', detail: 'Cotton Ginning & Pressing · CA firm', logo: '/sponsors/event-maruti-group.jpeg' },
       { name: 'AJ Traders', detail: 'Aniket Jain' },
-      { name: 'Rishabh Jain' },
+      { name: 'Rishabh Jain', detail: 'Om Traders · HP Petroleum', logo: '/sponsors/event-om-traders-hp.jpeg' },
       { name: 'Ashish Khajanchi' },
       { name: 'Amit Bhalgat' },
       { name: 'Bhupendra Kochar' },
