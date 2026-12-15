@@ -20,7 +20,10 @@ function initials(name: string) {
   return name
     .replace(/[^A-Za-z ]/g, ' ')
     .split(' ')
-    .filter(Boolean)
+    // skip honorifics, and 'Vivekji' counts as Vivek
+    .filter((w) => w && !/^(shri|smt|babu|ji)$/i.test(w))
+    .map((w) => w.replace(/ji$/i, ''))
+    .filter((w) => w)
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join('')
