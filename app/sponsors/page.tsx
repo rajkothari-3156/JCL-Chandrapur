@@ -16,18 +16,22 @@ const GRID: Record<SponsorGroup['size'], string> = {
   sm: 'grid-cols-2 md:grid-cols-4 lg:grid-cols-5',
 }
 const LOGO_H: Record<SponsorGroup['size'], string> = { lg: 'h-56', md: 'h-36', sm: 'h-28' }
+const NAME_MIN_H: Record<SponsorGroup['size'], string> = { lg: 'min-h-56', md: 'min-h-36', sm: 'min-h-28' }
 
-function initials(name: string) {
-  return name
-    .replace(/[^A-Za-z ]/g, ' ')
-    .split(' ')
-    // skip honorifics, and 'Vivekji' counts as Vivek
-    .filter((w) => w && !/^(shri|smt|babu|ji)$/i.test(w))
-    .map((w) => w.replace(/ji$/i, ''))
-    .filter((w) => w)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join('')
+/** Sponsors without a logo: the full name on white, with "Shri" set small above it. */
+function NameCard({ name, size }: { name: string; size: SponsorGroup['size'] }) {
+  const m = name.match(/^(Shri|Smt\.?)\s+(.*)$/i)
+  const title = m ? m[1] : null
+  const rest = m ? m[2] : name
+  const big = size === 'lg'
+  const fs = big ? (rest.length > 26 ? 'text-3xl' : rest.length > 18 ? 'text-4xl' : 'text-5xl') : rest.length > 22 ? 'text-xl' : rest.length > 14 ? 'text-2xl' : 'text-3xl'
+  return (
+    <div className={`flex flex-1 ${NAME_MIN_H[size]} flex-col items-center justify-center bg-white px-4 py-3 text-center`}>
+      {title && <span className={`font-semibold uppercase tracking-[0.3em] text-[#9A6A12] ${big ? 'text-sm' : 'text-[11px]'}`}>{title}</span>}
+      <span className={`font-display leading-[0.95] tracking-display text-[#13274A] ${fs}`}>{rest}</span>
+      <span className={`mt-2 h-0.5 rounded bg-gold ${big ? 'w-16' : 'w-10'}`} />
+    </div>
+  )
 }
 
 function SponsorTile({ s, size }: { s: Sponsor; size: SponsorGroup['size'] }) {
@@ -38,14 +42,15 @@ function SponsorTile({ s, size }: { s: Sponsor; size: SponsorGroup['size'] }) {
           <Image src={s.logo} alt={s.name} fill sizes="(min-width: 768px) 25vw, 50vw" className="object-contain p-3" />
         </div>
       ) : (
-        <div className={`flex ${LOGO_H[size]} items-center justify-center bg-gradient-to-br from-gold/25 via-surface to-surface`}>
-          <span className="font-display text-5xl tracking-display text-gold">{initials(s.name)}</span>
+        <NameCard name={s.name} size={size} />
+      )}
+      {/* a name card already shows the name; only its business line goes underneath */}
+      {(s.logo || s.detail) && (
+        <div className="border-t border-line px-3 py-2">
+          {s.logo && <div className="font-semibold leading-tight text-fg">{s.name}</div>}
+          {s.detail && <div className={s.logo ? 'text-xs text-muted' : 'text-sm font-semibold text-fg'}>{s.detail}</div>}
         </div>
       )}
-      <div className="border-t border-line px-3 py-2">
-        <div className="font-semibold leading-tight text-fg">{s.name}</div>
-        {s.detail && <div className="text-xs text-muted">{s.detail}</div>}
-      </div>
     </div>
   )
 }
