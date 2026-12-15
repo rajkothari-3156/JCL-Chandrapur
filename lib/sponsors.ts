@@ -41,16 +41,10 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
   one('water', 'Water Bottle Partner', { name: 'Jain Trading Company', logo: '/sponsors/water-bottle-jain-trading.jpeg' }),
   one('motm', 'Man of the Match Partner', { name: 'Kajri' }),
   one('taste', 'Official Taste Partner', { name: 'Chandralok Caterers', detail: 'Caterers · Banquet · Lawn · Decorators', logo: '/sponsors/sponsor-chandralok-caterers.jpeg' }),
-  {
-    id: 'supporters',
-    title: 'Sponsors',
-    size: 'md',
-    sponsors: [
-      { name: 'Raj Puglia', detail: 'Raj Construction / Mahaveer Transport Services', logo: '/sponsors/sponsor-raj-construction.jpeg' },
-      { name: 'Shyam Puglia' },
-      { name: 'Rahul Puglia' },
-    ],
-  },
+  one('medical', 'Medical Kit Sponsor', { name: 'Shyam Puglia' }),
+  one('presentation', 'Presentation Sponsor', { name: 'Rahul Puglia' }),
+  one('toss', 'Toss Sponsor', { name: 'Raj Puglia', detail: 'Raj Construction / Mahaveer Transport Services', logo: '/sponsors/sponsor-raj-construction.jpeg' }),
+  one('turf', 'Turf Sponsor', { name: 'Praful Traders' }),
   {
     id: 'event',
     title: 'Event Partners',
