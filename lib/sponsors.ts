@@ -35,7 +35,7 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
     ],
   },
   one('tshirt', 'T-shirt Sponsor', { name: 'Jain Hospital', logo: '/sponsors/tshirt-jain-hospital.jpeg' }),
-  one('awards', 'Awards Sponsor', { name: 'Shri Vivekji Jain' }),
+  one('awards', 'Awards Sponsor', { name: 'Shri Satpalji Jain VivekKumar Jain' }),
   one('auction', 'Auction Partner', { name: 'NMCRETE', logo: '/sponsors/auction-partner-nmcrete-full.jpeg', badge: '/sponsors/auction-partner-nmcrete.png' }),
   one('media', 'Media Partner', { name: 'Manidhari Industries', logo: '/sponsors/media-manidhari-industries.jpeg' }),
   one('gate', 'Entry Gate Partner', { name: 'Rajesh Jewellers', logo: '/sponsors/entry-gate-rajesh-jewellers.jpeg' }),
