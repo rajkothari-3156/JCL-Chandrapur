@@ -6,10 +6,11 @@ import { SPONSOR_GROUPS, Sponsor } from '@/lib/sponsors'
 
 const ROTATE_MS = 6000
 
-export type Tile = Sponsor & { role: string }
-const ALL: Tile[] = SPONSOR_GROUPS.flatMap((g) => g.sponsors.map((s) => ({ ...s, role: s.detail?.includes('Partner') || s.detail?.includes('Sponsor') ? s.detail! : g.title.replace(/s$/, '') })))
-export const MEDIA = ALL.filter((s) => s.detail === 'Media Partner')
-export const ROTATING = ALL.filter((s) => s.detail !== 'Media Partner')
+export type Tile = Sponsor & { role: string; group: string }
+const ALL: Tile[] = SPONSOR_GROUPS.flatMap((g) => g.sponsors.map((s) => ({ ...s, group: g.id, role: s.detail?.includes('Partner') || s.detail?.includes('Sponsor') ? s.detail! : g.title.replace(/s$/, '') })))
+// The media partner stays on screen the whole time; everyone else rotates.
+export const MEDIA = ALL.filter((s) => s.group === 'media')
+export const ROTATING = ALL.filter((s) => s.group !== 'media')
 // Headline sponsors on top, event partners at the bottom; logos first so the strips look full.
 const byLogo = (a: Tile, b: Tile) => Number(!!b.logo) - Number(!!a.logo)
 export const TOP_SET = ROTATING.filter((s) => s.role !== 'Event Partner').sort(byLogo)
