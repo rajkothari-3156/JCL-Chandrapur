@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { LogOut, Trophy, Lock, Check, Plus } from 'lucide-react'
 import { FanGate, useFan } from '@/components/fans/FanGate'
 import TeamLogo from '@/components/TeamLogo'
+import { PresentedBy } from '@/components/TitleSponsor'
 
 type SlotId = 'base' | 'base35' | 'a' | 'b' | 'c' | 'd'
 type Player = { key: string; name: string; role: string | null; team: string; photoUrl: string | null; cost: number; slot: SlotId; over35: boolean; points: number | null }
@@ -147,6 +148,7 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
           <div>
             <div className="text-xs uppercase tracking-[0.3em] text-gold">JCL 2026</div>
             <h1 className="font-display text-5xl tracking-display">Fantasy{test && <span className="text-gold"> · Test</span>}</h1>
+            <PresentedBy size={34} className="mt-2" />
           </div>
           {fan && (
             <button onClick={logout} className="flex items-center gap-1 text-sm text-muted hover:text-fg">

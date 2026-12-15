@@ -5,13 +5,15 @@
 import { Gavel, Play } from 'lucide-react'
 import { AuctionPartnerBadge } from '@/components/auction/AuctionPartner'
 import type { AuctionSettings } from '@/lib/auctionRules'
+import { TitleSponsorBadge } from '@/components/TitleSponsor'
 
 export function WelcomeScreen({ onRules }: { onRules: () => void }) {
   return (
     <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,#14233f_0%,#070b14_70%)] text-white">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/jcl-logo.jpg" alt="JCL" className="absolute left-10 top-6 w-[300px] mix-blend-screen [mask-image:radial-gradient(ellipse_at_center,#000_58%,transparent_74%)]" />
-      <div className="absolute right-12 top-10">
+      <div className="absolute right-12 top-10 flex flex-col items-end gap-4">
+        <TitleSponsorBadge logo={130} label={24} />
         <AuctionPartnerBadge logo={130} label={24} />
       </div>
       <div className="text-[40px] font-bold uppercase tracking-[0.4em] text-white/60">Jain Cricket League</div>
@@ -48,7 +50,10 @@ export function RulesScreen({ settings, teams, budget, onBegin }: { settings: Au
         <div className="font-display text-[110px] leading-none tracking-display">
           AUCTION <span className="text-gold">RULES</span>
         </div>
-        <AuctionPartnerBadge logo={110} label={22} />
+        <div className="flex gap-4">
+          <TitleSponsorBadge logo={110} label={22} />
+          <AuctionPartnerBadge logo={110} label={22} />
+        </div>
       </div>
       <div className="mt-14 grid flex-1 grid-flow-col grid-cols-2 grid-rows-4 content-start gap-x-16 gap-y-14">
         {rules.map(([big, small], i) => (

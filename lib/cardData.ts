@@ -5,6 +5,17 @@ import { getProfiles } from '@/lib/profilesServer'
 import { normName, PlayerProfile, verdict, Verdict } from '@/lib/playerProfiles'
 import { teamLogo } from '@/lib/teams'
 
+/** A file from /public as a data URL (the card renderer can't load relative URLs). */
+export async function imageDataUrl(req: Request, path: string): Promise<string | null> {
+  try {
+    const res = await fetch(new URL(path, req.url), { cache: 'force-cache' })
+    if (!res.ok) return null
+    return `data:image/jpeg;base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}`
+  } catch {
+    return null
+  }
+}
+
 /** Team logo from /public as a data URL, or null when the team has none. */
 export async function teamLogoDataUrl(req: Request, team: string | null): Promise<string | null> {
   const path = team ? teamLogo(team) : null

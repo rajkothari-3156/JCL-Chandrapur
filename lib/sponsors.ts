@@ -24,6 +24,7 @@ export type SponsorGroup = {
 const one = (id: string, title: string, sponsor: Sponsor): SponsorGroup => ({ id, title, size: 'lg', sponsors: [sponsor] })
 
 export const SPONSOR_GROUPS: SponsorGroup[] = [
+  one('title', 'Title Sponsor', { name: 'Jain Brothers Cricket Club', detail: 'JBCC · JCL Season 4', logo: '/sponsors/title-jbcc.jpeg' }),
   {
     id: 'food',
     title: 'Food Sponsor',

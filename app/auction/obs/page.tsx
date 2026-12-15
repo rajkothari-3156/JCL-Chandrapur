@@ -4,7 +4,7 @@
 // Open full screen on the streaming laptop (press F). Press C for camera settings.
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { StealMeter } from '@/components/auction/AnalystGraphics'
-import { BOTTOM_SET, MEDIA, SponsorStrip, SponsorTile, TOP_SET } from '@/components/auction/SponsorStrip'
+import { BOTTOM_SET, MEDIA, SponsorStrip, SponsorTile, TITLE, TOP_SET } from '@/components/auction/SponsorStrip'
 import { PlayerPhoto, useAuctionFeed, useStage } from '@/components/auction/useAuctionFeed'
 import { AvailabilityNote } from '@/components/auction/AvailabilityNote'
 import TeamLogo from '@/components/TeamLogo'
@@ -101,10 +101,16 @@ export default function BroadcastPage() {
         <div className="flex h-full w-full flex-col bg-ink">
           {/* Top sponsors */}
           <div className="flex gap-3 p-3" style={{ height: TOP }}>
-            <div className="flex w-[260px] shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-surface">
-              <div className="font-display text-[64px] leading-none tracking-display text-gold">JCL</div>
-              <div className="text-[22px] font-bold tracking-[0.3em] text-white">AUCTION 2026</div>
-            </div>
+            {TITLE.length > 0 ? (
+              <div className="flex w-[300px] shrink-0">
+                <SponsorTile s={TITLE[0]} h={TOP - 24} big />
+              </div>
+            ) : (
+              <div className="flex w-[260px] shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-surface">
+                <div className="font-display text-[64px] leading-none tracking-display text-gold">JCL</div>
+                <div className="text-[22px] font-bold tracking-[0.3em] text-white">AUCTION 2026</div>
+              </div>
+            )}
             <SponsorStrip list={TOP_SET} count={5} h={TOP - 24} />
           </div>
 

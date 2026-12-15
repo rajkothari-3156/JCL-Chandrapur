@@ -14,6 +14,7 @@ import { verdict, type PublicProfile } from '@/lib/playerProfiles'
 import { AuctionPartnerBadge, SoldBackdrop } from '@/components/auction/AuctionPartner'
 import { SetColumn } from '@/components/auction/SetBoard'
 import { AvailabilityNote } from '@/components/auction/AvailabilityNote'
+import { TitleSponsorBadge } from '@/components/TitleSponsor'
 
 const W = 1920
 const H = 1080
@@ -62,6 +63,7 @@ export default function PresentPage() {
                 <div className="text-[22px] uppercase tracking-[0.25em] text-white/60">Sold</div>
                 <div className="font-display text-[52px] leading-none text-gold">{soldCount}</div>
               </div>
+              <TitleSponsorBadge logo={130} label={24} />
               <AuctionPartnerBadge logo={130} label={24} />
             </div>
           </div>
@@ -142,6 +144,7 @@ export default function PresentPage() {
         {celebrate && sold && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-ink/95">
             <SoldBackdrop />
+            <div className="absolute bottom-10 left-10"><TitleSponsorBadge logo={130} label={24} /></div>
             <div className="relative text-center text-white">
               <div className="font-display text-[150px] leading-none tracking-display text-gold">SOLD!</div>
               <div className="mt-4 text-[84px] font-bold leading-none">{soldProfile?.fullName || sold.name}</div>

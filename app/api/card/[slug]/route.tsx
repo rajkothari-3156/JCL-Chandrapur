@@ -1,5 +1,7 @@
 import { ImageResponse } from 'next/og'
-import { cardData, displayFont, photoDataUrl, teamLogoDataUrl } from '@/lib/cardData'
+import { cardData, displayFont, imageDataUrl, photoDataUrl, teamLogoDataUrl } from '@/lib/cardData'
+
+const TITLE_LOGO = '/sponsors/title-jbcc.jpeg'
 import { TONE } from '@/lib/playerProfiles'
 
 export const runtime = 'nodejs'
@@ -12,7 +14,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
   const data = await cardData(req, params.slug)
   if (!data) return new Response('Player not found', { status: 404 })
   const { profile: p, status, team, price, verdict } = data
-  const [photo, font, logo] = await Promise.all([photoDataUrl(p.photoUrl), displayFont(), teamLogoDataUrl(req, team)])
+  const [photo, font, logo, sponsor] = await Promise.all([photoDataUrl(p.photoUrl), displayFont(), teamLogoDataUrl(req, team), imageDataUrl(req, TITLE_LOGO)])
   const D = font ? 'Bebas' : 'sans-serif'
   const initials = p.fullName
     .split(/\s+/)
@@ -55,7 +57,19 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
             <div style={{ fontFamily: D, fontSize: 54, letterSpacing: 2, color: '#FBBF24' }}>JCL 2026</div>
             <div style={{ fontSize: 22, letterSpacing: 6, color: '#A7B4C8', fontWeight: 700 }}>JAIN CRICKET LEAGUE · CHANDRAPUR</div>
           </div>
-          {p.serialNumber ? <div style={{ fontFamily: D, fontSize: 48, color: '#A7B4C8' }}>{`#${p.serialNumber}`}</div> : null}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
+            {p.serialNumber ? <div style={{ fontFamily: D, fontSize: 48, color: '#A7B4C8' }}>{`#${p.serialNumber}`}</div> : null}
+            {sponsor ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 16px 6px 6px', borderRadius: 60, background: '#FFFFFF' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={sponsor} width={84} height={84} style={{ width: 84, height: 84, borderRadius: 42 }} alt="" />
+                <div style={{ display: 'flex', flexDirection: 'column', color: '#13274A', fontSize: 17, fontWeight: 700, letterSpacing: 2, lineHeight: 1.15 }}>
+                  <div>TITLE</div>
+                  <div>SPONSOR</div>
+                </div>
+              </div>
+            ) : null}
+          </div>
         </div>
 
         {/* photo */}

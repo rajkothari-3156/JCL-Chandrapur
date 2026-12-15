@@ -8,6 +8,7 @@ import { Trophy, LogOut, Lock, Gavel } from 'lucide-react'
 import { FanGate, useFan } from '@/components/fans/FanGate'
 import { BulkPredictions } from '@/components/fans/BulkPredictions'
 import { PREMIUM_FROM } from '@/lib/playerProfiles'
+import { PresentedBy } from '@/components/TitleSponsor'
 
 type Feed = {
   now: number
@@ -58,6 +59,7 @@ export default function PlayPage() {
           <div>
             <div className="text-base font-bold uppercase tracking-[0.25em] text-brand-soft sm:text-lg">JCL 2026 · Auction night</div>
             <h1 className="font-display text-5xl leading-none tracking-display">Call the bid</h1>
+            <PresentedBy size={34} className="mt-3" />
           </div>
           {fan && (
             <button onClick={logout} className="flex items-center gap-1 text-xs text-muted hover:text-fg" aria-label="Log out">

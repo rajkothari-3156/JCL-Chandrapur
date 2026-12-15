@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Navbar from '@/components/layout/Navbar'
 import PageHeader from '@/components/layout/PageHeader'
 import { SPONSOR_GROUPS, Sponsor, SponsorGroup } from '@/lib/sponsors'
+import { TITLE_SPONSOR } from '@/components/TitleSponsor'
 
 export const metadata: Metadata = {
   title: 'Sponsors · JCL 2026',
@@ -70,8 +71,21 @@ export default function SponsorsPage() {
           title="Our Sponsors"
           subtitle="Five years, one tournament, one family. Thank you to everyone who makes JCL possible."
         />
+        {TITLE_SPONSOR && (
+          <section className="mb-12 flex flex-col items-center gap-6 rounded-2xl border border-gold/40 bg-gradient-to-br from-gold/15 via-surface to-surface p-6 text-center sm:flex-row sm:text-left md:p-8">
+            {TITLE_SPONSOR.logo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={TITLE_SPONSOR.logo} alt={TITLE_SPONSOR.name} className="h-44 w-44 shrink-0 rounded-full bg-white object-contain shadow-xl md:h-52 md:w-52" />
+            )}
+            <div>
+              <div className="eyebrow">Title Sponsor · JCL Season 4</div>
+              <h2 className="mt-3 font-display text-4xl tracking-display text-fg md:text-6xl">{TITLE_SPONSOR.name}</h2>
+              <p className="mt-2 text-muted">JCL 2026 is presented by JBCC.</p>
+            </div>
+          </section>
+        )}
         <div className="space-y-10">
-          {runs(SPONSOR_GROUPS.filter((g) => g.sponsors.length)).map((run) =>
+          {runs(SPONSOR_GROUPS.filter((g) => g.sponsors.length && g.id !== 'title')).map((run) =>
             run.length > 1 || run[0].sponsors.length === 1 ? (
               // Sponsor types with one sponsor each: their own block, side by side
               <div key={run[0].id} className="grid gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3">

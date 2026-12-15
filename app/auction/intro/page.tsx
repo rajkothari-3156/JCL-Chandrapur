@@ -318,6 +318,11 @@ export default function AuctionIntroPage() {
                   <div className="ai-logo-shine" />
                 </div>
               </div>
+              <div className="ai-rise mt-2 flex items-center gap-4" style={{ animationDelay: '1.2s' }}>
+                <span className="text-sm font-semibold uppercase tracking-[0.4em] text-white/70 md:text-xl">Presented by</span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/sponsors/title-jbcc.jpeg" alt="Jain Brothers Cricket Club" className="h-16 w-16 rounded-full bg-white object-contain shadow-[0_0_30px_rgba(251,191,36,0.5)] md:h-24 md:w-24" />
+              </div>
               {phase === 'end' && (
                 <div className="ai-rise mt-4 flex flex-wrap justify-center gap-3">
                   {fromPresent ? (
@@ -429,7 +434,7 @@ const CSS = `
 @keyframes ai-gavel { 0% { transform: rotate(-70deg) translateY(-60px); opacity: 0; } 60% { transform: rotate(8deg); opacity: 1; } 100% { transform: rotate(0); opacity: 1; } }
 .ai-pulse { animation-name: ai-slam, ai-shimmer, ai-pulse; animation-duration: 0.9s, 2.4s, 0.469s; animation-delay: 0s, 0.6s, 0.9s; animation-iteration-count: 1, infinite, infinite; animation-timing-function: cubic-bezier(.2,.9,.3,1.2), ease-in-out, ease-out; animation-fill-mode: both, none, none; }
 @keyframes ai-pulse { 0% { transform: scale(1.04); } 100% { transform: scale(1); } }
-.ai-logo-wrap { position: relative; width: min(64vh, 82vw); aspect-ratio: 2048 / 1956; animation: ai-logo-in 1.6s cubic-bezier(.16,1,.3,1) both, ai-float 5s ease-in-out 1.8s infinite; }
+.ai-logo-wrap { position: relative; width: min(56vh, 76vw); aspect-ratio: 2048 / 1956; animation: ai-logo-in 1.6s cubic-bezier(.16,1,.3,1) both, ai-float 5s ease-in-out 1.8s infinite; }
 .ai-logo { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: screen; -webkit-mask-image: radial-gradient(ellipse at center, #000 58%, transparent 74%); mask-image: radial-gradient(ellipse at center, #000 58%, transparent 74%); animation: ai-logo-glow 2.4s ease-in-out 1.6s infinite; }
 @keyframes ai-logo-in {
   0% { transform: scale(0.25) rotate(-12deg); opacity: 0; filter: blur(24px) brightness(3); }
