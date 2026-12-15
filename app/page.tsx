@@ -46,7 +46,8 @@ export default function Home() {
             <div className="absolute -right-24 top-10 h-72 w-72 rotate-12 rounded-3xl border-[24px] border-gold/10" />
             <div className="absolute -left-16 bottom-0 h-56 w-56 -rotate-6 rounded-3xl bg-brand/10" />
           </div>
-          <div className="container-page relative py-20 md:py-28">
+          <div className="container-page relative flex flex-col-reverse items-center gap-6 py-16 md:flex-row md:justify-between md:py-24">
+            <div className="w-full">
             <span className="eyebrow">Jain Cricket League · Chandrapur</span>
             <h1 className="mt-6 font-display text-7xl leading-[0.9] tracking-display text-fg sm:text-8xl md:text-[10rem]">
               JCL <span className="text-gold">2026</span>
@@ -63,6 +64,13 @@ export default function Home() {
                 See registered players
               </Link>
             </div>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/jcl-logo.jpg"
+              alt="JCL — Jain Cricket League"
+              className="w-64 shrink-0 mix-blend-screen sm:w-80 md:w-[26rem] [mask-image:radial-gradient(ellipse_at_center,#000_58%,transparent_74%)]"
+            />
           </div>
         </section>
 
