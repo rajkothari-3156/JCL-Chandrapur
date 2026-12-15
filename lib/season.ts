@@ -60,12 +60,12 @@ export type TeamColour = { name: string; hex: string; textColor: string }
 export const TEAM_COLOURS: TeamColour[] = [
   { name: 'Orange', hex: '#FF6B35', textColor: '#000000' },
   { name: 'Yellow', hex: '#FFD23F', textColor: '#000000' },
-  { name: 'Royal Blue', hex: '#0047AB', textColor: '#FFFFFF' },
+  { name: 'Sky Blue', hex: '#87BFEA', textColor: '#000000' },
+  { name: 'Navy Blue', hex: '#1B2340', textColor: '#FFFFFF' },
   { name: 'Red', hex: '#DC143C', textColor: '#FFFFFF' },
   { name: 'Black', hex: '#000000', textColor: '#FFFFFF' },
   { name: 'White', hex: '#FFFFFF', textColor: '#000000' },
-  { name: 'Grey', hex: '#808080', textColor: '#FFFFFF' },
-  { name: 'Dark Green', hex: '#006400', textColor: '#FFFFFF' },
+  { name: 'Light Grey', hex: '#A8A9AD', textColor: '#000000' },
 ]
 
 export const prettyDate = (iso: string) =>
