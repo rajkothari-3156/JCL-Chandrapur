@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Users, Gavel, BarChart3, ArrowRight, Trophy, CalendarDays } from 'lucide-react'
 import Navbar from '@/components/layout/Navbar'
+import { PresentedBy } from '@/components/TitleSponsor'
 import Footer from '@/components/layout/Footer'
 
 const REGISTER_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSduJMBHaKOGQPCUtZKvnyHEVzBUFmYklrSDqXMOuCHHrrRYgA/viewform'
@@ -52,6 +53,7 @@ export default function Home() {
             <h1 className="mt-6 font-display text-7xl leading-[0.9] tracking-display text-fg sm:text-8xl md:text-[10rem]">
               JCL <span className="text-gold">2026</span>
             </h1>
+            <PresentedBy className="mt-5" size={52} />
             <p className="mt-6 max-w-2xl text-lg text-muted md:text-xl">
               Registrations are open. Track every player, relive past seasons, and follow the auction live.
             </p>

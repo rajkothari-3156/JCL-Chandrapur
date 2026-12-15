@@ -8,7 +8,7 @@ import React, { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import TeamLogo from '@/components/TeamLogo'
 import { useStage } from '@/components/auction/useAuctionFeed'
-import { MEDIA, ROTATING, SponsorTile, Tile } from '@/components/auction/SponsorStrip'
+import { MEDIA, ROTATING, SponsorTile, TITLE, Tile } from '@/components/auction/SponsorStrip'
 import { AUCTION_PARTNER } from '@/components/auction/AuctionPartner'
 
 const W = 1920
@@ -79,6 +79,9 @@ function Overlay() {
 
         {/* Sponsors: Media Partner fixed, the rest rotating */}
         <div className={`absolute right-8 ${edge} flex gap-3`}>
+          {TITLE.map((s) => (
+            <div key={s.name} className="w-[220px]"><SponsorTile s={s} h={118} /></div>
+          ))}
           {MEDIA.map((s) => (
             <div key={s.name} className="w-[400px]"><SponsorTile s={s} h={118} repeat={3} /></div>
           ))}

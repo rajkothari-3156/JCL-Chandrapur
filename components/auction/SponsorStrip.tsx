@@ -10,7 +10,9 @@ export type Tile = Sponsor & { role: string; group: string }
 const ALL: Tile[] = SPONSOR_GROUPS.flatMap((g) => g.sponsors.map((s) => ({ ...s, group: g.id, role: s.detail?.includes('Partner') || s.detail?.includes('Sponsor') ? s.detail! : g.title.replace(/s$/, '') })))
 // The media partner stays on screen the whole time; everyone else rotates.
 export const MEDIA = ALL.filter((s) => s.group === 'media')
-export const ROTATING = ALL.filter((s) => s.group !== 'media')
+// The title sponsor has its own fixed spot on every screen, so it never rotates.
+export const TITLE = ALL.filter((s) => s.group === 'title')
+export const ROTATING = ALL.filter((s) => s.group !== 'media' && s.group !== 'title')
 // Headline sponsors on top, event partners at the bottom; logos first so the strips look full.
 const byLogo = (a: Tile, b: Tile) => Number(!!b.logo) - Number(!!a.logo)
 export const TOP_SET = ROTATING.filter((s) => s.role !== 'Event Partner').sort(byLogo)
