@@ -186,6 +186,10 @@ export default function AuctionIntroPage() {
     }
   }, [loadingAudio])
 
+  useEffect(() => {
+    if (phase === 'logo') burstRef.current++
+  }, [phase])
+
   const skip = () => {
     cancelAnimationFrame(rafRef.current)
     engineRef.current?.stop()
@@ -206,7 +210,7 @@ export default function AuctionIntroPage() {
   }, [phase, start])
 
   const started = phase !== 'idle' || engineRef.current !== null
-  const bright = ['jcl', 'season', 'teams', 'legends', 'begin', 'end'].includes(phase)
+  const bright = ['jcl', 'season', 'teams', 'legends', 'begin', 'logo', 'end'].includes(phase)
   const names = players.length ? players : ['JCL 2026']
 
   return (
@@ -292,7 +296,7 @@ export default function AuctionIntroPage() {
             </div>
           )}
 
-          {(phase === 'begin' || phase === 'end') && (
+          {phase === 'begin' && (
             <div key="begin" className="relative flex flex-col items-center">
               <div className="ai-ring" />
               <div className="ai-ring" style={{ animationDelay: '0.15s' }} />
@@ -300,8 +304,22 @@ export default function AuctionIntroPage() {
               <Gavel className="ai-gavel mb-2 h-20 w-20 text-gold drop-shadow-[0_0_25px_rgba(251,191,36,0.8)] md:h-32 md:w-32" />
               <div className="font-display text-4xl uppercase tracking-[0.3em] text-white md:text-7xl">Let the auction</div>
               <div className="ai-gold ai-shimmer ai-pulse font-display leading-[0.85] text-[30vw] md:text-[22vw]">Begin</div>
+            </div>
+          )}
+          {(phase === 'logo' || phase === 'end') && (
+            <div key="logo" className="relative flex flex-col items-center">
+              <div className="relative">
+                <div className="ai-halo" />
+                <div className="ai-ring" />
+                <div className="ai-ring" style={{ animationDelay: '0.2s' }} />
+                <div className="ai-logo-wrap">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/jcl-logo.jpg" alt="JCL — Jain Cricket League" className="ai-logo" />
+                  <div className="ai-logo-shine" />
+                </div>
+              </div>
               {phase === 'end' && (
-                <div className="ai-rise mt-6 flex flex-wrap justify-center gap-3">
+                <div className="ai-rise mt-4 flex flex-wrap justify-center gap-3">
                   {fromPresent ? (
                     <Link href="/auction/present?stage=rules" className="btn-primary inline-flex items-center gap-2 rounded-lg bg-gold px-6 py-3 font-semibold text-black hover:bg-gold-soft">
                       <Gavel className="h-5 w-5" /> Start auction
@@ -411,6 +429,21 @@ const CSS = `
 @keyframes ai-gavel { 0% { transform: rotate(-70deg) translateY(-60px); opacity: 0; } 60% { transform: rotate(8deg); opacity: 1; } 100% { transform: rotate(0); opacity: 1; } }
 .ai-pulse { animation-name: ai-slam, ai-shimmer, ai-pulse; animation-duration: 0.9s, 2.4s, 0.469s; animation-delay: 0s, 0.6s, 0.9s; animation-iteration-count: 1, infinite, infinite; animation-timing-function: cubic-bezier(.2,.9,.3,1.2), ease-in-out, ease-out; animation-fill-mode: both, none, none; }
 @keyframes ai-pulse { 0% { transform: scale(1.04); } 100% { transform: scale(1); } }
+.ai-logo-wrap { position: relative; width: min(64vh, 82vw); aspect-ratio: 2048 / 1956; animation: ai-logo-in 1.6s cubic-bezier(.16,1,.3,1) both, ai-float 5s ease-in-out 1.8s infinite; }
+.ai-logo { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: screen; -webkit-mask-image: radial-gradient(ellipse at center, #000 58%, transparent 74%); mask-image: radial-gradient(ellipse at center, #000 58%, transparent 74%); animation: ai-logo-glow 2.4s ease-in-out 1.6s infinite; }
+@keyframes ai-logo-in {
+  0% { transform: scale(0.25) rotate(-12deg); opacity: 0; filter: blur(24px) brightness(3); }
+  55% { transform: scale(1.07) rotate(1.5deg); opacity: 1; filter: blur(0) brightness(1.6); }
+  75% { transform: scale(0.98) rotate(0); filter: brightness(1.1); }
+  100% { transform: none; opacity: 1; filter: none; }
+}
+@keyframes ai-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2vh); } }
+@keyframes ai-logo-glow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(251,191,36,0)); } 50% { filter: drop-shadow(0 0 28px rgba(251,191,36,0.45)); } }
+.ai-logo-shine { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.85) 50%, transparent 62%); background-size: 250% 100%; background-repeat: no-repeat; -webkit-mask-image: radial-gradient(ellipse at center, #000 50%, transparent 70%); mask-image: radial-gradient(ellipse at center, #000 50%, transparent 70%); animation: ai-shine 3.2s ease-in-out 1.1s infinite; }
+@keyframes ai-shine { 0% { background-position: 150% 0; } 45%, 100% { background-position: -60% 0; } }
+.ai-halo { position: absolute; inset: 0; margin: auto; width: 80%; aspect-ratio: 1; border-radius: 9999px; background: conic-gradient(from 0deg, #f97316, #facc15, #22c55e, #06b6d4, #6366f1, #ec4899, #f97316); filter: blur(60px); opacity: 0; animation: ai-halo-in 1.6s ease-out 0.2s forwards, ai-spin 9s linear infinite; }
+@keyframes ai-halo-in { to { opacity: 0.5; } }
+@keyframes ai-spin { from { rotate: 0deg; } to { rotate: 360deg; } }
 .ai-beam {
   position: absolute; bottom: -10vh; width: 30vw; height: 140vh; transform-origin: 50% 100%;
   background: linear-gradient(to top, rgba(253,230,138,0.28), rgba(253,230,138,0.06) 55%, transparent 80%);

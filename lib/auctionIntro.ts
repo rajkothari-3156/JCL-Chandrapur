@@ -6,7 +6,7 @@
 export const VOICE_LINES = ['01-ladies', '02-welcome', '03-season', '04-teams', '05-legends', '06-let', '07-begin'] as const
 type LineId = (typeof VOICE_LINES)[number]
 
-export type IntroPhase = 'idle' | 'ladies' | 'jcl' | 'season' | 'teams' | 'legends' | 'let' | 'begin' | 'end'
+export type IntroPhase = 'idle' | 'ladies' | 'jcl' | 'season' | 'teams' | 'legends' | 'let' | 'begin' | 'logo' | 'end'
 export type IntroCue = { at: number; phase?: IntroPhase; hit?: 'braam' | 'impact' | 'drop' }
 
 // < 1 lowers pitch but also slows delivery; much below ~0.93 the announcer starts to sound tired,
@@ -223,8 +223,8 @@ export class AuctionIntro {
       { at: tLegends, phase: 'legends' },
       { at: tLet - 0.2, phase: 'let' },
       { at: tDrop, phase: 'begin', hit: 'drop' },
-      { at: tOutro, hit: 'braam' },
-      { at: tOutro + 1.2, phase: 'end' },
+      { at: tOutro, phase: 'logo', hit: 'braam' }, // the JCL logo lands on the closing braam
+      { at: tOutro + 3.6, phase: 'end' },
     ]
     return { cues, end }
   }

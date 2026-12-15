@@ -9,6 +9,8 @@ import type { AuctionSettings } from '@/lib/auctionRules'
 export function WelcomeScreen({ onRules }: { onRules: () => void }) {
   return (
     <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,#14233f_0%,#070b14_70%)] text-white">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/jcl-logo.jpg" alt="JCL" className="absolute left-10 top-6 w-[300px] mix-blend-screen [mask-image:radial-gradient(ellipse_at_center,#000_58%,transparent_74%)]" />
       <div className="absolute right-12 top-10">
         <AuctionPartnerBadge logo={130} label={24} />
       </div>
