@@ -62,7 +62,7 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
       { name: 'Deepak Shashikumar Jain', detail: 'Siddharth Jain' },
       { name: 'Anup Khatod', logo: '/sponsors/event-anup-traders.jpeg', detail: 'Anup Traders · AT Gold' },
       { name: 'Gautam Kothari' },
-      { name: 'New Young Restaurant' },
+      { name: 'New Young Restaurant', detail: 'Since 1974', logo: '/sponsors/event-new-young-restaurant.jpeg' },
     ],
   },
 ]
