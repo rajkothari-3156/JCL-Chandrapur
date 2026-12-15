@@ -28,6 +28,7 @@ const thumb = (url: string | null) => {
   const id = url?.match(/[?&]id=([\w-]+)/)?.[1] || url?.match(/\/d\/([\w-]+)/)?.[1]
   return id ? `https://lh3.googleusercontent.com/d/${id}=w120-h120-c` : null
 }
+const SHORT: Record<SlotId, string> = { base: 'Base · under 35', base35: 'Base · 35+', a: 'Above 2500', b: '800 – 2500', c: '300 – 700', d: '50 – 200' }
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
 
 /** The Fantasy game. `test` = the practice copy on /fantasy/test (own squads, JCL 2025 points). */
@@ -42,6 +43,7 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [loadedSquad, setLoadedSquad] = useState(false)
+  const [slotTab, setSlotTab] = useState<SlotId>('base')
 
   const load = useCallback(async () => {
     const j: Data = await (await fetch(api, { cache: 'no-store' })).json()
@@ -78,6 +80,16 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
   const locked = !!data?.locked
   const scoringOn = !!data?.leaderboard?.scoring
 
+  // Open on the first range that has players and still needs picks (once, when players first arrive).
+  const [slotChosen, setSlotChosen] = useState(false)
+  useEffect(() => {
+    if (slotChosen || players.length === 0 || slots.length === 0) return
+    const first = slots.find((s) => inSlot(s.id) < s.count && players.some((p) => p.slot === s.id)) || slots.find((s) => players.some((p) => p.slot === s.id))
+    if (first) setSlotTab(first.id)
+    setSlotChosen(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [players, slots, slotChosen])
+
   const toggle = (p: Player) => {
     setMsg(null)
     if (locked) return
@@ -91,6 +103,11 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
     if (s && inSlot(p.slot) >= s.count) return setMsg({ ok: false, text: `“${s.label}” is full — remove one there first` })
     if (p.cost > left) return setMsg({ ok: false, text: `Not enough points for ${p.name} (${left} left)` })
     setPicks([...picks, p.key])
+    if (s && inSlot(p.slot) + 1 >= s.count) {
+      const at = slots.findIndex((x) => x.id === p.slot)
+      const next = [...slots.slice(at + 1), ...slots.slice(0, at)].find((x) => inSlot(x.id) < x.count)
+      if (next) setSlotTab(next.id)
+    }
   }
 
   const save = async () => {
@@ -189,8 +206,27 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
             )}
 
             {tab === 'pick' && (
-              <section className="space-y-5">
-                {slots.map((s) => {
+              <section className="space-y-4">
+                <div className="grid grid-cols-3 gap-1.5">
+                  {slots.map((s) => {
+                    const n = inSlot(s.id)
+                    const on = slotTab === s.id
+                    return (
+                      <button
+                        key={s.id}
+                        onClick={() => setSlotTab(s.id)}
+                        className={`rounded-lg border px-2 py-1.5 text-center leading-tight ${on ? 'border-gold bg-gold text-ink' : 'border-line bg-surface text-fg'}`}
+                      >
+                        <div className="text-xs font-semibold">{SHORT[s.id]}</div>
+                        <div className={`text-[11px] font-bold ${on ? 'text-ink/70' : n === s.count ? 'text-green-400' : 'text-gold'}`}>
+                          {n === s.count ? '✓ ' : ''}
+                          {n}/{s.count}
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+                {slots.filter((s) => s.id === slotTab).map((s) => {
                   const list = players.filter((p) => p.slot === s.id)
                   const n = inSlot(s.id)
                   return (
