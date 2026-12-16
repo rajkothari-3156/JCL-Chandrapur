@@ -147,7 +147,7 @@ export default function TeamSetup({
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {(
           [
-            ['squadSize', 'Squad size (incl. base players)'],
+            ['squadSize', 'Minimum squad size (incl. base players)'],
             ['minBid', 'Minimum bid'],
             ['feeBelow35', `Base fee · ${SLOT_LABEL.below35}`],
             ['fee35', `Base fee · ${SLOT_LABEL['35plus']}`],
