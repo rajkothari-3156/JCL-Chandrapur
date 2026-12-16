@@ -433,7 +433,9 @@ export default function RegistrationsPage() {
     <>
       <Navbar />
       <main className="container-page py-10 md:py-14">
+      <h1 className="hidden print:mb-2 print:block print:text-[14pt] print:font-bold">JCL 2026 · Registered players ({data.length})</h1>
       <div>
+        <div className="print:hidden">
         <PageHeader
           eyebrow="JCL 2026 · Registrations"
           title="Players"
@@ -449,8 +451,9 @@ export default function RegistrationsPage() {
             </a>
           }
         />
+        </div>
 
-        <div className="mb-5 flex flex-wrap items-center gap-3">
+        <div className="mb-5 flex flex-wrap items-center gap-3 print:hidden">
           <label className="w-full md:w-80">
           <span className="sr-only">Search players</span>
           <input
@@ -499,8 +502,8 @@ export default function RegistrationsPage() {
         )}
 
         {!loading && !error && (
-          <div className="panel overflow-x-auto">
-            <table className="table-base">
+          <div className="panel overflow-x-auto print:overflow-visible print:rounded-none print:border-0">
+            <table className="table-base print-compact">
               <thead>
                 <tr>
                   <th className="px-3 py-2 text-left">#</th>

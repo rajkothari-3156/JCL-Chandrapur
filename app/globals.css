@@ -112,4 +112,20 @@
     background: #fff !important;
     color: #000 !important;
   }
+  @page { size: A4; margin: 8mm; }
+  /* Players list: tight rows so ~30 fit on a page */
+  .print-compact { width: 100%; border-collapse: collapse; }
+  .print-compact th, .print-compact td {
+    padding: 1.5px 5px !important;
+    font-size: 8.5pt !important;
+    line-height: 1.15 !important;
+    white-space: nowrap;
+    border-bottom: 0.5px solid #ccc !important;
+    color: #000 !important;
+  }
+  .print-compact * { color: #000 !important; }
+  .print-compact th { font-size: 7.5pt !important; }
+  .print-compact img { width: 24px !important; height: 24px !important; }
+  .print-compact tr { break-inside: avoid; }
+  .print-compact thead { display: table-header-group; }
 }
