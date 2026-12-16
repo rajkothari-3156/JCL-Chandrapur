@@ -196,7 +196,7 @@ export default function BroadcastPage() {
           <div className="flex gap-3 p-3" style={{ height: BOTTOM }}>
             {MEDIA.length > 0 && (
               <div className="flex w-[840px] shrink-0 gap-3">
-                {MEDIA.map((s) => <SponsorTile key={s.name} s={s} h={BOTTOM - 24} big named repeat={6} />)}
+                {MEDIA.map((s) => <SponsorTile key={s.name} s={s} h={BOTTOM - 24} big wordmark />)}
               </div>
             )}
             <SponsorStrip list={BOTTOM_SET.length ? BOTTOM_SET : TOP_SET} count={MEDIA.length ? 4 : 7} h={BOTTOM - 24} offset={1500} />
