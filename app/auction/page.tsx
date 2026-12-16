@@ -897,7 +897,7 @@ export default function AuctionPage() {
                       const sm = state?.summary?.[t]
                       return (
                         <option key={t} value={t}>
-                          {t}{sm ? (sm.slotsLeft > 0 ? ` — max bid ${sm.maxBid} · ${sm.slotsLeft} slots left` : ' — squad full') : ''}
+                          {t}{sm ? ` — max bid ${sm.maxBid}` + (sm.slotsLeft > 0 ? ` · ${sm.slotsLeft} slots left` : ` · ${sm.players} players`) : ''}
                         </option>
                       )
                     })}
@@ -911,8 +911,7 @@ export default function AuctionPage() {
                     if (!sm) return null
                     const pts = sellPoints === '' ? null : Number(sellPoints)
                     const min = state?.settings?.minBid ?? 50
-                    const msg = sm.slotsLeft <= 0 ? `✗ ${sellTeam} squad is full`
-                      : pts === null ? `Max bid ${sm.maxBid} · ${sm.remaining} left`
+                    const msg = pts === null ? `Max bid ${sm.maxBid} · ${sm.remaining} left`
                       : !isValidPrice(pts) ? '✗ Must be 50 or a multiple of 100'
                       : pts < min ? `✗ Below minimum bid (${min})`
                       : pts > sm.maxBid ? `✗ Over max bid ${sm.maxBid}`
@@ -941,7 +940,7 @@ export default function AuctionPage() {
               <div className="font-display text-2xl tracking-display text-fg mb-3">Team Budgets</div>
               <div className="mb-4 p-3 bg-brand/10 border border-brand/30 rounded-lg">
                 <div className="text-brand-soft text-sm">
-                  <strong>Rules:</strong> squad of {state?.settings?.squadSize ?? 11} including base players · base fee {state?.settings?.feeBelow35 ?? 2500} ({SLOT_LABEL.below35}) / {state?.settings?.fee35 ?? 1000} ({SLOT_LABEL['35plus']}) · opening bid {state?.settings?.minBid ?? 50} on every player, then steps of 100.
+                  <strong>Rules:</strong> squad of at least {state?.settings?.squadSize ?? 11} including base players (teams may buy more) · base fee {state?.settings?.feeBelow35 ?? 2500} ({SLOT_LABEL.below35}) / {state?.settings?.fee35 ?? 1000} ({SLOT_LABEL['35plus']}) · opening bid {state?.settings?.minBid ?? 50} on every player, then steps of 100.
                   <strong> Max bid</strong> keeps {state?.settings?.minBid ?? 50} aside for every other empty slot.
                 </div>
               </div>
@@ -959,7 +958,7 @@ export default function AuctionPage() {
                       <div className="text-muted text-sm">Base fee: {sm.baseFee}</div>
                       <div className="text-muted text-sm">Auction spend: {sm.spent}</div>
                       <div className="text-fg text-sm font-semibold">Remaining: {sm.remaining}</div>
-                      <div className="text-gold text-sm">Max bid: {sm.slotsLeft > 0 ? sm.maxBid : '—'}</div>
+                      <div className="text-gold text-sm">Max bid: {sm.maxBid}</div>
                       <div className="text-muted text-sm">Players: {sm.players}/{state?.settings?.squadSize ?? 11}</div>
                     </div>
                   )
@@ -1004,7 +1003,7 @@ export default function AuctionPage() {
                           return (
                             <>
                               <div className="text-muted text-sm">Budget: {sm.budget} • Spent: {sm.spent + sm.baseFee} • Remaining: {sm.remaining} • Players: {sm.players}/{state?.settings?.squadSize ?? 11}</div>
-                              <div className="text-gold text-xs mt-1">Max bid: {sm.slotsLeft > 0 ? sm.maxBid : 'squad full'} • Slots left: {sm.slotsLeft}</div>
+                              <div className="text-gold text-xs mt-1">Max bid: {sm.maxBid} • {sm.slotsLeft > 0 ? `Slots left: ${sm.slotsLeft}` : 'Minimum squad done'}</div>
                             </>
                           )
                         })()}

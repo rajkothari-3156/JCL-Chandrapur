@@ -37,7 +37,7 @@ export function RulesScreen({ settings, teams, budget, onBegin }: { settings: Au
   const s = settings
   const rules: Array<[string, string]> = [
     [`${teams || 8} teams`, `${budget.toLocaleString('en-IN')} points each`],
-    [`Squad of ${s.squadSize}`, `2 base players already in · ${s.squadSize - 2} to buy`],
+    [`Squad of ${s.squadSize}+`, `2 base players already in · buy at least ${s.squadSize - 2}`],
     ['Base players', `1 under 35 – ${s.feeBelow35.toLocaleString('en-IN')} · 1 aged 35+ – ${s.fee35.toLocaleString('en-IN')}`],
     ['Players come in sets', 'Drawn at random'],
     [`Opening bid ${s.minBid}`, 'Then 100 · 200 · 300 …'],

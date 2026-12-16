@@ -130,10 +130,9 @@ export async function POST(req: Request) {
       const s = settingsOf(state)
       const sum = teamSummary(state, team, ageIndex(await fetchRegistrations()))
       if (!body.force) {
-        if (sum.slotsLeft <= 0) return fail(`${team} already has a full squad (${s.squadSize})`, 422)
         if (points < s.minBid) return fail(`Minimum bid is ${s.minBid}`, 422)
         if (points > sum.maxBid)
-          return fail(`${team} can bid at most ${sum.maxBid} (needs ${s.minBid} for each of ${sum.slotsLeft - 1} more players)`, 422)
+          return fail(sum.slotsLeft > 1 ? `${team} can bid at most ${sum.maxBid} (needs ${s.minBid} for each of ${sum.slotsLeft - 1} more players)` : `${team} can bid at most ${sum.maxBid}`, 422)
       }
       const time = new Date().toISOString()
       state.teams[team].players.push({ fullName, points, time })
@@ -234,7 +233,6 @@ export async function POST(req: Request) {
           list.push({ fullName: player, time: prev?.time || new Date().toISOString(), category: slot })
         }
         nextRet[name] = list
-        if (list.length + nextTeams[name].players.length > s.squadSize) return fail(`${name} has more players than the squad size`)
       }
       state.teams = nextTeams
       state.retentions = nextRet

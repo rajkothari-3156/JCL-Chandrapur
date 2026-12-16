@@ -3,6 +3,7 @@
 // Each team has a budget. Base players (retentions) cost a fixed fee by age slot. Every remaining
 // squad slot must be fillable at the minimum bid, so the most a team can bid on one player is
 //   remaining - minBid * (slotsLeft - 1)
+// squadSize is the minimum squad. Once a team reaches it, it can keep buying with whatever is left.
 
 export type AgeSlot = 'below35' | '35plus'
 export type Retention = { fullName: string; time: string; category?: AgeSlot }
@@ -72,7 +73,7 @@ export function teamSummary(state: any, team: string, ageOf: (n: string) => numb
   const count = (t.players || []).length
   const players = count + rets.length
   const slotsLeft = Math.max(0, s.squadSize - players)
-  const maxBid = slotsLeft > 0 ? Math.max(0, remaining - s.minBid * (slotsLeft - 1)) : 0
+  const maxBid = Math.max(0, remaining - s.minBid * Math.max(0, slotsLeft - 1))
   return { budget: Number(t.budget) || 0, spent, baseFee, remaining, count, retained: rets.length, players, slotsLeft, maxBid }
 }
 
