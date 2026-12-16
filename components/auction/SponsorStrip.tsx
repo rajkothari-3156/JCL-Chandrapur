@@ -72,6 +72,11 @@ export function SponsorStrip({ list, count, h, offset = 0 }: { list: Tile[]; cou
   return (
     <div className={`flex h-full w-full gap-3 transition-opacity duration-500 ${fade ? 'opacity-100' : 'opacity-0'}`}>
       {shown.map((s, i) => <SponsorTile key={`${s.name}-${i}`} s={s} h={h} />)}
+      {/* Load every logo up front so a tile never shows up blank when the strip rotates to it. */}
+      <div aria-hidden className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {list.filter((s) => s.logo).map((s) => <img key={s.name} src={s.logo} alt="" loading="eager" />)}
+      </div>
     </div>
   )
 }
