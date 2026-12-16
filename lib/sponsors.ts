@@ -64,6 +64,7 @@ export const SPONSOR_GROUPS: SponsorGroup[] = [
       { name: 'Shri Gautamji Kothari' },
       { name: 'New Young Restaurant', detail: 'Since 1974', logo: '/sponsors/event-new-young-restaurant.jpeg' },
       { name: 'Kalptree', logo: '/sponsors/event-kalptree.png' },
+      { name: 'Prasang Garden Nursery', detail: 'Rohit Puglia', logo: '/sponsors/event-prasang-garden-nursery.jpeg' },
       { name: 'Chandralok Caterers', detail: 'Caterers · Banquet · Lawn · Decorators', logo: '/sponsors/sponsor-chandralok-caterers.jpeg' },
     ],
   },
