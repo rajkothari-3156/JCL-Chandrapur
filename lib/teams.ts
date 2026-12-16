@@ -27,7 +27,7 @@ export const SEASON_TEAMS: Array<{ name: string; owner?: { name: string; playing
   { name: 'Power Hitters', below35: 'Madhur Pugliya', plus35: 'Sajan Jain' },
   { name: 'KT Lions', below35: 'Nirav Bohra', plus35: 'PRANAY GANDHI' },
   { name: 'Parshv Panthers', below35: 'Shashank Jain', plus35: 'Varun Chakresh Jain' },
-  { name: 'KB Challengers', below35: 'Aayush Puglia', plus35: 'RAJIV KHAJANCHI' },
+  { name: 'KB Challengers', below35: 'Aayush Puglia', plus35: 'Siddharth Kothari' },
   { name: 'Falcon Giants', below35: 'Manav Banthia', plus35: 'Ankush Puglia' },
   { name: 'Rajwada Royals', owner: { name: 'Shantikumar Shubhash Ji Dugad', playing: true }, below35: 'Yogesh Chordiya', plus35: 'Shantikumar Shubhash Ji Dugad' },
 ]
