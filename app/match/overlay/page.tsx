@@ -3,7 +3,8 @@
 // Transparent JCL overlay for live match streams. Add it in OBS as a Browser source (1920x1080) on top
 // of the camera; the CricHeroes score overlay goes in as its own Browser source. This page keeps the
 // bottom of the frame clear for the CricHeroes ticker (use ?edge=bottom if that ticker sits at the top).
-// Settings come from the URL, built on /match: a, b (team names), title, edge, guide.
+// The teams and title follow the match that is on (set on /match), so the link never changes. The URL only
+// carries layout: edge, guide. A link with its own a, b or title shows those instead.
 import React, { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import TeamLogo from '@/components/TeamLogo'
@@ -14,6 +15,7 @@ import { AUCTION_PARTNER } from '@/components/auction/AuctionPartner'
 const W = 1920
 const H = 1080
 const ROTATE_MS = 7000
+const POLL_MS = 5000
 
 // Match streams rotate every non-media sponsor except the auction-only partner.
 const MATCH_ROTATION: Tile[] = ROTATING.filter((s) => s.name !== AUCTION_PARTNER?.name)
@@ -34,13 +36,30 @@ function useRotation<T>(list: T[], ms: number) {
 
 function Overlay() {
   const q = useSearchParams()
-  const a = q.get('a') || ''
-  const b = q.get('b') || ''
-  const title = q.get('title') || ''
+  const fixed = q.has('a') || q.has('b') || q.has('title')
+  const [live, setLive] = useState({ a: '', b: '', title: '' })
+  const { a, b, title } = fixed ? { a: q.get('a') || '', b: q.get('b') || '', title: q.get('title') || '' } : live
   const bottom = q.get('edge') === 'bottom'
   const guide = q.get('guide') === '1'
   const scale = useStage(W, H)
   const { item: sponsor, show } = useRotation(MATCH_ROTATION, ROTATE_MS)
+
+  // Follow the match that is on. If a check fails, keep showing the last one.
+  useEffect(() => {
+    if (fixed) return
+    let stopped = false
+    const check = async () => {
+      try {
+        const res = await fetch('/api/match/current', { cache: 'no-store' })
+        if (!res.ok) return
+        const { a = '', b = '', title = '' } = await res.json()
+        if (!stopped) setLive((p) => (p.a === a && p.b === b && p.title === title ? p : { a, b, title }))
+      } catch {}
+    }
+    check()
+    const t = setInterval(check, POLL_MS)
+    return () => { stopped = true; clearInterval(t) }
+  }, [fixed])
 
   // OBS shows whatever is behind a transparent page, so drop the site background here.
   useEffect(() => {
@@ -65,7 +84,7 @@ function Overlay() {
               <span className="h-3 w-3 animate-pulse rounded-full bg-red-500" /> Live
             </div>
           </div>
-          {(a || b) && (
+          {(a || b || title) && (
             <div className="flex flex-col justify-center px-6 py-3">
               {title && <div className="text-[18px] font-bold uppercase tracking-[0.2em] text-muted">{title}</div>}
               <div className="mt-1 flex items-center gap-4 text-[32px] font-semibold text-fg">
@@ -80,16 +99,22 @@ function Overlay() {
         {/* Sponsors: Media Partner fixed, the rest rotating */}
         <div className={`absolute right-8 ${edge} flex gap-3`}>
           {TITLE.map((s) => (
-            <div key={s.name} className="w-[220px]"><SponsorTile s={s} h={118} /></div>
+            <div key={s.name} className="w-[180px]"><SponsorTile s={s} h={118} /></div>
           ))}
           {MEDIA.map((s) => (
-            <div key={s.name} className="w-[400px]"><SponsorTile s={s} h={118} repeat={3} /></div>
+            <div key={s.name} className="w-[420px]"><SponsorTile s={s} h={118} wordmark nameSize={40} /></div>
           ))}
           {sponsor && (
-            <div className={`w-[300px] transition-opacity duration-500 ${show ? 'opacity-100' : 'opacity-0'}`}>
-              <SponsorTile s={sponsor} h={118} />
+            <div className={`w-[260px] transition-opacity duration-500 ${show ? 'opacity-100' : 'opacity-0'}`}>
+              {/* Keyed, so the previous sponsor's logo can never linger under the next one's title. */}
+              <SponsorTile key={sponsor.name} s={sponsor} h={118} />
             </div>
           )}
+          {/* Load every logo up front so a tile never shows up blank when it rotates in. */}
+          <div aria-hidden className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {MATCH_ROTATION.filter((s) => s.logo).map((s) => <img key={s.name} src={s.logo} alt="" loading="eager" />)}
+          </div>
         </div>
 
         {/* Where the CricHeroes ticker goes, for lining things up in OBS */}
