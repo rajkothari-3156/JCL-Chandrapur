@@ -19,8 +19,9 @@ export const TOP_SET = ROTATING.filter((s) => s.role !== 'Event Partner').sort(b
 export const BOTTOM_SET = ROTATING.filter((s) => s.role === 'Event Partner').sort(byLogo)
 
 /** `repeat` lays the logo out that many times side by side; `named` adds the name to the header;
- *  `wordmark` puts one logo on the left with the name in big type beside it (the wide, fixed Media Partner tile). */
-export function SponsorTile({ s, h, big = false, repeat = 1, named = false, wordmark = false }: { s: Tile; h: number; big?: boolean; repeat?: number; named?: boolean; wordmark?: boolean }) {
+ *  `wordmark` puts one logo on the left with the name in big type beside it (the wide, fixed Media Partner tile);
+ *  `nameSize` sets that type's size in px for narrower tiles. */
+export function SponsorTile({ s, h, big = false, repeat = 1, named = false, wordmark = false, nameSize }: { s: Tile; h: number; big?: boolean; repeat?: number; named?: boolean; wordmark?: boolean; nameSize?: number }) {
   return (
     <div className="flex h-full flex-1 flex-col overflow-hidden rounded-xl border border-line bg-white shadow-lg" style={{ height: h }}>
       <div className={`bg-ink py-1 text-center font-bold uppercase tracking-wider text-gold ${big ? 'text-[20px]' : 'text-[15px]'}`}>
@@ -32,7 +33,7 @@ export function SponsorTile({ s, h, big = false, repeat = 1, named = false, word
           <div className="flex h-full w-full items-center gap-5 px-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={s.logo} alt="" className="h-full shrink-0 object-contain" />
-            <div className="min-w-0 flex-1 truncate font-display uppercase leading-none tracking-display text-ink" style={{ fontSize: Math.round(h * 0.52) }}>{s.name}</div>
+            <div className="min-w-0 flex-1 truncate font-display uppercase leading-none tracking-display text-ink" style={{ fontSize: nameSize ?? Math.round(h * 0.52) }}>{s.name}</div>
           </div>
         ) : s.logo && repeat > 1 ? (
           <div className="flex h-full w-full items-center justify-evenly gap-2">
