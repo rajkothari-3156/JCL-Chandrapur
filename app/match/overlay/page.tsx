@@ -9,30 +9,17 @@ import React, { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import TeamLogo from '@/components/TeamLogo'
 import { useStage } from '@/components/auction/useAuctionFeed'
-import { MEDIA, ROTATING, SponsorTile, TITLE, Tile } from '@/components/auction/SponsorStrip'
+import { MEDIA, ROTATING, SponsorStrip, SponsorTile, Tile } from '@/components/auction/SponsorStrip'
 import { AUCTION_PARTNER } from '@/components/auction/AuctionPartner'
 
 const W = 1920
 const H = 1080
-const ROTATE_MS = 7000
+const STRIP_H = 118
+const ROTATING_TILES = 5
 const POLL_MS = 5000
 
 // Match streams rotate every non-media sponsor except the auction-only partner.
 const MATCH_ROTATION: Tile[] = ROTATING.filter((s) => s.name !== AUCTION_PARTNER?.name)
-
-function useRotation<T>(list: T[], ms: number) {
-  const [i, setI] = useState(0)
-  const [show, setShow] = useState(true)
-  useEffect(() => {
-    if (list.length < 2) return
-    const t = setInterval(() => {
-      setShow(false)
-      setTimeout(() => { setI((n) => (n + 1) % list.length); setShow(true) }, 400)
-    }, ms)
-    return () => clearInterval(t)
-  }, [list.length, ms])
-  return { item: list[i], show }
-}
 
 function Overlay() {
   const q = useSearchParams()
@@ -42,7 +29,6 @@ function Overlay() {
   const bottom = q.get('edge') === 'bottom'
   const guide = q.get('guide') === '1'
   const scale = useStage(W, H)
-  const { item: sponsor, show } = useRotation(MATCH_ROTATION, ROTATE_MS)
 
   // Follow the match that is on. If a check fails, keep showing the last one.
   useEffect(() => {
@@ -72,12 +58,11 @@ function Overlay() {
     return () => { [document.documentElement.style.background, document.body.style.background, document.body.style.backgroundImage, document.documentElement.style.colorScheme] = prev }
   }, [])
 
-  const edge = bottom ? 'bottom-8' : 'top-8'
   return (
     <div className="fixed inset-0 overflow-hidden">
       <div className="absolute left-1/2 top-1/2" style={{ width: W, height: H, transform: `translate(-50%, -50%) scale(${scale})` }}>
         {/* Match bug */}
-        <div className={`absolute left-8 ${edge} flex items-stretch overflow-hidden rounded-2xl border border-line bg-ink/90 shadow-2xl`}>
+        <div className={`absolute left-6 ${bottom ? 'bottom-[154px]' : 'top-[154px]'} flex items-stretch overflow-hidden rounded-2xl border border-line bg-ink/90 shadow-2xl`}>
           <div className="flex flex-col items-center justify-center bg-surface-2 px-6 py-3">
             <div className="font-display text-[52px] leading-none tracking-display text-gold">JCL 2026</div>
             <div className="mt-1 flex items-center gap-2 text-[18px] font-bold uppercase tracking-[0.2em] text-red-400">
@@ -96,25 +81,12 @@ function Overlay() {
           )}
         </div>
 
-        {/* Sponsors: Media Partner fixed, the rest rotating */}
-        <div className={`absolute right-8 ${edge} flex gap-3`}>
-          {TITLE.map((s) => (
-            <div key={s.name} className="w-[180px]"><SponsorTile s={s} h={118} /></div>
-          ))}
+        {/* Sponsors across the full width: Media Partner fixed, the rest rotating five at a time */}
+        <div className={`absolute inset-x-6 ${bottom ? 'bottom-6' : 'top-6'} flex gap-3`} style={{ height: STRIP_H }}>
           {MEDIA.map((s) => (
-            <div key={s.name} className="w-[420px]"><SponsorTile s={s} h={118} wordmark nameSize={40} /></div>
+            <div key={s.name} className="w-[420px] shrink-0"><SponsorTile s={s} h={STRIP_H} wordmark nameSize={40} /></div>
           ))}
-          {sponsor && (
-            <div className={`w-[260px] transition-opacity duration-500 ${show ? 'opacity-100' : 'opacity-0'}`}>
-              {/* Keyed, so the previous sponsor's logo can never linger under the next one's title. */}
-              <SponsorTile key={sponsor.name} s={sponsor} h={118} />
-            </div>
-          )}
-          {/* Load every logo up front so a tile never shows up blank when it rotates in. */}
-          <div aria-hidden className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {MATCH_ROTATION.filter((s) => s.logo).map((s) => <img key={s.name} src={s.logo} alt="" loading="eager" />)}
-          </div>
+          <div className="relative min-w-0 flex-1"><SponsorStrip list={MATCH_ROTATION} count={ROTATING_TILES} h={STRIP_H} /></div>
         </div>
 
         {/* Where the CricHeroes ticker goes, for lining things up in OBS */}
