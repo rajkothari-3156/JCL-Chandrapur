@@ -47,7 +47,7 @@ export function SponsorTile({ s, h, big = false, repeat = 1, named = false, word
           <img src={s.logo} alt={s.name} className="absolute inset-2 h-[calc(100%-16px)] w-[calc(100%-16px)] object-contain" />
         ) : (
           <div className="text-center">
-            <div className="font-display leading-none tracking-display text-ink" style={{ fontSize: big ? 72 : s.name.length > 18 ? 30 : s.name.length > 13 ? 34 : 40 }}>{s.name}</div>
+            <div className="font-display leading-none tracking-display text-ink" style={{ fontSize: big ? 72 : s.name.length > 28 ? 26 : s.name.length > 18 ? 30 : s.name.length > 13 ? 34 : 40 }}>{s.name}</div>
             {s.detail && s.detail !== s.role && <div className="mt-1 text-[16px] font-semibold text-gray-600">{s.detail}</div>}
           </div>
         )}
