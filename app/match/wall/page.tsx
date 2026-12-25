@@ -1,10 +1,11 @@
 'use client'
 
-// Full-screen page for the LED wall at the ground: the YouTube live feed, or sponsor banners one at a time.
+// Full-screen page for the LED wall at the ground: the YouTube live feed, sponsor banners one at a time, or the fantasy top 10.
 // Which one shows is set on /match. Sizes follow the window, so it fits a wall of any shape.
 import React, { useEffect, useState } from 'react'
 import { MEDIA, ROTATING, Tile } from '@/components/auction/SponsorStrip'
 import { AUCTION_PARTNER } from '@/components/auction/AuctionPartner'
+import FantasyBoard from '@/components/match/FantasyBoard'
 import { EMPTY_WALL, Wall } from '@/lib/wall'
 
 const POLL_MS = 2000
@@ -48,6 +49,7 @@ export default function WallPage() {
   const [wall, setWall] = useState<Wall>(EMPTY_WALL)
   const [at, setAt] = useState(0)
   const live = wall.mode === 'live' && !!wall.video
+  const fantasy = wall.mode === 'fantasy'
 
   // Follow the choice made on /match. If a check fails, keep showing what is on.
   useEffect(() => {
@@ -65,12 +67,12 @@ export default function WallPage() {
     return () => { stopped = true; clearInterval(t) }
   }, [])
 
-  // The slideshow pauses during live play and carries on from the same sponsor, so nobody is skipped.
+  // The slideshow pauses while something else is on and carries on from the same sponsor, so nobody is skipped.
   useEffect(() => {
-    if (live) return
+    if (live || fantasy) return
     const t = setInterval(() => setAt((i) => (i + 1) % BANNERS.length), BANNER_MS)
     return () => clearInterval(t)
-  }, [live])
+  }, [live, fantasy])
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'f' && !e.metaKey && !e.ctrlKey) toggleFullscreen() }
@@ -98,6 +100,7 @@ export default function WallPage() {
       <div className={`absolute inset-0 transition-opacity duration-700 ${live ? 'opacity-0' : 'opacity-100'}`}>
         {BANNERS.map((s, i) => <Banner key={s.name} s={s} on={i === at} />)}
       </div>
+      <div className={`absolute inset-0 transition-opacity duration-700 ${fantasy ? 'opacity-100' : 'opacity-0'}`}><FantasyBoard on={fantasy} /></div>
       {/* Covers the player so a stray click can't pause it. Double-click or F switches full screen. */}
       <div className="absolute inset-0" onDoubleClick={toggleFullscreen} />
     </div>

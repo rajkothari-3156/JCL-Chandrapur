@@ -91,6 +91,24 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [players, slots, slotChosen])
 
+  // A player can leave the list after a team was saved (an auction correction). Drop them so the slot can be filled again.
+  useEffect(() => {
+    if (!players.length || !picks.some((k) => !byKey.has(k))) return
+    setPicks(picks.filter((k) => byKey.has(k)))
+    if (captain && !byKey.has(captain)) setCaptain('')
+    if (vice && !byKey.has(vice)) setVice('')
+    setMsg({ ok: false, text: 'A player in your team is no longer available. Pick a replacement and save again.' })
+  }, [players, byKey, picks, captain, vice])
+
+  /** The fewest points needed to fill every open place except one in `except`. */
+  const reserve = (except: SlotId) =>
+    slots.reduce((sum, s) => {
+      const open = s.count - inSlot(s.id) - (s.id === except ? 1 : 0)
+      if (open <= 0) return sum
+      const costs = players.filter((p) => p.slot === s.id && !picks.includes(p.key)).map((p) => p.cost).sort((a, b) => a - b)
+      return sum + costs.slice(0, open).reduce((a, c) => a + c, 0)
+    }, 0)
+
   const toggle = (p: Player) => {
     setMsg(null)
     if (locked) return
@@ -102,7 +120,9 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
     }
     const s = slots.find((x) => x.id === p.slot)
     if (s && inSlot(p.slot) >= s.count) return setMsg({ ok: false, text: `“${s.label}” is full — remove one there first` })
-    if (p.cost > left) return setMsg({ ok: false, text: `Not enough points for ${p.name} (${left} left)` })
+    if (p.cost > left) return setMsg({ ok: false, text: `${p.name} costs ${p.cost} and you have ${left} left. Pick someone cheaper, or remove a costly player first.` })
+    const keep = reserve(p.slot)
+    if (p.cost > left - keep) return setMsg({ ok: false, text: `${p.name} costs ${p.cost}, but you need at least ${keep} for your other places. You can spend up to ${Math.max(0, left - keep)} here.` })
     setPicks([...picks, p.key])
     if (s && inSlot(p.slot) + 1 >= s.count) {
       const at = slots.findIndex((x) => x.id === p.slot)
@@ -231,6 +251,7 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
                 {slots.filter((s) => s.id === slotTab).map((s) => {
                   const list = players.filter((p) => p.slot === s.id)
                   const n = inSlot(s.id)
+                  const canSpend = left - reserve(s.id)
                   return (
                     <div key={s.id}>
                       <div className="mb-2 flex items-baseline justify-between">
@@ -248,7 +269,7 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
                         <ul className="space-y-2">
                           {list.map((p) => {
                             const on = picks.includes(p.key)
-                            const blocked = !on && (n >= s.count || p.cost > left)
+                            const blocked = !on && (n >= s.count || p.cost > canSpend)
                             return (
                               <li key={p.key}>
                                 <button
@@ -383,7 +404,6 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
 
             {tab === 'rules' && <Rules data={data} />}
 
-            {msg && <div className={`rounded-md px-3 py-2 text-sm ${msg.ok ? 'bg-green-500/15 text-green-300' : 'bg-red-500/15 text-red-300'}`}>{msg.text}</div>}
           </>
         )}
 
@@ -394,6 +414,8 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
 
       {fan && data?.open && !locked && (
         <div className="fixed inset-x-0 bottom-0 border-t border-line bg-ink/95 px-4 py-3 backdrop-blur">
+          {/* In the fixed bar, so it can be seen wherever the player list is scrolled to. */}
+          {msg && <div role="status" className={`mx-auto mb-3 max-w-xl rounded-md px-3 py-2 text-sm font-semibold ${msg.ok ? 'bg-green-500/15 text-green-300' : 'bg-red-500/15 text-red-300'}`}>{msg.text}</div>}
           <div className="mx-auto flex max-w-xl items-center gap-3">
             <div className="flex-1 text-sm">
               <div>

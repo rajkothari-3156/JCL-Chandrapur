@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react'
 import { EMPTY_WALL, Wall, WallMode } from '@/lib/wall'
 
-const MODES: { mode: WallMode; label: string }[] = [{ mode: 'live', label: 'Live match' }, { mode: 'banners', label: 'Sponsor banners' }]
+const MODES: { mode: WallMode; label: string }[] = [{ mode: 'live', label: 'Live match' }, { mode: 'banners', label: 'Sponsor banners' }, { mode: 'fantasy', label: 'Fantasy points' }]
 
 export default function WallControls({ admin, onLoggedOut }: { admin: boolean; onLoggedOut: () => void }) {
   const [wall, setWall] = useState<Wall | null>(null)
@@ -52,7 +52,7 @@ export default function WallControls({ admin, onLoggedOut }: { admin: boolean; o
       {error && <div role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-fg">{error}</div>}
       {admin ? (
         <>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {MODES.map((m) => (
               <button key={m.mode} aria-pressed={!!wall && mode === m.mode} disabled={busy || !wall || (m.mode === 'live' && !video)} onClick={() => send({ action: 'mode', mode: m.mode })}
                 className={`min-h-[72px] rounded-lg border-2 px-3 py-3 text-xl font-bold disabled:opacity-40 ${wall && mode === m.mode ? 'border-gold bg-gold text-ink' : 'border-line bg-surface-2 text-fg'}`}>
@@ -61,6 +61,7 @@ export default function WallControls({ admin, onLoggedOut }: { admin: boolean; o
               </button>
             ))}
           </div>
+          <p className="text-sm text-muted">Fantasy points update after you upload the match scorecard on the auction desk.</p>
           <form className="space-y-2" onSubmit={async (e) => { e.preventDefault(); if (await send({ action: 'video', link })) setLink('') }}>
             <label htmlFor="wall-link" className="block text-sm text-muted">{video ? 'New YouTube live link (only if the stream changes)' : 'Paste the YouTube live link first'}</label>
             <div className="flex gap-3">

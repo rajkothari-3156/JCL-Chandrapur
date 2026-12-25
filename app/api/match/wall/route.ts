@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { kv } from '@/lib/kv'
-import { EMPTY_WALL, Wall, youtubeId } from '@/lib/wall'
+import { EMPTY_WALL, WALL_MODES, Wall, youtubeId } from '@/lib/wall'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}))
     let wall = await read()
-    if (body.action === 'mode' && (body.mode === 'live' || body.mode === 'banners')) wall = { ...wall, mode: body.mode }
+    if (body.action === 'mode' && WALL_MODES.includes(body.mode)) wall = { ...wall, mode: body.mode }
     else if (body.action === 'reload') wall = { ...wall, reload: wall.reload + 1 }
     else if (body.action === 'video') {
       const video = youtubeId(String(body.link ?? '').slice(0, 300))

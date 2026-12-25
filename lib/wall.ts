@@ -1,5 +1,6 @@
 // What the LED wall at the ground shows. Set on /match, shown by /match/wall.
-export type WallMode = 'live' | 'banners'
+export const WALL_MODES = ['live', 'banners', 'fantasy'] as const
+export type WallMode = (typeof WALL_MODES)[number]
 /** `video` is a YouTube video id. `reload` goes up by one each time the wall should load the video afresh. */
 export type Wall = { mode: WallMode; video: string; reload: number }
 export const EMPTY_WALL: Wall = { mode: 'banners', video: '', reload: 0 }
