@@ -4,11 +4,26 @@
 // whichever match is on. Marking a match completed (admin only) moves the overlay to the next one.
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import TeamLogo from '@/components/TeamLogo'
+import WallControls from '@/components/match/WallControls'
 import { adminLogin, adminStatus } from '@/lib/adminClient'
-import { EMPTY_DAY, MATCHES, MatchDay, teamsOf } from '@/lib/matchDay'
+import { EMPTY_DAY, MATCHES, MatchDay, NO_TOSS, teamsOf } from '@/lib/matchDay'
 import { MATCH_START, TOURNAMENT_DAYS, prettyDate } from '@/lib/season'
 
 type Live = MatchDay & { byNumber: Record<string, string> }
+
+function TossRow({ label, value, options, busy, onPick }: { label: string; value: string; options: [string, string][]; busy: boolean; onPick: (v: string) => void }) {
+  return (
+    <div role="group" aria-label={label}>
+      <span className="mb-1 block text-sm text-muted">{label}</span>
+      <div className="grid grid-cols-2 gap-3">
+        {options.map(([v, text]) => (
+          <button key={v} aria-pressed={value === v} disabled={busy} onClick={() => onPick(v)}
+            className={`rounded-lg border-2 px-3 py-2 font-bold disabled:opacity-60 ${value === v ? 'border-gold bg-gold text-ink' : 'border-line bg-surface-2 text-fg'}`}>{text}</button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 export default function MatchDayPage() {
   const [live, setLive] = useState<Live | null>(null)
@@ -76,6 +91,10 @@ export default function MatchDayPage() {
   const byNumber = live?.byNumber || {}
   const match = MATCHES.find((m) => m.n === day.current) || MATCHES[0]
   const now = teamsOf(match, day, byNumber)
+  const toss = day.tosses?.[match.n] || NO_TOSS
+  // A winner who is no longer in the match (the teams were changed) has to be chosen again.
+  const winner = toss.winner && [now.a, now.b].includes(toss.winner) ? toss.winner : ''
+  const sendToss = (change: Partial<typeof toss>) => send({ action: 'toss', n: match.n, ...toss, winner, ...change })
   const isDone = (n: number) => day.done.includes(n)
   const options = Array.from(new Set([...Object.values(byNumber), ...teams]))
   const field = 'w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-fg'
@@ -107,6 +126,19 @@ export default function MatchDayPage() {
                 </label>
               ))}
             </div>
+            <fieldset className="space-y-3 rounded-lg border border-line p-4">
+              <legend className="px-1 text-sm font-bold uppercase tracking-[0.15em] text-muted">Toss</legend>
+              {now.a && now.b ? (
+                <>
+                  <TossRow label="Won by" value={winner} busy={busy} options={[[now.a, now.a], [now.b, now.b]]} onPick={(v) => sendToss({ winner: v })} />
+                  <TossRow label="Chose to" value={toss.choice} busy={busy} options={[['bat', 'Bat'], ['bowl', 'Bowl']]} onPick={(v) => sendToss({ choice: v as typeof toss.choice })} />
+                  <button className={`${toss.show ? 'btn-secondary' : 'btn-primary'} disabled:opacity-40`} disabled={busy || !winner || !toss.choice} onClick={() => sendToss({ show: !toss.show })}>
+                    {toss.show ? 'Hide toss from overlay' : 'Show toss on overlay'}
+                  </button>
+                  {toss.show && winner && toss.choice && <p className="text-sm text-gold">On the overlay now</p>}
+                </>
+              ) : <p className="text-sm text-muted">Choose both teams first.</p>}
+            </fieldset>
             <button className="btn-primary disabled:opacity-40" disabled={busy || !live || isDone(match.n)} onClick={() => send({ action: 'complete', n: match.n })}>
               {busy ? 'Saving…' : 'Match completed'}
             </button>
@@ -128,6 +160,8 @@ export default function MatchDayPage() {
           </>
         )}
       </div>
+
+      <WallControls admin={admin} onLoggedOut={() => setAdmin(false)} />
 
       <div className="card space-y-5">
         <h2 className="text-3xl text-fg">All matches</h2>
