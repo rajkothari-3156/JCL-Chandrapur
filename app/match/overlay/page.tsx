@@ -24,8 +24,8 @@ const MATCH_ROTATION: Tile[] = ROTATING.filter((s) => s.name !== AUCTION_PARTNER
 function Overlay() {
   const q = useSearchParams()
   const fixed = q.has('a') || q.has('b') || q.has('title')
-  const [live, setLive] = useState({ a: '', b: '', title: '' })
-  const { a, b, title } = fixed ? { a: q.get('a') || '', b: q.get('b') || '', title: q.get('title') || '' } : live
+  const [live, setLive] = useState({ a: '', b: '', title: '', toss: '' })
+  const { a, b, title, toss } = fixed ? { a: q.get('a') || '', b: q.get('b') || '', title: q.get('title') || '', toss: '' } : live
   const bottom = q.get('edge') === 'bottom'
   const guide = q.get('guide') === '1'
   const scale = useStage(W, H)
@@ -38,8 +38,8 @@ function Overlay() {
       try {
         const res = await fetch('/api/match/current', { cache: 'no-store' })
         if (!res.ok) return
-        const { a = '', b = '', title = '' } = await res.json()
-        if (!stopped) setLive((p) => (p.a === a && p.b === b && p.title === title ? p : { a, b, title }))
+        const { a = '', b = '', title = '', toss = '' } = await res.json()
+        if (!stopped) setLive((p) => (p.a === a && p.b === b && p.title === title && p.toss === toss ? p : { a, b, title, toss }))
       } catch {}
     }
     check()
@@ -61,25 +61,20 @@ function Overlay() {
   return (
     <div className="fixed inset-0 overflow-hidden">
       <div className="absolute left-1/2 top-1/2" style={{ width: W, height: H, transform: `translate(-50%, -50%) scale(${scale})` }}>
-        {/* Match bug */}
-        <div className={`absolute left-6 ${bottom ? 'bottom-[154px]' : 'top-[154px]'} flex items-stretch overflow-hidden rounded-2xl border border-line bg-ink/90 shadow-2xl`}>
-          <div className="flex flex-col items-center justify-center bg-surface-2 px-6 py-3">
-            <div className="font-display text-[52px] leading-none tracking-display text-gold">JCL 2026</div>
-            <div className="mt-1 flex items-center gap-2 text-[18px] font-bold uppercase tracking-[0.2em] text-red-400">
-              <span className="h-3 w-3 animate-pulse rounded-full bg-red-500" /> Live
-            </div>
-          </div>
-          {(a || b || title) && (
-            <div className="flex flex-col justify-center px-6 py-3">
-              {title && <div className="text-[18px] font-bold uppercase tracking-[0.2em] text-muted">{title}</div>}
+        {/* Match on now: title and teams */}
+        {(a || b || title) && (
+          <div className={`absolute left-6 ${bottom ? 'bottom-[154px]' : 'top-[154px]'} overflow-hidden rounded-2xl border border-line bg-ink/90 px-6 py-3 shadow-2xl`}>
+            {title && <div className="text-[18px] font-bold uppercase tracking-[0.2em] text-muted">{title}</div>}
+            {(a || b) && (
               <div className="mt-1 flex items-center gap-4 text-[32px] font-semibold text-fg">
                 {a && <span className="flex items-center gap-3"><TeamLogo name={a} size={46} className="rounded-lg" />{a}</span>}
                 {a && b && <span className="font-display text-[30px] text-gold">vs</span>}
                 {b && <span className="flex items-center gap-3"><TeamLogo name={b} size={46} className="rounded-lg" />{b}</span>}
               </div>
-            </div>
-          )}
-        </div>
+            )}
+            {toss && <div data-toss className="-mx-6 -mb-3 mt-3 bg-gold px-6 py-2 text-[26px] font-bold text-ink">{toss}</div>}
+          </div>
+        )}
 
         {/* Sponsors across the full width: Media Partner fixed, the rest rotating five at a time */}
         <div className={`absolute inset-x-6 ${bottom ? 'bottom-6' : 'top-6'} flex gap-3`} style={{ height: STRIP_H }}>
