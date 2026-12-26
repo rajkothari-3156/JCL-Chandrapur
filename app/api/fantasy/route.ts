@@ -37,16 +37,17 @@ export async function GET(req: Request) {
   const matches = Object.values(live.matches)
     .filter((m) => m.status === 'live' || m.status === 'past')
     .map((m) => ({ id: m.id, title: m.title, status: m.status, summary: m.summary }))
+  const lock = await status(live, mode)
   return NextResponse.json({
     ...base,
-    ...(await status(live, mode)),
+    ...lock,
     test: mode === 'test',
     // Practice page only: why CricHeroes points are missing, if they are.
     ...(mode === 'test' ? { liveError: live.error || Object.values(live.matches).find((m) => m.error)?.error || null } : {}),
     players,
     squad: fan ? await getSquad(fan.phone, mode) : null,
     matches,
-    leaderboard: await leaderboard(pts, sc.scoring, fan?.phone, mode),
+    leaderboard: await leaderboard(pts, sc.scoring, fan?.phone, mode, lock.locked || mode === 'test'),
   })
 }
 
