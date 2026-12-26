@@ -293,11 +293,12 @@ export function squadPoints(s: Squad, pts: Map<string, number>) {
   return Math.round(s.players.reduce((a, k) => a + (pts.get(k) || 0) * (k === s.captain ? 2 : k === s.vice ? 1.5 : 1), 0))
 }
 
-export async function leaderboard(pts: Map<string, number>, scoringOn: boolean, me?: string, mode: Mode = 'live') {
+/** `showTeams` puts everyone's picks on the board. Only pass true once teams are locked, so nobody can copy a team. */
+export async function leaderboard(pts: Map<string, number>, scoringOn: boolean, me?: string, mode: Mode = 'live', showTeams = false) {
   const all: Record<string, Squad> = (await kv.hgetall(squadsKey(mode))) || {}
   const names = await fanNames()
   const rows = Object.entries(all)
-    .map(([phone, s]) => ({ phone, name: names[phone] || 'Fan', points: scoringOn ? squadPoints(s, pts) : 0 }))
+    .map(([phone, s]) => ({ phone, name: names[phone] || 'Fan', points: scoringOn ? squadPoints(s, pts) : 0, squad: s }))
     .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
   let rank = 0
   let prev: number | null = null
@@ -310,7 +311,15 @@ export async function leaderboard(pts: Map<string, number>, scoringOn: boolean, 
   return {
     scoring: scoringOn,
     teams: ranked.length,
-    top: scoringOn ? ranked.slice(0, 25).map(({ rank, name, points }) => ({ rank, name, points })) : [],
+    // Never send the phone number: savedAt is what tells two rows apart.
+    top: (showTeams ? ranked : scoringOn ? ranked.slice(0, 25) : []).map(({ phone, rank, name, points, squad }) => ({
+      id: `${squad.savedAt}|${name}`,
+      rank,
+      name,
+      points,
+      me: phone === me,
+      squad: showTeams ? { players: squad.players, captain: squad.captain, vice: squad.vice } : null,
+    })),
     me: mine ? { rank: mine.rank, points: mine.points } : null,
   }
 }

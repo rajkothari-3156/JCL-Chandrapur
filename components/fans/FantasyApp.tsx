@@ -5,13 +5,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { LogOut, Trophy, Lock, Check, Plus } from 'lucide-react'
+import { LogOut, Trophy, Lock, Check, Plus, ChevronDown } from 'lucide-react'
 import { FanGate, useFan } from '@/components/fans/FanGate'
 import TeamLogo from '@/components/TeamLogo'
 import { PresentedBy } from '@/components/TitleSponsor'
 
 type SlotId = 'base' | 'base35' | 'a' | 'b' | 'c' | 'd'
 type Player = { key: string; name: string; role: string | null; team: string; photoUrl: string | null; cost: number; slot: SlotId; over35: boolean; points: number | null }
+type BoardRow = { id: string; rank: number; name: string; points: number; me: boolean; squad: null | { players: string[]; captain: string; vice: string } }
 type Data = {
   open: boolean
   rules: { size: number; budget: number; min35: number }
@@ -22,7 +23,7 @@ type Data = {
   players: Player[]
   squad: null | { players: string[]; captain: string; vice: string; savedAt: string }
   matches: Array<{ id: string; title: string; status: string; summary: string }>
-  leaderboard: null | { scoring: boolean; teams: number; top: Array<{ rank: number; name: string; points: number }>; me: { rank: number; points: number } | null }
+  leaderboard: null | { scoring: boolean; teams: number; top: BoardRow[]; me: { rank: number; points: number } | null }
 }
 
 const thumb = (url: string | null) => {
@@ -382,23 +383,14 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
                     </div>
                   )}
                 </div>
-                {scoringOn ? (
-                  <ol className="space-y-1">
-                    {data.leaderboard.top.map((r) => (
-                      <li key={`${r.rank}-${r.name}`} className="flex justify-between rounded-md px-2 py-1.5 odd:bg-surface-2">
-                        <span>
-                          <span className="mr-2 inline-block w-6 text-muted">{r.rank}</span>
-                          {r.name}
-                        </span>
-                        <b className="text-gold">{r.points}</b>
-                      </li>
-                    ))}
-                  </ol>
+                {data.leaderboard.top.length > 0 ? (
+                  <Board rows={data.leaderboard.top} byKey={byKey} scoring={scoringOn} />
                 ) : (
                   <p className="text-sm text-muted">
                     {data.leaderboard.teams} {data.leaderboard.teams === 1 ? 'team has' : 'teams have'} entered. Points go live when the first match starts.
                   </p>
                 )}
+                {!locked && !test && <p className="mt-3 text-xs text-muted">Everyone&apos;s teams can be seen here once teams lock.</p>}
               </section>
             )}
 
@@ -504,6 +496,95 @@ function MatchStrip({ matches }: { matches: Data['matches'] }) {
           <span className="ml-auto truncate text-xs text-muted">{m.status === 'live' ? 'LIVE · points update every minute' : m.summary}</span>
         </div>
       ))}
+    </div>
+  )
+}
+
+const BOARD_FIRST = 25
+
+/** Everyone's rank and points. Tapping a row opens that team underneath it, one at a time. */
+function Board({ rows, byKey, scoring }: { rows: BoardRow[]; byKey: Map<string, Player>; scoring: boolean }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
+  // Your own row always shows, even when you are below the first 25.
+  const shown = all ? rows : rows.filter((r, i) => i < BOARD_FIRST || r.me)
+  return (
+    <>
+      {rows.some((r) => r.squad) && <p className="mb-2 text-xs text-muted">{scoring ? 'Tap a team to see where its points come from.' : 'Tap a name to see the team. Points go live when the first match starts.'}</p>}
+      <ol className="space-y-1">
+        {shown.map((r) => {
+          const on = open === r.id
+          const line = (
+            <>
+              {scoring && <span className="w-7 shrink-0 text-muted">{r.rank}</span>}
+              <span className="min-w-0 flex-1 truncate">
+                {r.name}
+                {r.me && <span className="ml-2 rounded bg-gold/20 px-1 text-[10px] font-bold text-gold">YOU</span>}
+              </span>
+              {scoring && <b className="shrink-0 text-gold">{r.points}</b>}
+            </>
+          )
+          return (
+            <li key={r.id} className={`rounded-md ${on ? 'bg-surface-2 ring-1 ring-gold/60' : r.me ? 'bg-gold/10' : 'odd:bg-surface-2'}`}>
+              {r.squad ? (
+                <button type="button" onClick={() => setOpen(on ? null : r.id)} aria-expanded={on} className="flex min-h-[44px] w-full items-center gap-2 px-2 text-left">
+                  {line}
+                  <ChevronDown className={`h-4 w-4 shrink-0 text-muted transition-transform ${on ? 'rotate-180' : ''}`} />
+                </button>
+              ) : (
+                <div className="flex min-h-[44px] items-center gap-2 px-2">{line}</div>
+              )}
+              {on && r.squad && <Breakdown squad={r.squad} total={r.points} byKey={byKey} scoring={scoring} />}
+            </li>
+          )
+        })}
+      </ol>
+      {rows.length > BOARD_FIRST && (
+        <button type="button" onClick={() => setAll(!all)} className="mt-3 w-full rounded-lg border border-line py-2.5 text-sm font-semibold text-muted hover:text-fg">
+          {all ? `Show top ${BOARD_FIRST}` : `Show all ${rows.length} teams`}
+        </button>
+      )}
+    </>
+  )
+}
+
+/** One team's players, best scorer first, with the captain and vice-captain sums spelled out. */
+function Breakdown({ squad, total, byKey, scoring }: { squad: NonNullable<BoardRow['squad']>; total: number; byKey: Map<string, Player>; scoring: boolean }) {
+  const list = squad.players
+    .map((key) => {
+      const p = byKey.get(key)
+      const mult = key === squad.captain ? 2 : key === squad.vice ? 1.5 : 1
+      const base = p?.points || 0
+      return { key, p, mult, base, counted: base * mult }
+    })
+    .sort((a, b) => b.counted - a.counted || b.mult - a.mult)
+  return (
+    <div className="border-t border-line px-2 pb-2">
+      <ul className="divide-y divide-line/50">
+        {list.map(({ key, p, mult, base, counted }) => (
+          <li key={key} className="flex items-center gap-2 py-1.5 text-sm">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <span className={`truncate ${p ? 'font-semibold' : 'capitalize text-muted'}`}>{p?.name || key}</span>
+                {mult > 1 && <span className="shrink-0 rounded-full bg-gold px-1.5 text-[10px] font-bold text-ink">{mult === 2 ? 'C' : 'VC'}</span>}
+              </div>
+              {p && <div className="truncate text-xs text-muted">{p.team}</div>}
+            </div>
+            {scoring && (
+              <>
+                {mult > 1 && <span className="shrink-0 text-xs text-muted">{base} × {mult}</span>}
+                <b className={`w-12 shrink-0 text-right ${counted ? '' : 'text-muted'}`}>{counted}</b>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      {scoring && (
+        <div className="flex justify-between border-t border-line pt-2 text-sm">
+          <span className="text-muted">Total</span>
+          <b className="text-gold">{total}</b>
+        </div>
+      )}
     </div>
   )
 }
