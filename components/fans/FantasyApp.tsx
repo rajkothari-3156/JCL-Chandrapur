@@ -11,7 +11,8 @@ import TeamLogo from '@/components/TeamLogo'
 import { PresentedBy } from '@/components/TitleSponsor'
 
 type SlotId = 'base' | 'base35' | 'a' | 'b' | 'c' | 'd'
-type Player = { key: string; name: string; role: string | null; team: string; photoUrl: string | null; cost: number; slot: SlotId; over35: boolean; points: number | null }
+type Player = { key: string; name: string; role: string | null; team: string; photoUrl: string | null; cost: number; slot: SlotId; over35: boolean; points: number | null; games?: Game[] }
+type Game = { match: string; points: number; bat: number; bowl: number; field: number; batted: boolean; runs: number; balls: number; fours: number; sixes: number; wickets: number; maidens: number; catches: number; stumpings: number; runOuts: number }
 type BoardRow = { id: string; rank: number; name: string; points: number; me: boolean; squad: null | { players: string[]; captain: string; vice: string } }
 type Data = {
   open: boolean
@@ -42,6 +43,7 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
   const [captain, setCaptain] = useState('')
   const [vice, setVice] = useState('')
   const [tab, setTab] = useState<'pick' | 'team' | 'board' | 'rules'>('pick')
+  const [board, setBoard] = useState<'fans' | 'players'>('fans')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [loadedSquad, setLoadedSquad] = useState(false)
@@ -383,7 +385,18 @@ export default function FantasyApp({ test = false }: { test?: boolean }) {
                     </div>
                   )}
                 </div>
-                {data.leaderboard.top.length > 0 ? (
+                {scoringOn && (
+                  <div className="mb-3 grid grid-cols-2 rounded-lg bg-surface-2 p-1 text-sm font-semibold">
+                    {([['fans', 'Fan teams'], ['players', 'Players']] as const).map(([k, label]) => (
+                      <button key={k} type="button" aria-pressed={board === k} onClick={() => setBoard(k)} className={`min-h-[40px] rounded-md ${board === k ? 'bg-gold text-ink' : 'text-muted hover:text-fg'}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {scoringOn && board === 'players' ? (
+                  <PlayerBoard players={players} matches={data.matches} />
+                ) : data.leaderboard.top.length > 0 ? (
                   <Board rows={data.leaderboard.top} byKey={byKey} scoring={scoringOn} />
                 ) : (
                   <p className="text-sm text-muted">
@@ -542,6 +555,92 @@ function Board({ rows, byKey, scoring }: { rows: BoardRow[]; byKey: Map<string, 
       {rows.length > BOARD_FIRST && (
         <button type="button" onClick={() => setAll(!all)} className="mt-3 w-full rounded-lg border border-line py-2.5 text-sm font-semibold text-muted hover:text-fg">
           {all ? `Show top ${BOARD_FIRST}` : `Show all ${rows.length} teams`}
+        </button>
+      )}
+    </>
+  )
+}
+
+const count = (n: number, one: string, many: string) => (n ? `${n} ${n === 1 ? one : many}` : '')
+
+/** "42 runs (28 balls, 3 fours, 2 sixes)", "2 wickets, 1 maiden", "1 catch" — with the points each part earned. */
+function partsOf(g: Game): Array<[string, number]> {
+  const extra = [count(g.balls, 'ball', 'balls'), count(g.fours, 'four', 'fours'), count(g.sixes, 'six', 'sixes')].filter(Boolean).join(', ')
+  const bat = g.batted || g.runs ? `${g.runs} ${g.runs === 1 ? 'run' : 'runs'}${extra ? ` (${extra})` : ''}` : ''
+  const bowl = [count(g.wickets, 'wicket', 'wickets'), count(g.maidens, 'maiden', 'maidens')].filter(Boolean).join(', ')
+  const field = [count(g.catches, 'catch', 'catches'), count(g.stumpings, 'stumping', 'stumpings'), g.runOuts ? (g.runOuts < 1 ? 'shared run out' : count(g.runOuts, 'run out', 'run outs')) : ''].filter(Boolean).join(', ')
+  return ([[bat, g.bat], [bowl, g.bowl], [field, g.field]] as Array<[string, number]>).filter(([text]) => text)
+}
+
+/** Every player who has played, best first. Tapping one opens their points match by match. */
+function PlayerBoard({ players, matches }: { players: Player[]; matches: Data['matches'] }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const [team, setTeam] = useState('')
+  const [all, setAll] = useState(false)
+  const title = new Map(matches.map((m) => [m.id, m.title]))
+  let rank = 0
+  const ranked = players
+    .filter((p) => p.games?.length)
+    .sort((a, b) => (b.points || 0) - (a.points || 0) || a.name.localeCompare(b.name))
+    .map((p, i, list) => {
+      if (i === 0 || p.points !== list[i - 1].points) rank = i + 1
+      return { p, rank }
+    })
+  const teams = Array.from(new Set(ranked.map((r) => r.p.team))).sort()
+  const rows = team ? ranked.filter((r) => r.p.team === team) : ranked
+  const shown = all || team ? rows : rows.slice(0, BOARD_FIRST)
+  return (
+    <>
+      <select aria-label="Team" value={team} onChange={(e) => setTeam(e.target.value)} className="mb-2 min-h-[44px] w-full rounded-lg border border-line bg-surface-2 px-3 text-base text-fg">
+        <option value="">All teams</option>
+        {teams.map((t) => <option key={t}>{t}</option>)}
+      </select>
+      <p className="mb-2 text-xs text-muted">Tap a player to see their points in each match. Captain and vice-captain extras are not included.</p>
+      <ol className="space-y-1">
+        {shown.map(({ p, rank }) => {
+          const on = open === p.key
+          return (
+            <li key={p.key} className={`rounded-md ${on ? 'bg-surface-2 ring-1 ring-gold/60' : 'odd:bg-surface-2'}`}>
+              <button type="button" onClick={() => setOpen(on ? null : p.key)} aria-expanded={on} className="flex min-h-[52px] w-full items-center gap-2 px-2 py-1 text-left">
+                <span className="w-7 shrink-0 text-muted">{rank}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{p.name}</span>
+                  <span className="block truncate text-xs text-muted">
+                    {p.team} · {count(p.games!.length, 'match', 'matches')}
+                  </span>
+                </span>
+                <b className="shrink-0 text-gold">{p.points}</b>
+                <ChevronDown className={`h-4 w-4 shrink-0 text-muted transition-transform ${on ? 'rotate-180' : ''}`} />
+              </button>
+              {on && (
+                <ul className="divide-y divide-line/50 border-t border-line px-2 pb-1">
+                  {p.games!.map((g) => {
+                    const parts = partsOf(g)
+                    return (
+                      <li key={g.match} className="py-2 text-sm">
+                        <div className="flex justify-between gap-2">
+                          <span className="min-w-0 font-semibold">{title.get(g.match) || 'Match'}</span>
+                          <b className="shrink-0">{g.points}</b>
+                        </div>
+                        {parts.map(([text, points]) => (
+                          <div key={text} className="flex justify-between gap-2 text-xs text-muted">
+                            <span>{text}</span>
+                            <span className="shrink-0">{points}</span>
+                          </div>
+                        ))}
+                        {!parts.length && <div className="text-xs text-muted">No runs, wickets or catches</div>}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+      {!team && rows.length > BOARD_FIRST && (
+        <button type="button" onClick={() => setAll(!all)} className="mt-3 w-full rounded-lg border border-line py-2.5 text-sm font-semibold text-muted hover:text-fg">
+          {all ? `Show top ${BOARD_FIRST}` : `Show all ${rows.length} players`}
         </button>
       )}
     </>
