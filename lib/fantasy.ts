@@ -48,7 +48,12 @@ export type PoolPlayer = {
   slot: SlotId
   over35: boolean
   points: number | null
+  /** Every match the player was in, with what they did. Set once scoring is on. */
+  games?: Game[]
 }
+/** One player's match: what they did, and the points it earned (before captain / vice-captain). */
+export type Game = { match: string; points: number; bat: number; bowl: number; field: number; batted: boolean } & Record<(typeof STATS)[number], number>
+const STATS = ['runs', 'balls', 'fours', 'sixes', 'wickets', 'maidens', 'catches', 'stumpings', 'runOuts'] as const
 type LiveStore = {
   tournament: string | null
   extra: string[]
@@ -199,18 +204,28 @@ async function resolver(req: Request, pool: PoolPlayer[]) {
 /** Points per pool player per match, and CricHeroes players we couldn't place. */
 export async function scoring(req: Request, pool: PoolPlayer[], live: LiveStore) {
   const resolve = await resolver(req, pool)
-  const perPlayer = new Map<string, Array<{ match: string; points: number }>>()
+  const perPlayer = new Map<string, Game[]>()
   const unmatched = new Map<string, { ref: string; name: string; team: string; points: number }>()
   const matches = Object.values(live.matches).filter((m) => m.players?.length)
   for (const m of matches) {
     for (const l of m.players) {
-      const pts = matchPoints(l).total
+      const { bat, bowl, field, total: pts } = matchPoints(l)
       const key = resolve(l)
       if (key) {
         const list = perPlayer.get(key) || []
         const same = list.find((x) => x.match === m.id)
-        if (same) same.points += pts
-        else list.push({ match: m.id, points: pts })
+        if (same) {
+          // The same player on two lines, e.g. a fielder the scorecard only knows by name.
+          same.points += pts
+          same.bat += bat
+          same.bowl += bowl
+          same.field += field
+          same.batted ||= l.batted
+          for (const s of STATS) same[s] += l[s] || 0
+        } else {
+          const stats = Object.fromEntries(STATS.map((s) => [s, l[s] || 0])) as Record<(typeof STATS)[number], number>
+          list.push({ match: m.id, points: pts, bat, bowl, field, batted: Boolean(l.batted), ...stats })
+        }
         perPlayer.set(key, list)
       } else if (key === undefined) {
         const ref = refOf(l)

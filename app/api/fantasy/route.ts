@@ -33,7 +33,10 @@ export async function GET(req: Request) {
   const sc = await scoring(req, players, live)
   const pts = new Map<string, number>()
   for (const [k, list] of sc.perPlayer) pts.set(k, list.reduce((a, x) => a + x.points, 0))
-  for (const p of players) p.points = sc.scoring ? pts.get(p.key) || 0 : null
+  for (const p of players) {
+    p.points = sc.scoring ? pts.get(p.key) || 0 : null
+    if (sc.scoring) p.games = sc.perPlayer.get(p.key) || []
+  }
   const matches = Object.values(live.matches)
     .filter((m) => m.status === 'live' || m.status === 'past')
     .map((m) => ({ id: m.id, title: m.title, status: m.status, summary: m.summary }))
